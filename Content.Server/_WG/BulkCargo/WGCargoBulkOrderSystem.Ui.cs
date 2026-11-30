@@ -222,7 +222,9 @@ public sealed partial class WGCargoBulkOrderSystem
 
         var counterZone = new WGCargoZone(default, default, grid, WGCargoBulkDestinations.Counter,
             counterMin, counterMax);
-        var counterLanded = LandedIn(grid, counterZone);
+        var counterLanded = counterCells.Count == 0
+            ? new List<Vector2i>()
+            : LandedIn(grid, counterZone).Where(counterCells.Contains).ToList();
         state.Zones.Add(new WGCargoBulkZone
         {
             Id = WGCargoBulkDestinations.Counter,

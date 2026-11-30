@@ -40,6 +40,9 @@ public sealed partial class WGCargoBulkOrderSystem
     private readonly List<WGCargoBulkOrder> _deliverBuffer = new();
     private readonly List<EntityUid> _pushBuffer = new();
 
+    /// <summary>When a vendor may land its next crate, shared by every order at that vendor.</summary>
+    private readonly Dictionary<EntityUid, TimeSpan> _vendorNextDelivery = new();
+
     /// <summary>Ticks every order and sends the next crate that is due.</summary>
     private void Deliver()
     {
@@ -54,13 +57,19 @@ public sealed partial class WGCargoBulkOrderSystem
             if (order.Status != WGCargoBulkOrderStatus.Delivering || order.NextAt > now)
                 continue;
 
+            // Every order at one vendor shares a single arrival schedule. A blocked or not-yet-due order is skipped,
+            // so another order with a free destination can still land; only a successful landing advances the vendor.
+            if (_vendorNextDelivery.TryGetValue(order.Vendor, out var ready) && ready > now)
+                continue;
+
             DeliverNext(order.Id);
         }
     }
 
     /// <summary>
     /// Sends one crate of an order now if it can: false when the order is gone, its vendor has no power, or its tiles
-    /// are all blocked. The queue calls this when a crate is due; tools and tests may call it directly.
+    /// are all blocked. The automatic queue also enforces the shared vendor interval; direct calls by tools and tests
+    /// step one crate immediately.
     /// </summary>
     public bool DeliverNext(Guid orderId)
     {
@@ -186,6 +195,10 @@ public sealed partial class WGCargoBulkOrderSystem
 
         Spawn(settings.TeleportEffect, coords);
         _audio.PlayPvs(settings.TeleportSound, coords, AudioParams.Default.WithVolume(ArrivalVolume));
+
+        // One crate per interval per vendor, not per order. The gate advances only when a crate actually lands.
+        _vendorNextDelivery[order.Vendor] = now + settings.DeliveryInterval;
+        PayTaxes(order.Vendor, order.Prices[order.Delivered]);
 
         order.Delivered++;
         order.BlockedSince = null;

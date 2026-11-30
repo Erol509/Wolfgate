@@ -105,6 +105,7 @@ public sealed partial class WGCargoBulkOrderSystem : EntitySystem
         _zoneStops.Clear();
         _pendingPushes.Clear();
         _nextPush = TimeSpan.Zero;
+        _vendorNextDelivery.Clear();
         _unpaidRefunds.Clear();
         _refundUsers.Clear();
         _nextRefundPayout = TimeSpan.Zero;

@@ -3,10 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._NF.Bank;
+using Content.Server._NF.SectorServices;
 using Content.Server.Power.Components;
 using Content.Server._WG.BulkCargo;
 using Content.Server._WG.TradeGoods.Systems;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.BulkCargo;
+using Content.Shared.VendingMachines;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -503,6 +506,65 @@ public sealed class BulkDeliveryQueueTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TaxesFollowDeliveredCrates()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+
+        // Test maps start without the sector bank the vendor's tax account lives in.
+        var sector = server.System<SectorServiceSystem>();
+        await server.WaitPost(() =>
+        {
+            if (!sector.GetServiceEntity().Valid)
+                em.AddComponent<StationSectorServiceHostComponent>(
+                    em.SpawnEntity(null, MapCoordinates.Nullspace));
+        });
+        await pair.RunTicksSync(5);
+
+        var map = await pair.CreateTestMap();
+        var market = em.System<WGTradeMarketSystem>();
+        var zones = em.System<WGCargoDeliveryZoneSystem>();
+        var orders = em.System<WGCargoBulkOrderSystem>();
+        var bank = em.System<BankSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var buyer = BulkCargoTestWorld.Payer(pair, map.MapId);
+            (var vendor, var zone) = World(em, map, zones, out var grid);
+            var machine = em.GetComponent<VendingMachineComponent>(vendor);
+            machine.TaxAccounts[SectorBankAccount.Nfsd] = 0.1f;
+            market.SetVendorStock(grid, Good, (int) market.Profile(grid).StockTarget);
+            bank.TryGetBalance(SectorBankAccount.Nfsd, out var before);
+
+            var cart = new[] { new WGTradeBulkLine(Good, 2) };
+            var priced = market.CartQuote(vendor, cart)!;
+            var prices = priced.Lines[0].Prices;
+            var orderId = orders.PlaceOrder(vendor, buyer,
+                orders.Quote(vendor, buyer, cart, zone)!.Value, priced.Total)!.Value;
+
+            Assert.That(Paid(), Is.EqualTo(before), "An unpaid delivery should not tax yet.");
+
+            Assert.That(orders.DeliverNext(orderId), Is.True);
+            Assert.That(Paid(), Is.EqualTo(before + Tax(prices[0])), "The first landed crate pays its tax.");
+
+            Assert.That(orders.DeliverNext(orderId), Is.True);
+            Assert.That(Paid(), Is.EqualTo(before + Tax(prices[0]) + Tax(prices[1])),
+                "The second landed crate pays its own tax, and no more.");
+        });
+
+        await pair.CleanReturnAsync();
+
+        int Paid()
+        {
+            bank.TryGetBalance(SectorBankAccount.Nfsd, out var balance);
+            return balance;
+        }
+
+        static int Tax(int price) => (int) Math.Floor(price * 0.1f);
     }
 
     [Test]

@@ -26,7 +26,10 @@ after undocking.
 
 The screen always offers the counter as a destination too. That mode has no markers: it keeps the vendor's one-tile ring
 of floor tiles, sends one crate per interval to a free tile, and waits until one frees when they are all occupied. The
-candidate tiles are computed once at acceptance and only classified on delivery, so it costs no zone scan.
+candidate tiles are computed once at acceptance and only classified on delivery, so it costs no zone scan. All orders at
+one vendor share a single arrival interval: a blocked destination skips this turn rather than delaying another order,
+and only a crate that actually lands advances the schedule. Tax is paid per landed crate, matching what is delivered
+rather than the whole order.
 
 Zones are capped at 256 tiles, 16 per grid and 256 per round, and a buyer at 10 live orders, so marker spam and order
 floods can't grow without bound. Closing a zone stops its orders at once and refunds the crates that never arrived; a
