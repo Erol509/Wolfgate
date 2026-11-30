@@ -13,6 +13,7 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using static Robust.Client.UserInterface.StylesheetHelpers;
@@ -415,9 +416,18 @@ public sealed class WGCargoBulkVendorWindow : FancyWindow
             SeparationOverride = 5,
         };
         WGCargoBulkSkin.Key(_zones, _cache);
+        _zones.MinHeight = 34;
         _zoneNote.FontOverride = _sansSmall;
         _zoneNote.FontColorOverride = WGCargoBulkSkin.TextMuted;
-        destination.AddChild(_zones);
+
+        var zoneFrame = new SelectionFrame
+        {
+            HorizontalExpand = true,
+            PanelOverride = WGCargoBulkSkin.Box(
+                WGCargoBulkSkin.SurfaceRaised, content: new Thickness(8, 6)),
+        };
+        zoneFrame.AddChild(_zones);
+        destination.AddChild(zoneFrame);
         destination.AddChild(_zoneNote);
         destination.AddChild(_dispenseButton);
         side.AddChild(Section("wg-bulk-panel-destination", destination));
@@ -1269,6 +1279,34 @@ public sealed class WGCargoBulkVendorWindow : FancyWindow
         var button = new Button { Text = Loc.GetString(locKey), HorizontalExpand = true };
         WGCargoBulkSkin.Key(button, _cache);
         return button;
+    }
+
+    /// <summary>A raised destination selector with bright corner brackets, so it reads as a box you open.</summary>
+    private sealed class SelectionFrame : PanelContainer
+    {
+        protected override void Draw(DrawingHandleScreen handle)
+        {
+            base.Draw(handle);
+
+            var box = PixelSizeBox;
+            var weight = MathF.Max(1f, 2f * UIScale);
+            var length = 7f * UIScale;
+            var color = WGCargoBulkSkin.Accent;
+
+            void Block(float left, float top, float right, float bottom)
+            {
+                handle.DrawRect(new UIBox2(new Vector2(left, top), new Vector2(right, bottom)), color);
+            }
+
+            Block(box.Left, box.Top, box.Left + weight, box.Top + length);
+            Block(box.Left, box.Top, box.Left + length, box.Top + weight);
+            Block(box.Right - weight, box.Top, box.Right, box.Top + length);
+            Block(box.Right - length, box.Top, box.Right, box.Top + weight);
+            Block(box.Left, box.Bottom - length, box.Left + weight, box.Bottom);
+            Block(box.Left, box.Bottom - weight, box.Left + length, box.Bottom);
+            Block(box.Right - weight, box.Bottom - length, box.Right, box.Bottom);
+            Block(box.Right - length, box.Bottom - weight, box.Right, box.Bottom);
+        }
     }
 
     #endregion

@@ -3,6 +3,7 @@ using Content.Server.Power.EntitySystems;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Shared._WG.BulkCargo;
 using Content.Shared.Database;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -31,6 +32,9 @@ public sealed partial class WGCargoBulkOrderSystem
 
     /// <summary>Shortest gap between two delivery-driven screen pushes to one vendor.</summary>
     private static readonly TimeSpan PushInterval = TimeSpan.FromMilliseconds(350);
+
+    /// <summary>Crate arrival volume: 25% amplitude, expressed in decibels.</summary>
+    private const float ArrivalVolume = -12f;
 
     /// <summary>Reused snapshot of orders and vendors, so iterating never fights a callback that changes the sets.</summary>
     private readonly List<WGCargoBulkOrder> _deliverBuffer = new();
@@ -181,7 +185,7 @@ public sealed partial class WGCargoBulkOrderSystem
         _purchase.MarkAsPurchased(crate, order.Vendor, order.Prices[order.Delivered]);
 
         Spawn(settings.TeleportEffect, coords);
-        _audio.PlayPvs(settings.TeleportSound, coords);
+        _audio.PlayPvs(settings.TeleportSound, coords, AudioParams.Default.WithVolume(ArrivalVolume));
 
         order.Delivered++;
         order.BlockedSince = null;
