@@ -1,3 +1,6 @@
+using Content.Client._WG.SprayPainting; // WOLFGATE(SprayPainting)
+using Content.Shared._WG.SprayPainting; // WOLFGATE(SprayPainting)
+using Content.Shared._WG.SprayPainting.Components; // WOLFGATE(SprayPainting)
 using Content.Shared.SprayPainter;
 using Content.Shared.SprayPainter.Components;
 using Robust.Client.UserInterface;
@@ -20,23 +23,54 @@ public sealed class SprayPainterBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindow<SprayPainterWindow>();
 
-        _window.OnSpritePicked = OnSpritePicked;
+        _window.OnStylePicked = OnStylePicked;
         _window.OnColorPicked = OnColorPicked;
 
         if (EntMan.TryGetComponent(Owner, out SprayPainterComponent? comp))
         {
             _window.Populate(EntMan.System<SprayPainterSystem>().Entries, comp.Index, comp.PickedColor, comp.ColorPalette);
         }
+
+        // WOLFGATE(SprayPainting) START: decal pattern, paint colour and removal controls
+        if (EntMan.TryGetComponent<SprayPainterExpansionComponent>(Owner, out var expansion))
+        {
+            _window.OnDecalPicked = OnDecalPicked;
+            _window.OnPaintColorChanged = OnPaintColorChanged;
+            _window.OnRemovePaintToggled = OnRemovePaintToggled;
+
+            _window.PopulateDecals(
+                EntMan.System<SprayPaintingClientSystem>().DecalEntries,
+                expansion.PickedDecal,
+                expansion.PaintColor,
+                expansion.RemovePaint);
+        }
+        // WOLFGATE END
     }
 
-    private void OnSpritePicked(ItemList.ItemListSelectedEventArgs args)
+    private void OnStylePicked(int index)
     {
-        SendMessage(new SprayPainterSpritePickedMessage(args.ItemIndex));
+        SendMessage(new SprayPainterSpritePickedMessage(index));
     }
 
-    private void OnColorPicked(ItemList.ItemListSelectedEventArgs args)
+    private void OnColorPicked(string? key)
     {
-        var key = _window?.IndexToColorKey(args.ItemIndex);
         SendMessage(new SprayPainterColorPickedMessage(key));
     }
+
+    // WOLFGATE(SprayPainting) START: decal pattern, paint colour and removal controls
+    private void OnDecalPicked(string? id)
+    {
+        SendMessage(new SprayPainterDecalPickedMessage(id));
+    }
+
+    private void OnPaintColorChanged(Color color)
+    {
+        SendMessage(new SprayPainterPaintColorMessage(color));
+    }
+
+    private void OnRemovePaintToggled(bool remove)
+    {
+        SendMessage(new SprayPainterRemovePaintMessage(remove));
+    }
+    // WOLFGATE END
 }
