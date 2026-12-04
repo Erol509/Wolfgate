@@ -29,12 +29,6 @@ public sealed partial class SprayPainterExpansionComponent : Component
     public bool RemovePaint;
 
     /// <summary>
-    /// How long a decal takes to paint. Short, but enough to stop drag-click spam.
-    /// </summary>
-    [DataField]
-    public TimeSpan DecalSprayTime = TimeSpan.FromSeconds(0.35);
-
-    /// <summary>
     /// How many decals may share one tile before the tile is considered full.
     /// </summary>
     [DataField]

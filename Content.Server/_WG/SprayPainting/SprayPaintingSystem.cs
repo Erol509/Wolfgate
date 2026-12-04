@@ -141,12 +141,11 @@ public sealed partial class SprayPaintingSystem : EntitySystem
         }
 
         var existing = _decals.GetDecalsInRange(gridUid, tileCenter, DecalRange);
-        var sameId = existing.Where(x => x.Decal.Id == decalProto.ID).ToArray();
+        var sameId = existing
+            .Where(x => x.Decal.Cleanable && x.Decal.Id == decalProto.ID)
+            .ToArray();
 
-        // Repainting the same pattern replaces it instead of stacking a second copy on the same tile.
-        foreach (var (decalId, _) in sameId)
-            _decals.RemoveDecal(gridUid, decalId);
-
+        // Capacity is checked after replacing our own copy, and before anything is removed.
         if (existing.Count - sameId.Length >= expansion.MaxDecalsPerTile)
         {
             _popup.PopupClient(Loc.GetString("spray-painter-decal-tile-full"), args.User, args.User);
@@ -170,6 +169,10 @@ public sealed partial class SprayPaintingSystem : EntitySystem
             _popup.PopupClient(Loc.GetString("spray-painter-decal-invalid-location"), args.User, args.User);
             return true;
         }
+
+        // Only drop the old copy once the replacement was added, so a failed repaint keeps the existing decal.
+        foreach (var (decalId, _) in sameId)
+            _decals.RemoveDecal(gridUid, decalId);
 
         _audio.PlayPvs(painter.Comp.SpraySound, painter);
         _adminLogger.Add(LogType.Action, LogImpact.Low,
@@ -400,11 +403,9 @@ public sealed partial class SprayPaintingSystem : EntitySystem
         if (ent.Comp.PaintedColor is not { } color)
             return;
 
-        if (ent.Comp.OriginalBulbColor == null &&
-            TryComp<LightBulbComponent>(args.Entity, out var newBulb))
-        {
+        // The snapshot belongs to whichever bulb is installed now, including replacement bulbs.
+        if (TryComp<LightBulbComponent>(args.Entity, out var newBulb))
             ent.Comp.OriginalBulbColor = newBulb.Color;
-        }
 
         // Reapply both the fixture and the new bulb so either event order leaves the light painted.
         ApplyLightColor(ent, ent.Comp, color);

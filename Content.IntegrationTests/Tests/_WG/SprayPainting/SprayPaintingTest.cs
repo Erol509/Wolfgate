@@ -98,6 +98,58 @@ public sealed class SprayPaintingTest
     }
 
     [Test]
+    public async Task FullTileKeepsExistingDecal()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var interaction = entMan.System<SharedInteractionSystem>();
+        var decals = entMan.System<DecalSystem>();
+
+        EntityUid user = default;
+        EntityUid painter = default;
+
+        await server.WaitPost(() =>
+        {
+            user = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            painter = entMan.SpawnEntity("SprayPainter", map.GridCoords);
+            entMan.RemoveComponent<UseDelayComponent>(painter);
+
+            var expansion = entMan.GetComponent<SprayPainterExpansionComponent>(painter);
+            expansion.PickedDecal = Caution;
+            expansion.PaintColor = Red;
+
+            interaction.InteractDoAfter(user, painter, null, new EntityCoordinates(map.Grid, 0.5f, 0.5f), true);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitPost(() =>
+        {
+            var at = new EntityCoordinates(map.Grid, 0, 0);
+            for (var i = 0; i < 8; i++)
+                Assert.That(decals.TryAddDecal("Dirt", at, out _), Is.True);
+
+            var expansion = entMan.GetComponent<SprayPainterExpansionComponent>(painter);
+            expansion.PaintColor = Blue;
+            interaction.InteractDoAfter(user, painter, null, new EntityCoordinates(map.Grid, 0.5f, 0.5f), true);
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var found = decals.GetDecalsIntersecting(map.Grid, new Box2(-0.1f, -0.1f, 1.1f, 1.1f)).ToList();
+            Assert.That(found.Count(d => d.Decal.Id == "Dirt"), Is.EqualTo(8));
+            var caution = found.Single(d => d.Decal.Id == Caution.Id);
+            Assert.That(caution.Decal.Color, Is.EqualTo(Red), "a rejected repaint must not delete the old decal");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task FurnitureAndLightTakePaint()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
