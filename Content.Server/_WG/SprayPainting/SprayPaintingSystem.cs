@@ -400,6 +400,12 @@ public sealed partial class SprayPaintingSystem : EntitySystem
         if (ent.Comp.PaintedColor is not { } color)
             return;
 
+        if (ent.Comp.OriginalBulbColor == null &&
+            TryComp<LightBulbComponent>(args.Entity, out var newBulb))
+        {
+            ent.Comp.OriginalBulbColor = newBulb.Color;
+        }
+
         // Reapply both the fixture and the new bulb so either event order leaves the light painted.
         ApplyLightColor(ent, ent.Comp, color);
     }

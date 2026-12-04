@@ -23,8 +23,10 @@ public sealed class SprayPainterBoundUserInterface : BoundUserInterface
 
         _window = this.CreateWindow<SprayPainterWindow>();
 
+        // WOLFGATE(SprayPainting) START: tabbed grids use direct style and colour callbacks
         _window.OnStylePicked = OnStylePicked;
         _window.OnColorPicked = OnColorPicked;
+        // WOLFGATE END
 
         if (EntMan.TryGetComponent(Owner, out SprayPainterComponent? comp))
         {
@@ -47,6 +49,7 @@ public sealed class SprayPainterBoundUserInterface : BoundUserInterface
         // WOLFGATE END
     }
 
+    // WOLFGATE(SprayPainting) START: tabbed grids send style and colour selections directly
     private void OnStylePicked(int index)
     {
         SendMessage(new SprayPainterSpritePickedMessage(index));
@@ -56,6 +59,7 @@ public sealed class SprayPainterBoundUserInterface : BoundUserInterface
     {
         SendMessage(new SprayPainterColorPickedMessage(key));
     }
+    // WOLFGATE END
 
     // WOLFGATE(SprayPainting) START: decal pattern, paint colour and removal controls
     private void OnDecalPicked(string? id)
