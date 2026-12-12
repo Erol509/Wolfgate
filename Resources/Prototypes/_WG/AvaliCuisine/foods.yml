@@ -102,6 +102,9 @@
   - type: SliceableFood
     count: 3
     slice: WGFoodPiruPasta
+  - type: Construction
+    graph: WGPiruDough
+    node: flattened
 
 - type: entity
   parent: WGFoodAvaliBase

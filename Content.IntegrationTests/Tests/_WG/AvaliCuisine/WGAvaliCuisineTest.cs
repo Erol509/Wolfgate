@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Botany;
+using Content.Server.Construction.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Kitchen;
@@ -61,6 +62,14 @@ public sealed class WGAvaliCuisineTest : GameTest
                 "the vendor fills its shelves");
             Assert.That(SEntMan.EntityExists(SEntMan.SpawnEntity("WGVendingMachineAvaliPantryFlatpack", map.GridCoords)),
                 "the vendor flatpack spawns");
+
+            var flatDough = SEntMan.SpawnEntity("WGFoodFlatPiruDough", map.GridCoords);
+            var construction = SEntMan.GetComponent<ConstructionComponent>(flatDough);
+            Assert.Multiple(() =>
+            {
+                Assert.That(construction.Graph, Is.EqualTo("WGPiruDough"));
+                Assert.That(construction.Node, Is.EqualTo("flattened"));
+            });
 
             var recipes = SProtoMan.EnumeratePrototypes<FoodRecipePrototype>()
                 .Where(recipe => recipe.Group == "Avali")
