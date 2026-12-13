@@ -91,11 +91,15 @@ public sealed partial class WGWildHiveComponent : Component
     public EntProtoId Jelly = "WGXenoRoyalJellyJar";
 
     [DataField]
-    public EntProtoId Chitin = "ChitinChunk";
+    public EntProtoId Chitin = "WGXenoChitinChunk";
 
     /// <summary>The surface pylon over the cavern mouth it grew by.</summary>
     [ViewVariables]
     public EntityUid? Marker;
+
+    /// <summary>The site signal over the marker on the orbit layer, which puts the hive on the planet map.</summary>
+    [ViewVariables]
+    public EntityUid? Signal;
 
     /// <summary>The cavern mouth it grew by, as a tile index on both maps.</summary>
     [ViewVariables]
