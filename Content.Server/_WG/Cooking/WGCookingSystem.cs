@@ -991,7 +991,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             Tended(dish, care);
             for (var i = 1; i < kitchen.ResultCount; i++)
             {
-                var extra = container != null ? SpawnCooked(kitchen.Result, container) : Spawn(kitchen.Result, Transform(dish).Coordinates);
+                var extra = container != null ? SpawnCooked(kitchen.Result, container) : SpawnAttachedTo(kitchen.Result, Transform(dish).Coordinates);
                 if (CompOrNull<WGBakedForComponent>(dish)?.Cook is { } cook)
                     EnsureComp<WGBakedForComponent>(extra).Cook = cook;
                 EnsureComp<WGHeatingComponent>(extra).Done = true;
@@ -1030,7 +1030,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             Tended(made, care);
             for (var i = 1; i < heated.Count; i++)
             {
-                var extra = container != null ? SpawnCooked(heated.Result, container) : Spawn(heated.Result, Transform(made).Coordinates);
+                var extra = container != null ? SpawnCooked(heated.Result, container) : SpawnAttachedTo(heated.Result, Transform(made).Coordinates);
                 EnsureComp<WGHeatingComponent>(extra).Done = HeatResult(hearth, extra, method) == null;
                 SetQuality(extra, quality);
                 Tended(extra, care);
@@ -1102,7 +1102,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     }
 
     /// <summary>Gives an item a quality, if better than normal.</summary>
-    private void SetQuality(EntityUid item, WGCropQuality? quality)
+    public void SetQuality(EntityUid item, WGCropQuality? quality)
     {
         if (quality is { } q && q != WGCropQuality.Normal)
             EnsureComp<WGProduceQualityComponent>(item).Quality = q;
@@ -1154,7 +1154,7 @@ public sealed partial class WGCookingSystem : EntitySystem
         }
         else
         {
-            made = Spawn(result, Transform(item).Coordinates);
+            made = SpawnAttachedTo(result, Transform(item).Coordinates);
             Del(item);
         }
 

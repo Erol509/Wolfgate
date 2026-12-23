@@ -111,7 +111,7 @@ public static class PlanetFixture
         return layers;
     }
 
-    /// <summary>Builds an Asclepiu stack owned by a sector body on its own map.</summary>
+    /// <summary>Builds an Asclepiu stack owned by a sector body on its own map, with no grid on that map.</summary>
     public static async Task<(List<EntityUid> Layers, EntityUid Body, EntityUid BodyMap)> BuildOwnedStack(TestPair pair)
     {
         var server = pair.Server;
@@ -123,7 +123,10 @@ public static class PlanetFixture
 
         await server.WaitPost(() =>
         {
-            body = entMan.SpawnEntity(PlanetBodyProto, new MapCoordinates(Vector2.Zero, map.MapId));
+            // The map's own grid would drift in the planet's well. After 30 s it is captured, and if the test ends while
+            // it is on the way, its hop has neither map left to land on.
+            entMan.DeleteEntity(map.Grid.Owner);
+            body = entMan.Spawn(PlanetBodyProto, new MapCoordinates(Vector2.Zero, map.MapId));
 
             // The production writer, so Sanctioned mirrors the surface prototype.
             ApplySurfaceTo(pair, body, SurfaceProto);
@@ -152,7 +155,7 @@ public static class PlanetFixture
 
         await server.WaitPost(() =>
         {
-            viewer = entMan.SpawnEntity(proto, new EntityCoordinates(map, pos));
+            viewer = entMan.SpawnAttachedTo(proto, new EntityCoordinates(map, pos));
             server.PlayerMan.SetAttachedEntity(pair.Player!, viewer);
         });
 
@@ -316,7 +319,7 @@ public static class PlanetFixture
     private static void SpawnOnHull(TestPair pair, EntityUid hull, string proto, int x, int y, double degrees = 0)
     {
         var server = pair.Server;
-        var uid = server.EntMan.SpawnEntity(proto, new EntityCoordinates(hull, new Vector2(x + 0.5f, y + 0.5f)));
+        var uid = server.EntMan.SpawnAttachedTo(proto, new EntityCoordinates(hull, new Vector2(x + 0.5f, y + 0.5f)));
 
         if (degrees != 0)
             server.System<SharedTransformSystem>().SetLocalRotation(uid, Angle.FromDegrees(degrees));
@@ -429,7 +432,7 @@ public static class PlanetFixture
 
             Assert.That(console, Is.Not.EqualTo(EntityUid.Invalid), "The hull has no shuttle console to pilot from.");
 
-            pilot = entMan.SpawnEntity(ViewerProto, new EntityCoordinates(hull, new Vector2(2.5f, 3.5f)));
+            pilot = entMan.SpawnAttachedTo(ViewerProto, new EntityCoordinates(hull, new Vector2(2.5f, 3.5f)));
             var pilotComp = entMan.EnsureComponent<PilotComponent>(pilot);
             pilotComp.Console = console;
             pilotComp.HeldButtons = button;
@@ -476,7 +479,7 @@ public static class PlanetFixture
         {
             for (var i = 0; i < count; i++)
             {
-                var uid = entMan.SpawnEntity("WGThrusterLanding", new EntityCoordinates(hull, new Vector2(1.5f + i, 1.5f)));
+                var uid = entMan.SpawnAttachedTo("WGThrusterLanding", new EntityCoordinates(hull, new Vector2(1.5f + i, 1.5f)));
 
                 // No cabling on a code-built hull.
                 receiver.SetNeedsPower(uid, false);

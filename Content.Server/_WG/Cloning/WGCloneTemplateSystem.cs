@@ -9,7 +9,7 @@ using Content.Shared.Speech;
 namespace Content.Server._WG.Cloning;
 
 /// <summary>Stores Wolfgate's per-character data at scan time and restores it on the clone.</summary>
-public sealed class WGCloneTemplateSystem : EntitySystem
+public sealed partial class WGCloneTemplateSystem : EntitySystem
 {
     [Dependency] private BodyRigSystem _bodyRig = default!;
     [Dependency] private EmoteVoiceSystem _emoteVoice = default!;
@@ -21,6 +21,7 @@ public sealed class WGCloneTemplateSystem : EntitySystem
         var template = new WGCloneTemplate
         {
             EmoteVoices = _emoteVoice.GetVoices(body),
+            EmotePitch = _emoteVoice.GetPitch(body),
             Body = _bodyRig.BodyOf(body),
         };
 
@@ -52,7 +53,7 @@ public sealed class WGCloneTemplateSystem : EntitySystem
     public void Apply(EntityUid clone, WGCloneTemplate template)
     {
         if (template.EmoteVoices != null)
-            _emoteVoice.SetVoices(clone, template.EmoteVoices);
+            _emoteVoice.SetVoices(clone, template.EmoteVoices, template.EmotePitch);
 
         if (template.HasSpeech && TryComp<SpeechComponent>(clone, out var speech))
             speech.SpeechSounds = template.SpeechSounds;

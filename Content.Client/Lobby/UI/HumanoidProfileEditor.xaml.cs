@@ -697,6 +697,7 @@ namespace Content.Client.Lobby.UI
             GenitalEditor.OnPreviewSettingsChanged += ReloadProfilePreview;
             GenitalEditor.OnPreviewModeChanged += ReloadPreview; // only As worn dresses the doll, so it respawns
             GenitalEditor.OnOpenMarkingsRequested += () => TabContainer.CurrentTab = MarkingsTab.GetPositionInParent();
+            GenitalEditor.OnOpenMarkingsRequested += Markings.OpenUnderwear; // WOLFGATE(Underwear): open the garment picker
             // WOLFGATE END
 
             RefreshFlavorText();
@@ -707,7 +708,9 @@ namespace Content.Client.Lobby.UI
             InitializeCompanyCard(); // WOLFGATE(Companies)
             InitializeMismatchedParts(); // WOLFGATE(Species)
             InitializeBiotype(); // WOLFGATE(Biotype)
+            InitializeLostTraits(); // WOLFGATE(Biotype)
             InitializeChatFont(); // WOLFGATE(ChatFont)
+            InitializeVoiceColor(); // WOLFGATE(ChatFormatting)
             InitializeTypingBubble(); // WOLFGATE(TypingBubble)
             InitializeLegStyle(); // WOLFGATE(LegStyle)
             InitializeBodyRig(); // WOLFGATE(BodyRig)
@@ -792,7 +795,7 @@ namespace Content.Client.Lobby.UI
             TraitsTab.SetProfile(Profile);
             // WOLFGATE END
 
-            var traits = _prototypeManager.EnumeratePrototypes<TraitPrototype>().OrderBy(t => Loc.GetString(t.Name)).ToList();
+            var traits = _prototypeManager.EnumeratePrototypes<TraitPrototype>().Where(t => Content.Client._WG.AdultContent.WGAdultLists.Listed(t, _entManager)).OrderBy(t => Loc.GetString(t.Name)).ToList(); // WOLFGATE(AdultContent): no adult trait with Adult content off
             TabContainer.SetTabTitle(3, Loc.GetString("humanoid-profile-editor-traits-tab")); // WOLFGATE(Humanoid): shifted by the species tab
 
             // WOLFGATE(Traits) START: the flat list is hidden behind the card-based editor, so don't build it
@@ -1384,6 +1387,7 @@ namespace Content.Client.Lobby.UI
             _entManager.DeleteEntity(PreviewDummy);
             PreviewDummy = EntityUid.Invalid;
 
+            UpdateBodyRigStats(); // WOLFGATE(CharacterSize): apply the current layer bounds before rebuilding the preview
             if (Profile == null || !_prototypeManager.HasIndex(Profile.Species))
                 return;
 
@@ -1428,6 +1432,7 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public void SetProfile(HumanoidCharacterProfile? profile, int? slot)
         {
+            CloseVoiceColor(); // WOLFGATE(ChatFormatting): an open picker belongs to the character being left
             Profile = profile?.Clone();
             CharacterSlot = slot;
             IsDirty = false;
@@ -1448,6 +1453,7 @@ namespace Content.Client.Lobby.UI
             UpdateBodyRig(); // WOLFGATE(BodyRig)
             UpdateAugments(); // WOLFGATE(Augments)
             UpdateChatFont(); // WOLFGATE(ChatFont)
+            UpdateVoiceColor(); // WOLFGATE(ChatFormatting)
             UpdateTypingBubble(); // WOLFGATE(TypingBubble)
             UpdateSexControls();
             UpdateGenderControls();
@@ -1865,6 +1871,15 @@ namespace Content.Client.Lobby.UI
             };
             // WOLFGATE END
 
+            // WOLFGATE(CustomItems) START: name and description written for a loadout item
+            _loadoutWindow.OnLoadoutTextChanged += (loadoutGroup, loadoutProto, name, description) =>
+            {
+                roleLoadout.SetWGCustomText(loadoutGroup, loadoutProto, name, description);
+                Profile = Profile?.WithLoadout(roleLoadout);
+                SetDirty();
+            };
+            // WOLFGATE END
+
             JobOverride = jobProto;
             ReloadPreview();
 
@@ -1955,6 +1970,7 @@ namespace Content.Client.Lobby.UI
                 return;
 
             Profile = Profile.WithCharacterAppearance(Profile.Appearance.WithMarkings(markings.GetForwardEnumerator().ToList()));
+            UpdateBodyRigStats(); // WOLFGATE(CharacterSize): a marking can change the frame even without a preview rebuild
             UpdateGenitalEditor(); // WOLFGATE(Genitals): undergarment and pregnancy notices
             ReloadProfilePreview();
         }
@@ -2090,16 +2106,20 @@ namespace Content.Client.Lobby.UI
         protected override void EnteredTree()
         {
             base.EnteredTree();
+            WatchBodyRig(); // WOLFGATE(CharacterSize): refresh the profile when its body arrives
             ReloadPreview();
         }
 
         protected override void ExitedTree()
         {
             base.ExitedTree();
+            UnwatchBodyRig(); // WOLFGATE(CharacterSize): stop listening for custom bodies
             _entManager.DeleteEntity(PreviewDummy);
             PreviewDummy = EntityUid.Invalid;
             _anatomySaveConfirm?.Close(); // WOLFGATE(Genitals): the editor left the lobby, so there is nothing left to save
+            ForgetLostTraits(); // WOLFGATE(Biotype): the notice goes with the editor
             StopEmoteVoicePreview(); // WOLFGATE(EmoteVoices): a closed editor stops its voice preview
+            CloseVoiceColor(); // WOLFGATE(ChatFormatting): the picker goes with the editor
         }
 
         private void SetAge(int newAge)
@@ -2236,6 +2256,8 @@ namespace Content.Client.Lobby.UI
 
             if (toRemove.Count > 0)
                 SetDirty();
+
+            NoteLostTraits(toRemove); // WOLFGATE(Biotype): says why a trait the saved character still had is gone
         }
 
         private void SetName(string newName)
@@ -2516,7 +2538,9 @@ namespace Content.Client.Lobby.UI
                 return;
 
             GenitalEditor.SetContext(Profile.Species, Profile.Sex, Profile.Age, Profile.Appearance.SkinColor,
-                Profile.Appearance.Markings, Profile.CustomMarkings);
+                // WOLFGATE(Underwear): use only the garments shown on this body
+                // Profile.Appearance.Markings, Profile.CustomMarkings);
+                Profile.Appearance.Markings, Profile.WornUnderwear(_markingManager));
             Markings.HiddenMarkings = WolfgateGenitalEditor.HiddenMarkingsFor(Profile.Species, Profile.Age, _prototypeManager);
         }
 
@@ -2720,7 +2744,11 @@ namespace Content.Client.Lobby.UI
         private void RandomizeEverything()
         {
             var oldBank = Profile?.BankBalance ?? HumanoidCharacterProfile.DefaultBalance; // Frontier
-            Profile = HumanoidCharacterProfile.Random().WithBankBalance(oldBank); // Frontier: add WithBankBalance(oldBank)
+            // WOLFGATE(Augments) START: a random character came without the bought augments, which sold every one of them on saving
+            // Profile = HumanoidCharacterProfile.Random().WithBankBalance(oldBank); // Frontier: add WithBankBalance(oldBank)
+            var random = HumanoidCharacterProfile.Random().WithBankBalance(oldBank); // Frontier: add WithBankBalance(oldBank)
+            Profile = Profile == null ? random : random.WithAugmentsOf(Profile);
+            // WOLFGATE END
             SetProfile(Profile, CharacterSlot);
             SetDirty();
         }

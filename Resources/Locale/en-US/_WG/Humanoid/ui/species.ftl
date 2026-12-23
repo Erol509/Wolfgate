@@ -9,7 +9,7 @@ species-summary-arachnid = Spins websilk and crafts with it. Two extra pockets. 
 species-summary-avali = Ammonia raptor. Shrugs off cold, burns fast. Meat only, and eats double.
 species-summary-canine = Short in snout but sturdy and stout! Vulps with a shorter muzzle.
 species-summary-chitinid = Chitin shell. Shrugs off radiation, hates cold. Needles will not go through.
-species-summary-diona = Plant. Tough against blows, catches fire easily. No shoes. Splits into nymphs.
+species-summary-diona = Plant. Tough against blows, catches fire easily. Splits into nymphs.
 species-summary-dwarf = Sees ore through rock. Human durability otherwise.
 species-summary-felinid = Small and weak. Takes more slash and blunt damage. Silent on bare feet. Claws.
 species-summary-felionoid = Silent on bare paws. Human durability.
@@ -29,7 +29,7 @@ species-summary-synth = Android. No air or food, runs on a battery. Shock hurts.
 species-summary-tajaran = Furred and built for cold. Fragile. Silent on bare paws.
 species-summary-thaven = Bound by Moods you have to play out. Their hits drain stamina.
 species-summary-vox = Breathes nitrogen. Oxygen is poison. Lives on internals.
-species-summary-vulpkanin = Sharp nose, dog colour vision. Burns a little easier.
+species-summary-vulpkanin = Sharp nose, warm fur, dog colour vision. Burns a little easier.
 
 # Protogen chassis. Takes extra shock.
 species-summary-protogen = The standard chassis. Armoured against blows, but shock and radiation bite.

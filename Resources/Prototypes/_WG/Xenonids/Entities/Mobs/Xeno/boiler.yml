@@ -92,6 +92,7 @@
         Piercing: 30
   - type: XenoSprayAcid
     acid: XenoAcidSprayStrong
+    wheelDamage: 60
     barricadeDamage:
       types:
         Heat: 5
@@ -211,6 +212,8 @@
     name: rmc-xeno-trapper-name
     description: rmc-xeno-trapper-description
     popup: rmc-xeno-trapper-popup
+  - type: XenoDestrain
+    destrainTo: RMCXenoBoiler
   - type: XenoHidden
   - type: CMArmor
     xenoArmor: 0
@@ -241,5 +244,3 @@
   - type: XenoInsight
   - type: XenoAdrenalineSurge
   # WOLFGATE: cut RMCActionOrder
-
-

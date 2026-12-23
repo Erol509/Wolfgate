@@ -62,7 +62,7 @@ starting at the shield edge (`beamOffset`). A lost anchor breaks the two beams t
 
 **FTL.** Bands with `ftl: false` (Feedback and the Coda) kill FTL drives (`WGLatticeSystem.Ftl.cs`): a ship there
 can't jump (`ConsoleFTLAttemptEvent`, and the helm's drive status reads `Unmoored` off the ship's networked
-`WGDriftComponent.NoFtl`), and the helm refuses a jump whose destination is in one. Ships have to fly in and out, except an admin vessel whose unrestricted FTL ignores the Lattice (ShipCommand's `WGFtlUnrestricted.IgnoreLattice`, read through `IgnoresLattice`); the Scion rule still holds for it.
+`WGDriftComponent.NoFtl`), and the helm refuses a jump whose destination is in one. Ships have to fly in and out, except an admin vessel whose unrestricted FTL ignores the Lattice (ShipCommand's `WGFtlUnrestricted.IgnoreLattice`, read through `IgnoresLattice`); the Scion rule still holds for it. An anchor with `mendsFtl: false` (a Rest, Rests module) holds space still without mending drives: FTL is as dead inside its well as it would be without it (`FtlDeadBeneath`), for the helm's status, a jump and a jump's destination alike.
 
 **The Coda's hazards.** For crewed ships in `hazardBand` (`WGCodaHazardSystem`): after `hunterGrace` (90 s) a roll
 each minute, climbing over `hunterRamp` (8 min) to `hunterMaxChance`, puts a pack of 2-4 `hunterMobs` aboard on open floor at
@@ -157,9 +157,23 @@ the inner zone's are thinned too, so the rich rocks are a long trip out.
 **Rewards and shelter.** Asteroid rocks broken out in the bands drop more ore (each band's `yield`, up to 1.8 in the
 Coda, through `WGLatticeSystem.YieldAt` in `WGAsteroidSystem`) and, in the Coda only, exotic matter
 (`WGMaterialExoticMatter`, 3,000 a shard, `exotic` shards per vein). The autolathe makes two things from it: the Drift
-stabiliser flatpack (5 shards; 6 kW while running), which shelters the ship it is anchored on from 80% of Drift gain
-and stops the taking, and the anchor charm (1 shard), worn round the neck, which keeps half the Drift off its wearer.
-`WGLatticeShelterSystem` keeps the `WGLatticeShelterComponent` on ships and wearers.
+stabiliser flatpack (5 shards; 6 kW while running), which shelters the ship it is anchored on from all Drift gain
+(`shelter: 1`) and stops the taking, and the anchor charm (1 shard), worn round the neck, which keeps half the Drift off its wearer.
+`WGLatticeShelterSystem` keeps the `WGLatticeShelterComponent` on ships and wearers. A stabiliser keeps the same share
+of the hull's soak off as it keeps of the Drift, so a ship behind an exotic matter stabiliser soaks nothing in. The
+Federation's bluespace versions (Asf module) keep less off: 60% for its stabiliser, 35% for its pendant.
+
+**Fittings** (`WGCodaGearSystem`, `WGCodaGearComponents.cs`). Four more machines ease the Coda for the ship they are
+anchored on, each only while powered. The ASF builds them (Asf module's `coda_survey.yml`).
+- **Surge bus** (`WGCodaSurgeBus`): a fault that would trip the breakers or set the power fluttering does nothing.
+  Thrusters, gyroscopes and doors still fail.
+- **Watch lamp** (`WGCodaWatchLamp`): no hunter pack or flesh node is put down within its `range` (5 tiles), and every
+  lamp aboard sounds when a pack boards.
+- **Hull scrubber** (`WGHullScrubber`): once the ship is out of the hazard band, crewed or parked empty, clears `rate`
+  points of soaked-in Drift a minute (1), where a drydock clears it at once for a price.
+- **Survey array** (`WGSurveyArray`): puts `WGSurveyScopeComponent` on its ship, and that ship's crew see their scopes
+  clear of the Coda's static within its `range` (1.5 km) of the ship, with no blind wedges.
+`WGCodaGearTest` covers all four and the two stabilisers.
 `WGDriftGainEvent` is raised on everyone aboard a carrier that is gaining Drift and the largest multiplier asked for
 scales the gain; the WolfChem exotic sense (Chorus) uses it.
 
@@ -248,7 +262,8 @@ the shadow and watches the viewer (`black_hole.swsl`, set in `StarOverlay.BlackH
 **The Choir.** A player at 80 Drift or more is offered the song once a round (`WGChoirSystem`): a popup, a line in chat
 and an "Answer the song" action for five minutes. Using it is the only way in: two confirmation dialogs spell out the
 coin toss, then half join and half die where they stand and rise as Remade, with the player in the Remade
-(`WGDeepRisingSystem.Raise`). Members are `Unrevivable`; one lying dead 30 s turns Remade and takes the player with it.
+(`WGDeepRisingSystem.Raise`). A body that can never turn, such as a cyborg's, always joins; one only necrotoxin
+protects loses the offer when the toss goes against it. Members are `Unrevivable`; one lying dead 30 s turns Remade and takes the player with it.
 Members show a white C on red (`WGChoirFaction`) to ghosts, admins and each other, carry the `WGMindRoleChoir`
 antagonist role, and their PDA examines with red glyphs (`WGChoirMarkComponent`). Surgeons can cut the song out
 (`WGSurgeryExciseSong`, `WGSongExcisionSystem`): saw the skull, then excise with a shard of exotic matter (used up),
@@ -335,6 +350,8 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGChoirSystem.cs`](WGChoirSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaFleshSystem.cs`](WGCodaFleshSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaFlutterComponent.cs`](WGCodaFlutterComponent.cs)
+- [`Content.Server/_WG/Lattice/WGCodaGearComponents.cs`](WGCodaGearComponents.cs)
+- [`Content.Server/_WG/Lattice/WGCodaGearSystem.cs`](WGCodaGearSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaHazardImmuneComponent.cs`](WGCodaHazardImmuneComponent.cs)
 - [`Content.Server/_WG/Lattice/WGCodaHazardSystem.cs`](WGCodaHazardSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaHazardSystem.Leviathan.cs`](WGCodaHazardSystem.Leviathan.cs)
@@ -392,6 +409,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Shared/_WG/Lattice/WGLatticeWrath.cs`](../../../Content.Shared/_WG/Lattice/WGLatticeWrath.cs)
 - [`Content.Shared/_WG/Lattice/WGLeviathan.cs`](../../../Content.Shared/_WG/Lattice/WGLeviathan.cs)
 - [`Content.Shared/_WG/Lattice/WGSongExcision.cs`](../../../Content.Shared/_WG/Lattice/WGSongExcision.cs)
+- [`Content.Shared/_WG/Lattice/WGSurveyScopeComponent.cs`](../../../Content.Shared/_WG/Lattice/WGSurveyScopeComponent.cs)
 - [`Content.Shared/_WG/Lattice/WGWrittenTextEvent.cs`](../../../Content.Shared/_WG/Lattice/WGWrittenTextEvent.cs)
 
 ### Client
@@ -421,6 +439,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Lattice/WGChoirTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Lattice/WGChoirTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Lattice/WGCodaGearTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Lattice/WGCodaGearTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Lattice/WGCodaHazardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Lattice/WGCodaHazardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Lattice/WGCodaRotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Lattice/WGCodaRotTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Lattice/WGDeepRisingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Lattice/WGDeepRisingTest.cs)
@@ -501,7 +520,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Lattice/Guidebook/Lattice.xml`](../../../Resources/ServerInfo/_WG/Lattice/Guidebook/Lattice.xml)
+- [`Resources/ServerInfo/_WG/Lattice/Guidebook/Lattice.md`](../../../Resources/ServerInfo/_WG/Lattice/Guidebook/Lattice.md)
 
 ### Tools
 
@@ -543,7 +562,6 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
   - wider Lattice bands, Feedback 50-66 km
   - the Coda has the fewest rocks of all
   - only the low-tier drones out past the hold, rarest in the Coda
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): the bands, Drift, exotic matter and the anchors
 - [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): status icons draw on cyborgs, so a Choir cyborg shows the Choir's mark
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): Drift stabiliser, anchor charm and relay anchor recipes
 

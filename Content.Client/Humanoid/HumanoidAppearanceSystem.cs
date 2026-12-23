@@ -59,8 +59,9 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
     }
     // WOLFGATE END
 
-    private static bool IsHidden(HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)
-        => humanoid.HiddenLayers.ContainsKey(layer) || humanoid.PermanentlyHidden.Contains(layer);
+    // WOLFGATE(Humanoid): a marking such as a naga's tail stands in for the legs
+    private bool IsHidden(HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)
+        => humanoid.HiddenLayers.ContainsKey(layer) || humanoid.PermanentlyHidden.Contains(layer) || MarkingReplaces(humanoid, layer);
 
     private void UpdateLayers(HumanoidAppearanceComponent component, SpriteComponent sprite)
     {
@@ -221,7 +222,9 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         humanoid.MarkingSet = markings;
         humanoid.CustomMarkings = ProfileCustomMarkings(profile); // WOLFGATE(CustomMarkings): the doll wears the profile's custom markings
         humanoid.BodyRig = ProfileBodyRig(profile); // WOLFGATE(BodyRig): the doll has the profile's custom body
+        humanoid.BodyRigUnderwear = profile.BodyRigUnderwear; // WOLFGATE(BodyRig): whether underwear shows on it
         humanoid.BodyRigPresent = ulong.MaxValue; // WOLFGATE(BodyRig)
+        profile.ApplyUnderwearDefaults(humanoid); // WOLFGATE(Underwear): preview the saved visibility
         humanoid.MarkingGlow = ProfileMarkingGlow(profile); // WOLFGATE(MarkingGlow): the doll glows as the profile says
         humanoid.PermanentlyHidden = new HashSet<HumanoidVisualLayers>();
         humanoid.HiddenLayers = new Dictionary<HumanoidVisualLayers, SlotFlags>();
@@ -397,7 +400,12 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
                 humanoid.ClientMarkingLayers.Add(layerId); // WOLFGATE(Species): removed on the next rebuild whatever drew it
                 rsi = _legStyle.SwapMarking(humanoid, layerSlot, rsi); // WOLFGATE(LegStyle): leg markings redrawn for the picked legs
                 sprite.LayerSetSprite(layerId, rsi);
-                _legStyle.FitMarking((uid, humanoid, sprite), layerSlot, layerId, rsi.RsiPath); // WOLFGATE(LegStyle): reshape leg markings like clothing
+                // WOLFGATE(CharacterSize) START: fit native wing sheets wider than the largest character frame
+                var layerScale = Content.Shared._WG.CharacterSize.CharacterFrame.Layer(rsi.RsiPath).LayerScale;
+                if (layerScale < 1f)
+                    EntityManager.System<SpriteSystem>().LayerSetScale((uid, sprite), layer, new Vector2(layerScale));
+                // WOLFGATE END
+                _legStyle.FitMarking((uid, humanoid, sprite), layerSlot, layerId, rsi.RsiPath, markingPrototype.ID); // WOLFGATE(LegStyle): reshape leg markings like clothing
             }
 		    // impstation edit begin - check if there's a shader defined in the markingPrototype's shader datafield, and if there is...
 			if (markingPrototype.Shader != null)
@@ -422,8 +430,8 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
                     sprite.LayerSetShader(layerId, layerShader);
             }
             // WOLFGATE END
-            // WOLFGATE(MarkingGlow): a marking the player made glow
-            if (MarkingGlows(humanoid, markingPrototype))
+            // WOLFGATE(MarkingGlow): a marking, or a colour of it, the player made glow
+            if (MarkingGlows(humanoid, markingPrototype, j))
                 ApplyMarkingGlow(sprite, layerId);
             sprite.LayerSetVisible(layerId, visible);
 
@@ -494,6 +502,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         ref bool dirty)
     {
         base.SetLayerVisibility(ent, layer, visible, slot, ref dirty);
+        visible &= !MarkingReplaces(ent.Comp, layer); // WOLFGATE(Humanoid): legs under a naga's tail stay hidden
 
         var sprite = Comp<SpriteComponent>(ent);
         if (!sprite.LayerMapTryGet(layer, out var index))
@@ -508,6 +517,14 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
             return;
 
         spriteLayer.Visible = visible;
+
+        // WOLFGATE(Humanoid) START: a tail that comes off or back changes the layers it stands in for
+        if (layer == HumanoidVisualLayers.Tail && WearsReplacingTail(ent.Comp))
+        {
+            RefreshMarkings(ent.Owner);
+            return;
+        }
+        // WOLFGATE END
 
         // I fucking hate this. I'll get around to refactoring sprite layers eventually I swear
         // Just a week away...
