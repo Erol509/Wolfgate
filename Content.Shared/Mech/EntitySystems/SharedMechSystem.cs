@@ -468,25 +468,42 @@ public abstract partial class SharedMechSystem : EntitySystem
     private void BlockHands(EntityUid uid, EntityUid mech, HandsComponent handsComponent)
     {
         var freeHands = 0;
-        foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
+        var takeAll = WgBlocksAll(uid); // WOLFGATE(BodyRig): a mech takes every hand of a custom body
+        // WOLFGATE(Cyborgs) START: count empty module slots first, so a third slot's tool is not dropped needlessly
+        if (!takeAll)
         {
-            if (hand.HeldEntity == null)
+            foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
             {
-                freeHands++;
-                continue;
+                if (hand.HeldEntity == null)
+                    freeHands++;
             }
-
-            // Is this entity removable? (they might have handcuffs on)
-            if (HasComp<UnremoveableComponent>(hand.HeldEntity) && hand.HeldEntity != mech)
-                continue;
-
-            // WOLFGATE(Cyborgs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
-            if (_hands.CanDropHeld(uid, hand, false))
-                _hands.DoDrop(uid, hand, true, handsComponent);
-            freeHands++;
-            if (freeHands == 2 && !WgBlocksAll(uid)) // WOLFGATE(BodyRig): a mech takes every hand of a custom body
-                break;
         }
+
+        if (takeAll || freeHands < 2)
+        {
+            foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
+            {
+                if (hand.HeldEntity == null)
+                {
+                    if (!takeAll)
+                        continue;
+                    freeHands++;
+                    continue;
+                }
+
+                // Is this entity removable? (they might have handcuffs on)
+                if (HasComp<UnremoveableComponent>(hand.HeldEntity) && hand.HeldEntity != mech)
+                    continue;
+
+                // WOLFGATE(Cyborgs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
+                if (_hands.CanDropHeld(uid, hand, false))
+                    _hands.DoDrop(uid, hand, true, handsComponent);
+                freeHands++;
+                if (freeHands == 2 && !takeAll)
+                    break;
+            }
+        }
+        // WOLFGATE END
         if (_virtualItem.TrySpawnVirtualItemInHand(mech, uid, out var virtItem1))
             EnsureComp<UnremoveableComponent>(virtItem1.Value);
 

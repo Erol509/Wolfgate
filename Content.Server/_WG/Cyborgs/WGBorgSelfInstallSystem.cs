@@ -95,6 +95,9 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
         if (HasComp<BorgModuleComponent>(item) && !_borg.CanInsertModule(borg, item, chassis, user: borg))
             return false;
 
+        if (HasComp<BorgUpgradeComponent>(item) && !_borg.CanInstallUpgrade(borg, item, borg, popup: true))
+            return false;
+
         return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, borg, InstallTime,
             new WGBorgSelfInstallDoAfterEvent(), borg, item, item)
         {
@@ -110,6 +113,13 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (HasComp<BorgUpgradeComponent>(item))
+        {
+            if (_borg.TryInstallUpgrade(ent, item, ent, checkPanel: true, popup: true))
+                _borg.UpdateUI(ent, ent.Comp);
+            return;
+        }
+
         var installed = HasComp<BorgModuleComponent>(item) ? InstallModule(ent, item) : InstallCell(ent, item);
         if (!installed)
             return;
@@ -142,7 +152,9 @@ public sealed partial class WGBorgSelfInstallSystem : EntitySystem
 
     private bool Installable(EntityUid item)
     {
-        return HasComp<BorgModuleComponent>(item) || HasComp<PowerCellComponent>(item);
+        return HasComp<BorgModuleComponent>(item) ||
+               HasComp<PowerCellComponent>(item) ||
+               HasComp<BorgUpgradeComponent>(item);
     }
 
     private bool PanelOpen(EntityUid borg)

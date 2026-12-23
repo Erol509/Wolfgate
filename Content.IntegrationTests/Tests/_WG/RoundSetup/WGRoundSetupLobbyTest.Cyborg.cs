@@ -96,8 +96,15 @@ public sealed partial class WGRoundSetupLobbyTest
                 while (all.MoveNext(out _, out _))
                     cards++;
                 Assert.That(cards, Is.EqualTo(1), "The tool module's blank card should give way to the issued one.");
-                Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(body), Does.Contain(card), "The issued card should be in the tool module's hand.");
-                server.System<BorgSystem>().UnselectModule(body);
+                var borgs = server.System<BorgSystem>();
+                Assert.That(server.System<WGBorgIdCardSystem>().TryGetCard(body, out var issued) && issued == card, Is.True,
+                    "The issued card should be carried by the tool module.");
+                var entry = borgs.GetTrayItems(body).Single(e => e.Prototype == "WGBorgIdCard" && e.Droppable);
+                Assert.That(borgs.TrySelectTrayItem(body, entry.Module, entry.Index, entry.Droppable, entry.Item), Is.True,
+                    "The cyborg could not select its issued card from the tray.");
+                Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(body), Does.Contain(card),
+                    "The issued card should be in a module slot hand.");
+                borgs.UnselectModule(body);
                 Assert.That(server.System<WGBorgIdCardSystem>().TryGetCard(body, out var stowed) && stowed == card, Is.True,
                     "The issued card should stow with the tool module.");
             });

@@ -4,6 +4,7 @@ using Content.Server._NF.Bank;
 using Content.Server._NF.SectorServices;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Traders;
+using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.Traders;
 using Content.Server.Silicons.Borgs;
 using Content.Server.Station.Systems;
@@ -47,6 +48,15 @@ public sealed class BorgShipPurchaseTest
 
     /// <summary>Index of the dealer's first BuyShip option.</summary>
     private const int BuyShipOption = 0;
+
+    private static void EquipCard(IEntityManager entMan, BorgSystem borgs, EntityUid borg, EntityUid tool)
+    {
+        borgs.RefreshModuleTray(borg);
+        var entry = entMan.GetComponent<BorgModuleTrayComponent>(borg).Entries
+            .First(e => e.Module == tool && e.Prototype == Card && e.Droppable);
+        Assert.That(borgs.TrySelectTrayItem(borg, entry.Module, entry.Index, entry.Droppable, entry.Item),
+            "The cyborg could not select its ID card from the tray.");
+    }
 
     [Test]
     public async Task BuysWithIssuedCardTest()
@@ -104,7 +114,9 @@ public sealed class BorgShipPurchaseTest
             var modules = entMan.GetComponent<BorgChassisComponent>(borg).ModuleContainer.ContainedEntities;
             borgs.InstallAllModules(borg);
             borgs.UnselectModule(borg);
-            borgs.SelectModule(borg, modules.Single(m => Proto(m) == Tool));
+            var tool = modules.Single(m => Proto(m) == Tool);
+            borgs.SelectModule(borg, tool);
+            EquipCard(entMan, borgs, borg, tool);
 
             var card = hands.EnumerateHeld(borg).SingleOrDefault(held => Proto(held) == Card);
             Assert.That(card.IsValid(), "The tool module issued no ID card.");
@@ -201,7 +213,9 @@ public sealed class BorgShipPurchaseTest
             var modules = entMan.GetComponent<BorgChassisComponent>(borg).ModuleContainer.ContainedEntities;
             borgs.InstallAllModules(borg);
             borgs.UnselectModule(borg);
-            borgs.SelectModule(borg, modules.Single(m => Proto(m) == Tool));
+            var tool = modules.Single(m => Proto(m) == Tool);
+            borgs.SelectModule(borg, tool);
+            EquipCard(entMan, borgs, borg, tool);
 
             card = hands.EnumerateHeld(borg).SingleOrDefault(held => Proto(held) == Card);
             Assert.That(card.IsValid(), "The tool module issued no ID card.");

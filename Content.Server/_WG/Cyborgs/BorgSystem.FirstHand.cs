@@ -1,4 +1,4 @@
-using Content.Shared._NF.Interaction.Components;
+using System.Linq;
 using Content.Shared.Hands.Components;
 using Content.Shared.Silicons.Borgs.Components;
 
@@ -7,29 +7,32 @@ namespace Content.Server.Silicons.Borgs;
 public sealed partial class BorgSystem
 {
     /// <summary>
-    /// Starts a selected module on its first built-in tool, or else on its first hand that holds something.
-    /// The gripper hands come first in the row, so the module used to open on one of those.
+    /// Starts a selected module on its first tray item. Unlike the old per-module hands, every module now shares
+    /// the cyborg's three module slots, so selecting a module only fills one free slot if it has none yet.
     /// </summary>
     private void WgSelectFirstTool(EntityUid chassis, EntityUid module)
     {
-        if (!TryComp<HandsComponent>(chassis, out var hands))
+        if (!TryComp<BorgChassisComponent>(chassis, out var component) ||
+            !TryComp<HandsComponent>(chassis, out var hands))
             return;
 
-        string? first = null;
-        var tools = CompOrNull<ItemBorgModuleComponent>(module)?.ProvidedItems;
-        foreach (var name in hands.SortedHands)
-        {
-            if (tools != null && tools.ContainsKey(name))
-            {
-                first = name;
-                break;
-            }
+        var tray = WgEnsureTray(chassis);
+        RefreshModuleTray(chassis);
+        WgEnsureSlotHands(chassis, component, tray);
 
-            if (first == null && hands.Hands[name].HeldEntity is { } held && !HasComp<HandPlaceholderComponent>(held))
-                first = name;
+        for (var i = 0; i < tray.Slots.Count; i++)
+        {
+            if (tray.SlotModules[i] != module)
+                continue;
+
+            _hands.TrySetActiveHand(chassis, WgSlotHandName(i), hands);
+            return;
         }
 
-        if (first != null)
-            _hands.TrySetActiveHand(chassis, first, hands);
+        var entry = tray.Entries.FirstOrDefault(e => e.Module == module);
+        if (entry == null)
+            return;
+
+        TrySelectTrayItem(chassis, entry.Module, entry.Index, entry.Droppable, entry.Item);
     }
 }

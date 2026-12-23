@@ -66,8 +66,43 @@ It also covers player AI cores; see **Station AI** below.
   `BaseBorgChassis`.
 - **NCI AK-220 weapon module** (`nci_ak220.yml`): Viper Assault starts with a one-handed AK-220 with integrated,
   self-refilling caseless ammunition and a machete; it has no detachable magazine or manual bolt.
+- **Wireless machinery** (`WGBorgRemoteInteractionSystem`): like an SS13 cyborg, a cyborg can work electrical
+  machinery (APCs, substations, SMES, air pumps and other atmospherics, computers and consoles, and any other
+  AI-controllable machine) from up to seven tiles away with an unobstructed line of sight, without standing next to
+  it. On a locked ship the target must belong to a ship the cyborg has access to (deed, allow list, crew, company,
+  faction or guest access); an unlocked or public ship lifts that check. The existing AI whitelist, power, UI and
+  machine-specific checks still decide whether the machine responds. A held tool cannot reach farther through the
+  link; using a tool on remote machinery activates the machine instead. `BorgRemoteInteractionTest` covers range,
+  sight, locked, unlocked, public, guest and other-ship cases.
+- **Module tray and HUD** (`BorgModuleTrayComponent`, `BorgSystem.ModuleTray`, `WGBorgHud`): installed modules fill
+  an item tray, and a cyborg has three physical module-slot hands. Selecting an entry in the tray moves that item out
+  of its module and into a free slot hand; storing it puts it back in the module. Like SS13, the tray and module
+  controls are part of the game HUD, not a separate window: a bottom row shows the modular interface (PDA) button,
+  the three numbered module slots, the store button and the model/tray icon, and clicking the model icon opens the
+  equipment tray grid above it. The stock hand hotbar is hidden while this HUD is active, and the old PDA and tray
+  action-bar buttons are gone. The tray lists each fixed tool once even when several modules provide it (the stock
+  engineering cyborg's duplicate wirecutters, for example). Stack counts appear on tray and slot icons; refillable
+  stacks say they restock from the cell, while one-off stacks keep their visible finite stock. Pressing Q on a fixed
+  module item returns it to its module instead of dropping it; gripper items still drop onto the floor, and their
+  tray and slot icons grey out to show the item is no longer there. The interface is
+  server-authoritative: every selection, slot activation, store request and use checks that the item's module is
+  still installed in the chassis. Removing a module stows its slotted items back in it, clears their slots and drops
+  its tray entries; reinstalling it restores them. The cyborg maintenance window (`BorgMenu`, opened from its
+  self-activation verb) keeps the sprite, name, brain, battery, module list and installed upgrades. The HUD
+  icons are ported from SS13's `icons/hud/screen_cyborg.dmi` (tgstation, via NovaSector commit
+  `987e22df42e43c9793622708ed1ccb9967cff1fa`; CC-BY-SA-3.0) and converted to
+  `Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi`; see its `meta.json` for attribution.
+  `BorgModuleTrayTest` covers tray filling, three-slot hand limits, storing, stale selections, UI updates, the
+  HUD controls on the client and upgrades.
+- **Module upgrades** (`BorgUpgradeComponent`, `BorgSystem.Upgrades`): upgrade chips fit into a cyborg's chassis
+  (using one on an open chassis, from its own self-install or the public API). An upgrade can add, remove or replace
+  equipment in matching installed modules, restricted by borg model and module filters. The original module
+  definitions are kept on the module so removing the upgrade restores them; overlapping upgrades are recomputed in
+  install order and old items or placeholders are removed rather than orphaned. Installed upgrades drop with the
+  chassis and are shown in the cyborg window. `upgrades.yml` declares the common mining, janitor, medical and
+  engineering upgrades.
 
-`BorgPdaTest` covers the apps, the action and a cyborg's NanoChat, `BorgStackRefillTest` the issued kit and the
+`BorgPdaTest` covers the apps, the HUD button and a cyborg's NanoChat, `BorgStackRefillTest` the issued kit and the
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
 `BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return. `BorgSelfServiceTest` covers fitting
 itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, module selection, old modules, the RPED verb and the cartridge slot.
@@ -155,6 +190,8 @@ and the cockpit.
 
 - [`Content.Server/_WG/Cyborgs/BorgSystem.ChargeUi.cs`](BorgSystem.ChargeUi.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.FirstHand.cs`](BorgSystem.FirstHand.cs)
+- [`Content.Server/_WG/Cyborgs/BorgSystem.ModuleTray.cs`](BorgSystem.ModuleTray.cs)
+- [`Content.Server/_WG/Cyborgs/BorgSystem.Upgrades.cs`](BorgSystem.Upgrades.cs)
 - [`Content.Server/_WG/Cyborgs/StationSpawningSystem.BorgHat.cs`](StationSpawningSystem.BorgHat.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiCoreGhostRoleSystem.cs`](WGAiCoreGhostRoleSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiEyeSystem.cs`](WGAiEyeSystem.cs)
@@ -166,9 +203,11 @@ and the cockpit.
 - [`Content.Server/_WG/Cyborgs/WGBorgAdultDescriptionSystem.cs`](WGBorgAdultDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgDescriptionSystem.cs`](WGBorgDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgIdCardServerSystem.cs`](WGBorgIdCardServerSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGBorgModuleBaselineComponent.cs`](WGBorgModuleBaselineComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgPdaSystem.cs`](WGBorgPdaSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgPowerSystem.cs`](WGBorgPowerSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgRadioKeysServerSystem.cs`](WGBorgRadioKeysServerSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGBorgRemoteInteractionServerSystem.cs`](WGBorgRemoteInteractionServerSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgRpedSystem.cs`](WGBorgRpedSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgSelfInstallSystem.cs`](WGBorgSelfInstallSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgStackRefillSystem.cs`](WGBorgStackRefillSystem.cs)
@@ -176,7 +215,10 @@ and the cockpit.
 
 ### Shared
 
+- [`Content.Shared/_WG/Cyborgs/BorgModuleTrayComponent.cs`](../../../Content.Shared/_WG/Cyborgs/BorgModuleTrayComponent.cs)
+- [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Access.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Access.cs)
 - [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs)
+- [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.WgAccess.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.WgAccess.cs)
 - [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Whitelist.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Whitelist.cs)
 - [`Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs`](../../../Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs)
@@ -184,21 +226,27 @@ and the cockpit.
 - [`Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiEyeComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGAiHologramActionEvent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs)
+- [`Content.Shared/_WG/Cyborgs/WGBorgHudEvents.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgHudEvents.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgMechGearSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgMechGearSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgPdaComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgPdaComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgRadioKeysComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRadioKeysComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgRadioKeysSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRadioKeysSystem.cs)
+- [`Content.Shared/_WG/Cyborgs/WGBorgRemoteInteractionComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRemoteInteractionComponent.cs)
+- [`Content.Shared/_WG/Cyborgs/WGBorgRemoteInteractionSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRemoteInteractionSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs)
+- [`Content.Shared/_WG/Cyborgs/WGBorgUpgradeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgUpgradeComponent.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Cyborgs/HumanoidProfileEditor.CyborgDescription.cs`](../../../Content.Client/_WG/Cyborgs/HumanoidProfileEditor.CyborgDescription.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs)
+- [`Content.Client/_WG/Cyborgs/WGBorgHud.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgHud.cs)
+- [`Content.Client/_WG/Cyborgs/WGBorgHudClientSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgHudClientSystem.cs)
 - [`Content.Client/_WG/Cyborgs/WGBorgRescueClientSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgRescueClientSystem.cs)
 
 ### Integration tests
@@ -206,10 +254,12 @@ and the cockpit.
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgDescriptionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgDescriptionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgHatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgHatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgLimbAimTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgLimbAimTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgModuleTrayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgModuleTrayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPdaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPdaTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPlaceholderDeletionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPlaceholderDeletionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPowerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPowerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRadioKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRadioKeysTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRemoteInteractionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRemoteInteractionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRepairVoucherTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRepairVoucherTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs)
@@ -235,7 +285,7 @@ and the cockpit.
 - [`Resources/Prototypes/_WG/Cyborgs/materials.yml`](../../../Resources/Prototypes/_WG/Cyborgs/materials.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/medical.yml`](../../../Resources/Prototypes/_WG/Cyborgs/medical.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/nci_ak220.yml`](../../../Resources/Prototypes/_WG/Cyborgs/nci_ak220.yml)
-- [`Resources/Prototypes/_WG/Cyborgs/pda.yml`](../../../Resources/Prototypes/_WG/Cyborgs/pda.yml)
+- [`Resources/Prototypes/_WG/Cyborgs/upgrades.yml`](../../../Resources/Prototypes/_WG/Cyborgs/upgrades.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/viper_borg_job.yml`](../../../Resources/Prototypes/_WG/Cyborgs/viper_borg_job.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/viper_borg_subtypes.yml`](../../../Resources/Prototypes/_WG/Cyborgs/viper_borg_subtypes.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/viper_borg_types.yml`](../../../Resources/Prototypes/_WG/Cyborgs/viper_borg_types.yml)
@@ -249,12 +299,23 @@ and the cockpit.
 - [`Resources/Locale/en-US/_WG/Cyborgs/hats.ftl`](../../../Resources/Locale/en-US/_WG/Cyborgs/hats.ftl)
 - [`Resources/Locale/en-US/_WG/Cyborgs/power.ftl`](../../../Resources/Locale/en-US/_WG/Cyborgs/power.ftl)
 - [`Resources/Locale/en-US/_WG/Cyborgs/self_install.ftl`](../../../Resources/Locale/en-US/_WG/Cyborgs/self_install.ftl)
+- [`Resources/Locale/en-US/_WG/Cyborgs/tray.ftl`](../../../Resources/Locale/en-US/_WG/Cyborgs/tray.ftl)
 - [`Resources/Locale/en-US/_WG/Cyborgs/viper_group.ftl`](../../../Resources/Locale/en-US/_WG/Cyborgs/viper_group.ftl)
+
+### Textures
+
+- [`Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi/`](../../../Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi/)
 
 ## Non-modular edits
 
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): opens the description shown while the character plays a cyborg
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): the cyborg description follows the same setting
+- [`Content.Client/Silicons/Borgs/BorgBoundUserInterface.cs`](../../../Content.Client/Silicons/Borgs/BorgBoundUserInterface.cs): upgrade removal
+- [`Content.Client/Silicons/Borgs/BorgMenu.xaml`](../../../Content.Client/Silicons/Borgs/BorgMenu.xaml): installed upgrades
+- [`Content.Client/Silicons/Borgs/BorgMenu.xaml.cs`](../../../Content.Client/Silicons/Borgs/BorgMenu.xaml.cs)
+  - upgrade removal
+  - installed upgrades
+- [`Content.Client/UserInterface/Systems/Hotbar/Widgets/HotbarGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Hotbar/Widgets/HotbarGui.xaml.cs): the cyborg's SS13-style module HUD replaces the stock hand hotbar
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): what examining the character shows while they play a cyborg; empty for none.
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs)
   - a borg the AI already controlled stays reachable off the core's grid
@@ -271,10 +332,22 @@ and the cockpit.
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs): the winner taking the role already removed it, and removing it again logs a warning
 - [`Content.Server/Silicons/Borgs/BorgSystem.cs`](../../Silicons/Borgs/BorgSystem.cs)
+  - every cyborg has a module tray and upgrade container
   - the charge changes every tick with the headlight on
   - an empty cell raises this on every failed draw
   - a merge leftover switched on every module even without a charged cell
-- [`Content.Server/Silicons/Borgs/BorgSystem.Modules.cs`](../../Silicons/Borgs/BorgSystem.Modules.cs): start on a tool, not on an empty gripper hand
+- [`Content.Server/Silicons/Borgs/BorgSystem.Modules.cs`](../../Silicons/Borgs/BorgSystem.Modules.cs)
+  - SS13-style module tray and upgrades
+  - start on a tool, not on an empty gripper hand
+  - refresh the module tray and UI
+  - clear the tray selection
+  - module equipment stays in the module's storage until selected in the tray
+  - capture base equipment before upgrades
+  - apply upgrades and fill the tray
+  - restore original equipment and refresh the tray
+- [`Content.Server/Silicons/Borgs/BorgSystem.Ui.cs`](../../Silicons/Borgs/BorgSystem.Ui.cs)
+  - tray, slots and upgrades
+  - publish the module HUD state
 - [`Content.Server/Silicons/StationAi/StationAiSystem.cs`](../../Silicons/StationAi/StationAiSystem.cs): a core whose hologram or eye was deleted no longer breaks every IC message
 - [`Content.Server/Station/Systems/StationSpawningSystem.cs`](../../Station/Systems/StationSpawningSystem.cs): the hat picked in the cyborg's loadout
 - [`Content.Shared/_Common/Consent/ConsentComponent.cs`](../../../Content.Shared/_Common/Consent/ConsentComponent.cs): never saved with a ship; it is set again when a player takes the body, and the save failed on it
@@ -292,10 +365,15 @@ and the cockpit.
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs)
   - also run for a module saved before it had these items
   - was the body of OnMapInit
-  - a module from an older ship save can lack items or hands, and the loop below threw on it
+  - item modules share the cyborg's three module slots; selecting one only refreshes its storage
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a surgeon who moved or was interrupted isn't trying an invalid surgery
-- [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
+- [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs)
+  - count empty module slots first, so a third slot's tool is not dropped needlessly
+  - a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
+- [`Content.Shared/Silicons/Borgs/BorgUI.cs`](../../../Content.Shared/Silicons/Borgs/BorgUI.cs)
+  - SS13-style item tray, module slots and installed upgrades
+  - tray and upgrade UI
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs)
   - a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
   - the core hears when its eye is deleted
@@ -316,6 +394,7 @@ and the cockpit.
   - was 2, too few to fit a printed kit
   - the treatment module carries the defibrillator
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml)
+  - installed upgrades drop when the chassis is destroyed
   - built and ghost-role borgs pass TSF company readers, not only job-spawned ones
   - Harpy noise emotes for TSF cyborgs
   - built and ghost-role borgs pass PDV company readers, not only job-spawned ones
@@ -343,15 +422,17 @@ and the cockpit.
   - cyborgs aim at limbs to attack and to treat; hits on them are still taken whole
   - the built-in PDA's window and ringtone picker
   - encryption key slots behind the chassis lock and panel, adding to the built-in channels
+  - wireless work on electrical machinery within view range
+  - installed cyborg upgrades
   - the built-in PDA's installed apps
   - recharge from APCs and loose cells, and a bank account for ATMs and pay
   - buckle into seats, carry patients, and climb onto tables
   - a built-in PDA with a vagrant's apps, opened from an action
   - the headlight Monolith commented out, back as a toggle
   - Harpy noise emotes for cyborgs
+  - installed upgrades drop when the chassis is destroyed
   - installed keys drop when the chassis is destroyed
   - so does a PDA cartridge
-  - the action that opens the built-in PDA
   - Harpy noise emotes for syndicate, faction, and xenoborgs
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml)
   - the AI picks its hologram

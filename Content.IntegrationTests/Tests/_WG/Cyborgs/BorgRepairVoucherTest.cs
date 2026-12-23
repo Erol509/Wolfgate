@@ -65,6 +65,11 @@ public sealed class BorgRepairVoucherTest
             borgs.UnselectModule(borg);
             var tool = modules.Single(m => Proto(m) == Tool);
             borgs.SelectModule(borg, tool);
+            borgs.RefreshModuleTray(borg);
+            var entry = entMan.GetComponent<BorgModuleTrayComponent>(borg).Entries
+                .First(e => e.Module == tool && e.Prototype == Gripped && e.Droppable);
+            Assert.That(borgs.TrySelectTrayItem(borg, entry.Module, entry.Index, entry.Droppable, entry.Item),
+                "The cyborg could not select its gripper slot.");
 
             var cell = hands.EnumerateHeld(borg).Single(held => Proto(held) == Gripped);
             Assert.That(hands.TryDrop(borg, cell), "The cyborg could not empty its gripper hand.");

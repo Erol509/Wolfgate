@@ -23,6 +23,11 @@ public sealed partial class BorgSystem
         SubscribeLocalEvent<ItemBorgModuleComponent, ComponentStartup>(OnProvideItemStartup);
         SubscribeLocalEvent<ItemBorgModuleComponent, BorgModuleSelectedEvent>(OnItemModuleSelected);
         SubscribeLocalEvent<ItemBorgModuleComponent, BorgModuleUnselectedEvent>(OnItemModuleUnselected);
+
+        // WOLFGATE(Cyborgs) START: SS13-style module tray and upgrades
+        InitializeModuleTray();
+        InitializeUpgrades();
+        // WOLFGATE END
     }
 
     private void OnModuleGotInserted(EntityUid uid, BorgModuleComponent component, EntGotInsertedIntoContainerMessage args)
@@ -151,6 +156,7 @@ public sealed partial class BorgSystem
         WgSelectFirstTool(chassis, moduleUid); // WOLFGATE(Cyborgs): start on a tool, not on an empty gripper hand
         chassisComp.SelectedModule = moduleUid;
         Dirty(chassis, chassisComp);
+        WgOnModuleSelected(chassis, moduleUid); // WOLFGATE(Cyborgs): refresh the module tray and UI
     }
 
     /// <summary>
@@ -167,99 +173,25 @@ public sealed partial class BorgSystem
         if (chassisComp.SelectedModule == null)
             return;
 
+        var previous = chassisComp.SelectedModule;
         var ev = new BorgModuleUnselectedEvent(chassis);
-        RaiseLocalEvent(chassisComp.SelectedModule.Value, ref ev);
+        RaiseLocalEvent(previous.Value, ref ev);
         chassisComp.SelectedModule = null;
         Dirty(chassis, chassisComp);
+        WgOnModuleUnselected(chassis, previous); // WOLFGATE(Cyborgs): clear the tray selection
     }
 
+    // WOLFGATE(Cyborgs) START: module equipment stays in the module's storage until selected in the tray
     private void OnItemModuleSelected(EntityUid uid, ItemBorgModuleComponent component, ref BorgModuleSelectedEvent args)
     {
-        ProvideItems(args.Chassis, uid, component: component);
+        WgOnItemModuleSelected(args.Chassis, uid, component);
     }
 
     private void OnItemModuleUnselected(EntityUid uid, ItemBorgModuleComponent component, ref BorgModuleUnselectedEvent args)
     {
-        RemoveProvidedItems(args.Chassis, uid, component: component);
+        WgOnItemModuleUnselected(args.Chassis, uid, component);
     }
-
-    private void ProvideItems(EntityUid chassis, EntityUid uid, BorgChassisComponent? chassisComponent = null, ItemBorgModuleComponent? component = null)
-    {
-        if (!Resolve(chassis, ref chassisComponent) || !Resolve(uid, ref component))
-            return;
-
-        if (!TryComp<HandsComponent>(chassis, out var hands))
-            return;
-
-        var xform = Transform(chassis);
-        foreach (var itemProto in component.Items)
-        {
-            EntityUid item;
-
-            if (!component.ItemsCreated)
-            {
-                item = Spawn(itemProto, xform.Coordinates);
-            }
-            else
-            {
-                item = component.ProvidedContainer.ContainedEntities
-                    .FirstOrDefault(ent => Prototype(ent)?.ID == itemProto);
-                if (!item.IsValid())
-                {
-                    Log.Debug($"no items found: {component.ProvidedContainer.ContainedEntities.Count}");
-                    continue;
-                }
-
-                _container.Remove(item, component.ProvidedContainer, force: true);
-            }
-
-            if (!item.IsValid())
-            {
-                Log.Debug("no valid item");
-                continue;
-            }
-
-            var handId = $"{uid}-item{component.HandCounter}";
-            component.HandCounter++;
-            _hands.AddHand(chassis, handId, HandLocation.Middle, hands);
-            _hands.DoPickup(chassis, hands.Hands[handId], item, hands);
-            EnsureComp<UnremoveableComponent>(item);
-            component.ProvidedItems.Add(handId, item);
-        }
-
-        component.ItemsCreated = true;
-    }
-
-    private void RemoveProvidedItems(EntityUid chassis, EntityUid uid, BorgChassisComponent? chassisComponent = null, ItemBorgModuleComponent? component = null)
-    {
-        if (!Resolve(chassis, ref chassisComponent) || !Resolve(uid, ref component))
-            return;
-
-        if (!TryComp<HandsComponent>(chassis, out var hands))
-            return;
-
-        if (TerminatingOrDeleted(uid))
-        {
-            foreach (var (hand, item) in component.ProvidedItems)
-            {
-                QueueDel(item);
-                _hands.RemoveHand(chassis, hand, hands);
-            }
-            component.ProvidedItems.Clear();
-            return;
-        }
-
-        foreach (var (handId, item) in component.ProvidedItems)
-        {
-            if (LifeStage(item) <= EntityLifeStage.MapInitialized)
-            {
-                RemComp<UnremoveableComponent>(item);
-                _container.Insert(item, component.ProvidedContainer);
-            }
-            _hands.RemoveHand(chassis, handId, hands);
-        }
-        component.ProvidedItems.Clear();
-    }
+    // WOLFGATE END
 
     /// <summary>
     /// Checks if a given module can be inserted into a borg
@@ -380,8 +312,10 @@ public sealed partial class BorgSystem
             return;
 
         moduleComponent.InstalledEntity = uid;
+        WgOnModulePreInstalled(uid, module, component, moduleComponent); // WOLFGATE(Cyborgs): capture base equipment before upgrades
         var ev = new BorgModuleInstalledEvent(uid);
         RaiseLocalEvent(module, ref ev);
+        WgOnModulePostInstalled(uid, module, component, moduleComponent); // WOLFGATE(Cyborgs): apply upgrades and fill the tray
     }
 
     /// <summary>
@@ -398,6 +332,7 @@ public sealed partial class BorgSystem
         moduleComponent.InstalledEntity = null;
         var ev = new BorgModuleUninstalledEvent(uid);
         RaiseLocalEvent(module, ref ev);
+        WgOnModuleUninstalled(uid, module, component, moduleComponent); // WOLFGATE(Cyborgs): restore original equipment and refresh the tray
     }
 
     /// <summary>

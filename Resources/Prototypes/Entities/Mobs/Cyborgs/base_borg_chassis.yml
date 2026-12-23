@@ -139,6 +139,9 @@
     doAfterDelay: 10
     allowSelfRepair: true
   - type: BorgChassis
+  # WOLFGATE(Cyborgs) START: wireless work on electrical machinery within view range
+  - type: WGBorgRemoteInteraction
+  # WOLFGATE END
   - type: LockingWhitelist
     blacklist:
       components:
@@ -152,6 +155,9 @@
       borg_brain: !type:ContainerSlot { }
       cell_slot: !type:ContainerSlot { }
       borg_module: !type:Container { }
+      # WOLFGATE(Cyborgs) START: installed cyborg upgrades
+      borg_upgrade: !type:Container { }
+      # WOLFGATE END
       part-container: !type:Container
       program-container: !type:Container # WOLFGATE(Cyborgs): the built-in PDA's installed apps
   - type: PowerCellSlot
@@ -351,6 +357,8 @@
         containers:
         - borg_brain
         - borg_module
+        # WOLFGATE(Cyborgs): installed upgrades drop when the chassis is destroyed
+        - borg_upgrade
         - cell_slot
         - key_slots # WOLFGATE(Cyborgs): installed keys drop when the chassis is destroyed
         - Cartridge-Slot # WOLFGATE(Cyborgs): so does a PDA cartridge
@@ -423,10 +431,6 @@
     uis:
       enum.RadarConsoleUiKey.Key:
         toggleAction: ActionObserverShowRadar
-      # WOLFGATE(Cyborgs) START: the action that opens the built-in PDA
-      enum.PdaUiKey.Key:
-        toggleAction: WGActionBorgOpenPda
-      # WOLFGATE END
   - type: RadarConsole
     followEntity: true
     noRotate: true
