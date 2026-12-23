@@ -80,7 +80,11 @@ It also covers player AI cores; see **Station AI** below.
   controls are part of the game HUD, not a separate window: a bottom row shows the modular interface (PDA) button,
   the three numbered module slots, the store button and the model/tray icon, and clicking the model icon opens the
   equipment tray grid above it. The stock hand hotbar is hidden while this HUD is active, and the old PDA and tray
-  action-bar buttons are gone. The tray lists each fixed tool once even when several modules provide it (the stock
+  action-bar buttons are gone. The swap-hands keys cycle the three module slots and keep the HUD's active slot in
+  step. Tray cells, corners and the right-hand close tab use the SS13 HUD theme's `storage_cell`,
+  `storage_corner_*` and `storage_close` sprites, ported from NovaSector's `icons/hud/screen_*.dmi` into
+  `Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi`, so the Syndicate/Operative and other themes match SS13.
+  The tray lists each fixed tool once even when several modules provide it (the stock
   engineering cyborg's duplicate wirecutters, for example). Stack counts appear on tray and slot icons; refillable
   stacks say they restock from the cell, while one-off stacks keep their visible finite stock. Pressing Q on a fixed
   module item returns it to its module instead of dropping it; gripper items still drop onto the floor, and their
@@ -305,6 +309,7 @@ and the cockpit.
 ### Textures
 
 - [`Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi/`](../../../Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi/)
+- [`Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi/`](../../../Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi/)
 
 ## Non-modular edits
 

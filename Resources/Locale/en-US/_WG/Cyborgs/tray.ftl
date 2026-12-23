@@ -19,4 +19,5 @@ wg-borg-hud-tray-tooltip = Module storage. Click to open or close the equipment 
 wg-borg-hud-tray-empty = No equipment in the module tray.
 wg-borg-hud-store-tooltip = Store the active module item back in its module.
 wg-borg-hud-pda-tooltip = Modular interface (PDA).
+wg-borg-hud-tray-close-tooltip = Close module storage.
 

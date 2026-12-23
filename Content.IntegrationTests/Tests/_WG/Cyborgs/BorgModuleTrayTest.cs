@@ -571,6 +571,44 @@ public sealed class BorgModuleTrayTest
     }
 
     [Test]
+    public async Task SwapHandsAlsoSwapsActiveModuleSlot()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var borgs = entMan.System<BorgSystem>();
+            var borg = SpawnBorg(entMan, map, Engineer);
+            borgs.InstallAllModules(borg);
+            borgs.RefreshModuleTray(borg);
+
+            var tray = entMan.GetComponent<BorgModuleTrayComponent>(borg);
+            var hands = entMan.GetComponent<HandsComponent>(borg);
+            var first = tray.Entries.First(e => !e.Droppable && e.Item != null);
+            Assert.That(borgs.TrySelectTrayItem(borg, first.Module, first.Index, first.Droppable, first.Item), Is.True);
+            var initialHand = hands.ActiveHand?.Name;
+            Assert.That(initialHand, Is.Not.Null);
+            Assert.That(hands.ActiveHand?.Name, Is.EqualTo(BorgSystem.WgSlotHandName(tray.ActiveSlot)));
+
+            Assert.That(borgs.WgTrySwapHands(borg, 1), Is.True);
+            Assert.That(hands.ActiveHand?.Name, Is.Not.EqualTo(initialHand), "Swap hands did not move to another module slot.");
+            Assert.That(hands.ActiveHand?.Name, Is.EqualTo(BorgSystem.WgSlotHandName(tray.ActiveSlot)),
+                "The HUD active module slot did not follow the swapped hand.");
+
+            Assert.That(borgs.WgTrySwapHands(borg, -1), Is.True);
+            Assert.That(hands.ActiveHand?.Name, Is.EqualTo(initialHand),
+                "Swapping hands back did not return to the original module slot.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task UpgradeAddsItemAndRespectsModel()
     {
         await using var pair = await PoolManager.GetServerClient();

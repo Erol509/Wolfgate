@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared.ActionBlocker;
 using Content.Shared._NF.Interaction.Components;
 using Content.Shared._NF.Interaction.Systems;
 using Content.Shared._NF.Silicons.Borgs;
@@ -16,6 +17,7 @@ using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Stacks;
 using Content.Shared.UserInterface;
 using Robust.Shared.Containers;
+using Robust.Shared.Input;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -27,6 +29,7 @@ public sealed partial class BorgSystem
 {
     [Dependency] private HandPlaceholderSystem _placeholder = default!;
     [Dependency] private IntrinsicUISystem _wgIntrinsic = default!;
+    [Dependency] private ActionBlockerSystem _wgActionBlocker = default!;
 
     /// <summary>The prefix for the three physical hand containers that implement a cyborg's module slots.</summary>
     public const string WgSlotHandPrefix = "wg-module-slot-";
@@ -58,6 +61,8 @@ public sealed partial class BorgSystem
 
         CommandBinds.Builder
             .BindBefore(ContentKeyFunctions.Drop, new PointerInputCmdHandler(WgOnDropPressed), typeof(SharedHandsSystem))
+            .BindBefore(ContentKeyFunctions.SwapHands, new WgBorgSwapHandler(this, 1), typeof(SharedHandsSystem))
+            .BindBefore(ContentKeyFunctions.SwapHandsPrevious, new WgBorgSwapHandler(this, -1), typeof(SharedHandsSystem))
             .Register<BorgSystem>();
 
         // The module tray and slots are HUD controls, not a separate window.
@@ -94,6 +99,57 @@ public sealed partial class BorgSystem
     private bool WgOnDropPressed(ICommonSession? session, EntityCoordinates coords, EntityUid entity)
     {
         return session?.AttachedEntity is { } user && WgTryDropActiveSlot(user);
+    }
+
+    /// <summary>Swap hands and swap the active module slot together for a cyborg.</summary>
+    public bool WgTrySwapHands(EntityUid user, int direction)
+    {
+        if (!TryComp<BorgChassisComponent>(user, out var component) ||
+            !TryComp<HandsComponent>(user, out var hands))
+            return false;
+
+        if (!_wgActionBlocker.CanInteract(user, null))
+            return true;
+
+        var tray = WgEnsureTray(user);
+        WgEnsureSlotHands(user, component, tray);
+        var count = tray.MaxSlots;
+        if (count <= 0)
+            return true;
+
+        var current = hands.ActiveHand == null ? -1 : WgSlotFromHandName(hands.ActiveHand.Name);
+        var next = current < 0
+            ? direction >= 0 ? 0 : count - 1
+            : ((current + direction) % count + count) % count;
+
+        _hands.TrySetActiveHand(user, WgSlotHandName(next), hands);
+        WgSyncActiveSlot(user, tray, hands);
+        RefreshModuleTray(user);
+        UpdateUI(user, component);
+        return true;
+    }
+
+    private sealed class WgBorgSwapHandler : InputCmdHandler
+    {
+        private readonly BorgSystem _owner;
+        private readonly int _direction;
+
+        public WgBorgSwapHandler(BorgSystem owner, int direction)
+        {
+            _owner = owner;
+            _direction = direction;
+        }
+
+        public override bool HandleCmdMessage(IEntityManager entManager, ICommonSession? session, IFullInputCmdMessage message)
+        {
+            if (message.State != BoundKeyState.Down)
+                return false;
+
+            if (session?.AttachedEntity is not { } user || !_owner.HasComp<BorgChassisComponent>(user))
+                return false;
+
+            return _owner.WgTrySwapHands(user, _direction);
+        }
     }
 
     /// <summary>
@@ -304,13 +360,8 @@ public sealed partial class BorgSystem
             if (_hands.TryGetHand(chassis, handName, out _, hands))
                 continue;
 
-            var location = i switch
-            {
-                0 => HandLocation.Right,
-                1 => HandLocation.Middle,
-                _ => HandLocation.Left,
-            };
-            _hands.AddHand(chassis, handName, location, hands);
+            // All three slot hands share a location so their sorted order matches slot 0, 1, 2 for swap-hands.
+            _hands.AddHand(chassis, handName, HandLocation.Middle, hands);
         }
 
         if (hands.ActiveHand == null)

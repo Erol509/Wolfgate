@@ -2,12 +2,14 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Hotbar.Widgets;
+using Content.Client._WG.FontAwesome;
 using Content.Shared._WG.Cyborgs;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.Themes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
@@ -22,10 +24,11 @@ namespace Content.Client._WG.Cyborgs;
 public sealed partial class WGBorgHud : LayoutContainer
 {
     private const string RsiPath = "/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi";
-    private const string PdaRsiPath = "/Textures/Objects/Devices/pda.rsi";
+    private const string StorageRsiPath = "/Textures/_WG/Cyborgs/Hud/storage_theme.rsi";
     private const int TileSize = 72;
     private const int IconSize = 56;
     private const int ModelIconSize = 60;
+    private const int SidebarWidth = 44;
     private const int GridColumns = 9;
     private const float BarGap = 4f;
     private const float GridGap = 4f;
@@ -50,11 +53,21 @@ public sealed partial class WGBorgHud : LayoutContainer
     private SpriteSystem Sprite => _entMan.System<SpriteSystem>();
     private readonly WGBorgHudClientSystem _client;
     private readonly RSI _rsi;
-    private readonly RSI _pdaRsi;
+    private readonly RSI _storageRsi;
     private readonly PanelContainer _trayPanel;
     private readonly ScrollContainer _trayScroll;
+    private readonly BoxContainer _traySidebar;
     private readonly GridContainer _trayGrid;
     private readonly BoxContainer _bottomBar;
+    private string _storageTheme = "midnight";
+    private Texture? _storageCell;
+    private Texture? _storageClose;
+    private Texture? _storageCornerTopLeft;
+    private Texture? _storageCornerTopRight;
+    private Texture? _storageCornerBottomLeft;
+    private Texture? _storageCornerBottomRight;
+    private Texture? _slotHighlight;
+    private Color _themeTextColor = Color.White;
     private WGBorgHudStateEvent? _state;
     private HotbarGui? _hiddenHotbar;
     private string _traySignature = string.Empty;
@@ -80,7 +93,8 @@ public sealed partial class WGBorgHud : LayoutContainer
         _client = client;
         IoCManager.InjectDependencies(this);
         _rsi = _cache.GetResource<RSIResource>(new ResPath(RsiPath)).RSI;
-        _pdaRsi = _cache.GetResource<RSIResource>(new ResPath(PdaRsiPath)).RSI;
+        _storageRsi = _cache.GetResource<RSIResource>(new ResPath(StorageRsiPath)).RSI;
+        LoadThemeTextures(_ui.CurrentTheme);
 
         Name = "WGBorgHud";
         MouseFilter = MouseFilterMode.Ignore;
@@ -102,10 +116,31 @@ public sealed partial class WGBorgHud : LayoutContainer
             HScrollEnabled = false,
             HorizontalExpand = true,
             VerticalExpand = true,
-            Margin = new Thickness(8),
+            Margin = new Thickness(8, 8, 0, 8),
             MouseFilter = MouseFilterMode.Stop,
         };
         _trayScroll.AddChild(_trayGrid);
+
+        _traySidebar = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            SeparationOverride = 0,
+            HorizontalExpand = false,
+            VerticalExpand = true,
+            MinWidth = SidebarWidth,
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+
+        var trayContent = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            SeparationOverride = 0,
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            MouseFilter = MouseFilterMode.Ignore,
+        };
+        trayContent.AddChild(_trayScroll);
+        trayContent.AddChild(_traySidebar);
 
         _trayPanel = new PanelContainer
         {
@@ -113,12 +148,12 @@ public sealed partial class WGBorgHud : LayoutContainer
             MouseFilter = MouseFilterMode.Stop,
             PanelOverride = new StyleBoxFlat
             {
-                BackgroundColor = Color.FromHex("#1B1F1DD1"),
+                BackgroundColor = Color.FromHex("#1B1F1DCC"),
                 BorderColor = Color.FromHex("#0D0F0ECC"),
                 BorderThickness = new Thickness(3),
             },
         };
-        _trayPanel.AddChild(_trayScroll);
+        _trayPanel.AddChild(trayContent);
         AddChild(_trayPanel);
 
         _bottomBar = new BoxContainer
@@ -129,6 +164,51 @@ public sealed partial class WGBorgHud : LayoutContainer
             MouseFilter = MouseFilterMode.Ignore,
         };
         AddChild(_bottomBar);
+    }
+
+    protected override void OnThemeUpdated()
+    {
+        base.OnThemeUpdated();
+        LoadThemeTextures(Theme ?? _ui.CurrentTheme);
+        if (_state == null)
+            return;
+
+        _traySignature = string.Empty;
+        _barSignature = string.Empty;
+        RebuildBottomBar(_state);
+        RebuildTray(_state);
+        RebuildTraySidebar();
+    }
+
+    private void LoadThemeTextures(UITheme theme)
+    {
+        _storageTheme = theme.ID switch
+        {
+            "SS14OperativeTheme" => "operative",
+            "SS14RetroTheme" or "WGRetroTheme" => "retro",
+            "SS14PlasmafireTheme" => "plasmafire",
+            "SS14SlimecoreTheme" => "slimecore",
+            "SS14ClockworkTheme" => "clockwork",
+            "SS14MinimalistTheme" => "glass",
+            "SS14DefaultTheme" or "SS14AshenTheme" or "WGTheme" => "midnight",
+            _ => "midnight",
+        };
+        _storageCell = ResolveStorageTexture("cell");
+        _storageClose = ResolveStorageTexture("close");
+        _storageCornerTopLeft = ResolveStorageTexture("corner_topleft");
+        _storageCornerTopRight = ResolveStorageTexture("corner_topright");
+        _storageCornerBottomLeft = ResolveStorageTexture("corner_bottomleft");
+        _storageCornerBottomRight = ResolveStorageTexture("corner_bottomright");
+        _slotHighlight = theme.ResolveTextureOrNull("slot_highlight")?.Texture;
+        _themeTextColor = theme.ResolveColorOrSpecified("whiteText", Color.White);
+    }
+
+    private Texture? ResolveStorageTexture(string suffix)
+    {
+        if (_storageRsi.TryGetState($"{_storageTheme}_{suffix}", out var state))
+            return state.Frame0;
+
+        return _storageRsi.TryGetState($"midnight_{suffix}", out state) ? state.Frame0 : null;
     }
 
     /// <summary>Applies the latest server state, or hides the HUD when there is none.</summary>
@@ -230,7 +310,7 @@ public sealed partial class WGBorgHud : LayoutContainer
         var rows = Math.Max(1, (count + GridColumns - 1) / GridColumns);
         var gridWidth = cols * TileSize + (cols - 1) * GridGap;
         var gridHeight = rows * TileSize + (rows - 1) * GridGap;
-        var panelWidth = MathF.Max(500f, gridWidth + PanelPadding + 6f);
+        var panelWidth = MathF.Max(500f, gridWidth + PanelPadding + 6f + SidebarWidth);
         var panelHeight = MathF.Min(PanelMaxHeight, gridHeight + PanelPadding + 6f);
         var panelX = Math.Clamp(
             view.Left + (view.Width - panelWidth) / 2f,
@@ -268,8 +348,11 @@ public sealed partial class WGBorgHud : LayoutContainer
         _traySignature = signature;
         _trayGrid.Children.Clear();
 
-        foreach (var entry in state.Tray)
+        var cols = Math.Min(GridColumns, state.Tray.Count);
+        var rows = Math.Max(1, (state.Tray.Count + GridColumns - 1) / GridColumns);
+        for (var entryIndex = 0; entryIndex < state.Tray.Count; entryIndex++)
         {
+            var entry = state.Tray[entryIndex];
             var module = entry.Module;
             var index = entry.Index;
             var droppable = entry.Droppable;
@@ -283,7 +366,11 @@ public sealed partial class WGBorgHud : LayoutContainer
                         ("count", entry.StackCount))
                     : Loc.GetString("wg-borg-ui-tray-tooltip", ("name", entry.Name));
             var button = WgMakeGridTile(entry.Prototype, tooltip, entry.Active, entry.Available,
-                entry.StackCount);
+                entry.StackCount,
+                entryIndex == 0,
+                entryIndex == cols - 1,
+                entryIndex == (rows - 1) * GridColumns,
+                entryIndex == state.Tray.Count - 1);
             button.OnPressed += _ => _client.Select(module, index, droppable);
             _trayGrid.AddChild(button);
         }
@@ -298,6 +385,63 @@ public sealed partial class WGBorgHud : LayoutContainer
                 MouseFilter = MouseFilterMode.Ignore,
             });
         }
+
+        RebuildTraySidebar();
+    }
+
+    private void RebuildTraySidebar()
+    {
+        _traySidebar.Children.Clear();
+
+        var close = new Button
+        {
+            ToolTip = Loc.GetString("wg-borg-hud-tray-close-tooltip"),
+            MinSize = new Vector2(SidebarWidth, TileSize),
+            SetSize = new Vector2(SidebarWidth, TileSize),
+            HorizontalExpand = false,
+            RectClipContent = true,
+            StyleBoxOverride = new StyleBoxFlat { BackgroundColor = Color.Transparent },
+            MouseFilter = MouseFilterMode.Stop,
+        };
+        if (_storageClose != null)
+        {
+            close.AddChild(new TextureRect
+            {
+                Texture = _storageClose,
+                Stretch = TextureRect.StretchMode.Scale,
+                SetSize = new Vector2(TileSize, TileSize),
+                MinSize = new Vector2(TileSize, TileSize),
+                HorizontalAlignment = Control.HAlignment.Left,
+                VerticalAlignment = Control.VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
+        }
+        else
+        {
+            var arrow = WGFontAwesome.Label("chevron-right", 14);
+            arrow.FontColorOverride = _themeTextColor;
+            arrow.HorizontalAlignment = Control.HAlignment.Center;
+            arrow.VerticalAlignment = Control.VAlignment.Center;
+            arrow.MouseFilter = MouseFilterMode.Ignore;
+            close.AddChild(arrow);
+        }
+
+        close.OnPressed += _ => CloseTray();
+        _traySidebar.AddChild(close);
+    }
+
+    /// <summary>Closes the equipment tray from the sidebar arrow.</summary>
+    public void CloseTray()
+    {
+        if (!_trayOpen)
+            return;
+
+        _trayOpen = false;
+        if (_state == null)
+            return;
+
+        _trayPanel.Visible = false;
+        PositionHud();
     }
 
     private void RebuildBottomBar(WGBorgHudStateEvent state)
@@ -318,7 +462,7 @@ public sealed partial class WGBorgHud : LayoutContainer
         _barSignature = signature;
         _bottomBar.Children.Clear();
 
-        var pdaButton = WgMakeIconButton(_pdaRsi, "pda", Loc.GetString("wg-borg-hud-pda-tooltip"));
+        var pdaButton = WgMakeIconButton(_rsi, "template", Loc.GetString("wg-borg-hud-pda-tooltip"));
         pdaButton.OnPressed += _ => _client.OpenPda();
         _bottomBar.AddChild(pdaButton);
 
@@ -484,7 +628,15 @@ public sealed partial class WGBorgHud : LayoutContainer
         };
     }
 
-    private Button WgMakeGridTile(string prototype, string tooltip, bool active, bool available, int stackCount)
+    private Button WgMakeGridTile(string prototype,
+        string tooltip,
+        bool active,
+        bool available,
+        int stackCount,
+        bool isTopLeft,
+        bool isTopRight,
+        bool isBottomLeft,
+        bool isBottomRight)
     {
         var button = new Button
         {
@@ -492,21 +644,33 @@ public sealed partial class WGBorgHud : LayoutContainer
             SetSize = new Vector2(TileSize, TileSize),
             ToolTip = tooltip,
             MouseFilter = MouseFilterMode.Stop,
-            StyleBoxOverride = new StyleBoxFlat
-            {
-                BackgroundColor = !available
-                    ? Color.FromHex("#2C2F2DC0")
-                    : active
-                        ? Color.FromHex("#3D5944D1")
-                        : Color.FromHex("#474D49D1"),
-                BorderColor = !available
-                    ? Color.FromHex("#1B1D1CCC")
-                    : active
-                        ? Color.FromHex("#93D395D1")
-                        : Color.FromHex("#151817CC"),
-                BorderThickness = new Thickness(2),
-            },
+            StyleBoxOverride = new StyleBoxFlat { BackgroundColor = Color.Transparent },
         };
+
+        if (_storageCell != null)
+        {
+            button.AddChild(new TextureRect
+            {
+                Texture = _storageCell,
+                Stretch = TextureRect.StretchMode.Scale,
+                SetSize = new Vector2(TileSize, TileSize),
+                MinSize = new Vector2(TileSize, TileSize),
+                HorizontalAlignment = Control.HAlignment.Center,
+                VerticalAlignment = Control.VAlignment.Center,
+                Modulate = available ? Color.White : Unavailable,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
+        }
+
+        var cornerSize = new Vector2(TileSize, TileSize);
+        if (isTopLeft)
+            WgAddTrayCorner(button, _storageCornerTopLeft, cornerSize, Control.HAlignment.Left, Control.VAlignment.Top, available);
+        if (isTopRight)
+            WgAddTrayCorner(button, _storageCornerTopRight, cornerSize, Control.HAlignment.Right, Control.VAlignment.Top, available);
+        if (isBottomLeft)
+            WgAddTrayCorner(button, _storageCornerBottomLeft, cornerSize, Control.HAlignment.Left, Control.VAlignment.Bottom, available);
+        if (isBottomRight)
+            WgAddTrayCorner(button, _storageCornerBottomRight, cornerSize, Control.HAlignment.Right, Control.VAlignment.Bottom, available);
 
         if (!string.IsNullOrEmpty(prototype))
         {
@@ -524,9 +688,46 @@ public sealed partial class WGBorgHud : LayoutContainer
             button.AddChild(icon);
         }
 
+        if (active && _slotHighlight != null)
+        {
+            button.AddChild(new TextureRect
+            {
+                Texture = _slotHighlight,
+                Stretch = TextureRect.StretchMode.Scale,
+                SetSize = new Vector2(TileSize, TileSize),
+                MinSize = new Vector2(TileSize, TileSize),
+                HorizontalAlignment = Control.HAlignment.Center,
+                VerticalAlignment = Control.VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
+        }
+
         if (stackCount > 0)
             WgAddStackLabel(button, stackCount);
 
         return button;
+    }
+
+    private static void WgAddTrayCorner(Button button,
+        Texture? texture,
+        Vector2 size,
+        Control.HAlignment horizontal,
+        Control.VAlignment vertical,
+        bool available)
+    {
+        if (texture == null)
+            return;
+
+        button.AddChild(new TextureRect
+        {
+            Texture = texture,
+            Stretch = TextureRect.StretchMode.Scale,
+            SetSize = size,
+            MinSize = size,
+            HorizontalAlignment = horizontal,
+            VerticalAlignment = vertical,
+            Modulate = available ? Color.White : Unavailable,
+            MouseFilter = MouseFilterMode.Ignore,
+        });
     }
 }
