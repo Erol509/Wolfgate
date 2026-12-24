@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Shared._NF.Interaction.Components;
+using Content.Shared._NF.Silicons.Borgs;
 using Content.Shared.Hands.Components;
 using Content.Shared.Silicons.Borgs.Components;
 
@@ -8,7 +9,7 @@ namespace Content.Server.Silicons.Borgs;
 public sealed partial class BorgSystem
 {
     /// <summary>
-    /// Starts a selected module on its first built-in tool, or on the first tray item in the SS13 module mode.
+    /// Starts a selected module on its active module slot, or on its first tray item, in the SS13 module mode.
     /// </summary>
     private void WgSelectFirstTool(EntityUid chassis, EntityUid module)
     {
@@ -45,7 +46,10 @@ public sealed partial class BorgSystem
             return;
         }
 
-        var entry = tray.Entries.FirstOrDefault(e => e.Module == module);
+        var gripperFirst = CompOrNull<DroppableBorgModuleComponent>(module)?.WgOpenFirst == true;
+        var entry = gripperFirst
+            ? tray.Entries.FirstOrDefault(e => e.Module == module && e.Droppable)
+            : tray.Entries.FirstOrDefault(e => e.Module == module);
         if (entry == null)
             return;
 
@@ -53,8 +57,9 @@ public sealed partial class BorgSystem
     }
 
     /// <summary>
-    /// Stock behavior: starts a selected module on its first built-in tool, or else on its first hand that holds
-    /// something.
+    /// Starts a selected module on its first built-in tool, or else on its first hand that holds something.
+    /// The gripper hands come first in the row, so the module used to open on one of those. A module whose main item is
+    /// in a gripper hand opens on that.
     /// </summary>
     private void WgSelectFirstToolLegacy(EntityUid chassis, EntityUid module)
     {
@@ -63,16 +68,20 @@ public sealed partial class BorgSystem
 
         string? first = null;
         var tools = CompOrNull<ItemBorgModuleComponent>(module)?.ProvidedItems;
+        var gripperFirst = CompOrNull<DroppableBorgModuleComponent>(module)?.WgOpenFirst == true;
         foreach (var name in hands.SortedHands)
         {
-            if (tools != null && tools.ContainsKey(name))
+            var isTool = tools != null && tools.ContainsKey(name);
+            if (hands.Hands[name].HeldEntity is not { } held || HasComp<HandPlaceholderComponent>(held))
+                continue;
+
+            if (isTool != gripperFirst)
             {
                 first = name;
                 break;
             }
 
-            if (first == null && hands.Hands[name].HeldEntity is { } held && !HasComp<HandPlaceholderComponent>(held))
-                first = name;
+            first ??= name;
         }
 
         if (first != null)

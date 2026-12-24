@@ -33,6 +33,7 @@ namespace Content.IntegrationTests.Tests._WG.Cyborgs;
 public sealed class BorgModuleTrayTest
 {
     private const string Engineer = "BorgChassisEngineer";
+    private const string Medical = "BorgChassisMedical";
     private const string Mining = "BorgChassisMining";
     private const string Cell = "PowerCellHigh";
     private const string ToolModule = "BorgModuleTool";
@@ -491,9 +492,9 @@ public sealed class BorgModuleTrayTest
             Assert.That(state!.Tray.Any(e => e.Prototype == "WGSheetSteelBorg"), Is.False,
                 "The window kept showing equipment from a removed module.");
 
-            var upgrade = entMan.SpawnAttachedTo("BorgUpgradeRped", map.GridCoords);
+            var upgrade = entMan.SpawnAttachedTo("BorgUpgradeDiamondDrill", map.GridCoords);
             Assert.That(borgs.TryInstallUpgrade(borg, upgrade), Is.False,
-                "The construction module was removed before installing its upgrade.");
+                "An engineering cyborg accepted a mining upgrade.");
             var welder = entMan.SpawnAttachedTo("BorgUpgradeWelder", map.GridCoords);
             Assert.That(borgs.TryInstallUpgrade(borg, welder), Is.True);
             Assert.That(ui.TryGetUiState<BorgBuiState>(borg, BorgUiKey.Key, out state), Is.True);
@@ -782,29 +783,33 @@ public sealed class BorgModuleTrayTest
         await server.WaitAssertion(() =>
         {
             var borgs = entMan.System<BorgSystem>();
-            var engineer = SpawnBorg(entMan, map, Engineer);
-            borgs.InstallAllModules(engineer);
-            var construction = entMan.GetComponent<BorgChassisComponent>(engineer).ModuleContainer.ContainedEntities
-                .Single(m => Proto(entMan, m) == ConstructionModule);
-            var itemComp = entMan.GetComponent<ItemBorgModuleComponent>(construction);
+            var medical = SpawnBorg(entMan, map, Medical);
+            var module = entMan.SpawnAttachedTo("BorgModuleAdvancedTreatment", map.GridCoords);
+            borgs.InsertModule((medical, entMan.GetComponent<BorgChassisComponent>(medical)), module);
+            borgs.InstallAllModules(medical);
+            var treatment = entMan.GetComponent<BorgChassisComponent>(medical).ModuleContainer.ContainedEntities
+                .Single(m => Proto(entMan, m) == "BorgModuleAdvancedTreatment");
+            var dropComp = entMan.GetComponent<DroppableBorgModuleComponent>(treatment);
+            var originalCount = dropComp.Items.Count;
 
             var miningUpgrade = entMan.SpawnAttachedTo("BorgUpgradeDiamondDrill", map.GridCoords);
-            Assert.That(borgs.CanInstallUpgrade(engineer, miningUpgrade), Is.False,
-                "A mining upgrade fit an engineering cyborg.");
-            Assert.That(borgs.TryInstallUpgrade(engineer, miningUpgrade), Is.False);
+            Assert.That(borgs.CanInstallUpgrade(medical, miningUpgrade), Is.False,
+                "A mining upgrade fit a medical cyborg.");
+            Assert.That(borgs.TryInstallUpgrade(medical, miningUpgrade), Is.False);
 
-            var rped = entMan.SpawnAttachedTo("BorgUpgradeRped", map.GridCoords);
-            Assert.That(borgs.TryInstallUpgrade(engineer, rped), Is.True);
-            Assert.That(itemComp.Items, Does.Contain("RPED"));
-            Assert.That(entMan.GetComponent<BorgModuleTrayComponent>(engineer).Entries.Any(e =>
-                e.Module == construction && e.Prototype == "RPED"), Is.True);
+            var extraBeaker = entMan.SpawnAttachedTo("BorgUpgradeBeakerStorage", map.GridCoords);
+            Assert.That(borgs.TryInstallUpgrade(medical, extraBeaker), Is.True);
+            Assert.That(dropComp.Items.Count, Is.EqualTo(originalCount + 1));
+            Assert.That(dropComp.Items.Count(spec => spec.Id.ToString() == "Beaker"), Is.EqualTo(5));
+            Assert.That(entMan.GetComponent<BorgModuleTrayComponent>(medical).Entries.Count(e =>
+                e.Module == treatment && e.Prototype == "Beaker" && e.Droppable), Is.EqualTo(5));
 
-            Assert.That(borgs.TryRemoveUpgrade(engineer, rped), Is.True);
-            Assert.That(itemComp.Items, Does.Not.Contain("RPED"));
+            Assert.That(borgs.TryRemoveUpgrade(medical, extraBeaker), Is.True);
+            Assert.That(dropComp.Items.Count, Is.EqualTo(originalCount));
 
-            entMan.DeleteEntity(engineer);
+            entMan.DeleteEntity(medical);
             entMan.DeleteEntity(miningUpgrade);
-            entMan.DeleteEntity(rped);
+            entMan.DeleteEntity(extraBeaker);
         });
 
         await pair.CleanReturnAsync();

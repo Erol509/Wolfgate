@@ -42,8 +42,8 @@ public sealed partial class BorgSelfServiceTest
             var hands = entMan.System<SharedHandsSystem>();
             var physics = entMan.System<SharedPhysicsSystem>();
             var borg = SpawnBorg(entMan, map);
-            var module = Select(entMan, borg, Tool);
-            Equip(entMan, borg, Tool, Gripped, droppable: true);
+            var module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Gripped, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
 
             var harpoon = entMan.SpawnAttachedTo(harpoonProto, map.GridCoords);
@@ -85,8 +85,8 @@ public sealed partial class BorgSelfServiceTest
             // Beside the cyborg: the two would push each other apart, which ends the fitting.
             mech = entMan.SpawnAttachedTo(Mech, SecondTile(entMan, map));
             borg = SpawnBorg(entMan, map);
-            module = Select(entMan, borg, Tool);
-            Equip(entMan, borg, Tool, Gripped, droppable: true);
+            module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Gripped, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
 
             gear = entMan.SpawnAttachedTo(MechDrill, map.GridCoords);
@@ -130,8 +130,8 @@ public sealed partial class BorgSelfServiceTest
             near = entMan.SpawnAttachedTo(AnchorEye, map.GridCoords);
             far = entMan.SpawnAttachedTo(AnchorEye, SecondTile(entMan, map));
             borg = SpawnBorg(entMan, map);
-            module = Select(entMan, borg, Tool);
-            Equip(entMan, borg, Tool, Material, droppable: true);
+            module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Material, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Material)));
 
             coil = entMan.SpawnAttachedTo(RopeCoil, map.GridCoords);
@@ -153,8 +153,10 @@ public sealed partial class BorgSelfServiceTest
             Assert.That(CountRope(entMan), Is.EqualTo(full));
 
             entMan.System<BorgSystem>().SelectModule(borg, module);
-            Equip(entMan, borg, Tool, Material, droppable: true);
+            Equip(entMan, borg, Gripper, Material, droppable: true);
+            Assert.That(hands.IsHolding(borg, coil), "The put-away rope coil did not come back to its hand.");
             Use(entMan, borg, coil, near);
+            Assert.That(hands.IsHolding(borg, coil), "Using the rope coil dropped it.");
             Assert.That(hands.TryDrop(borg, coil));
             Assert.That(entMan.HasComponent<RopeCarrierComponent>(borg), Is.False, "Putting the coil down left a loose end.");
             Grip(entMan, borg, coil);
@@ -204,14 +206,14 @@ public sealed partial class BorgSelfServiceTest
         {
             var hands = entMan.System<SharedHandsSystem>();
             borg = SpawnBorg(entMan, map);
-            module = Select(entMan, borg, Tool);
-            Equip(entMan, borg, Tool, Gripped, droppable: true);
+            module = Select(entMan, borg, Gripper);
+            Equip(entMan, borg, Gripper, Gripped, droppable: true);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
             var installer = entMan.SpawnAttachedTo(Installer, map.GridCoords);
             Grip(entMan, borg, installer);
             Assert.That(hands.IsHolding(borg, installer), "The gripper hand should take a tether installer.");
 
-            Equip(entMan, borg, Tool, Material, droppable: true);
+            Equip(entMan, borg, Gripper, Material, droppable: true);
             var steel = Held(entMan, borg, Material);
             entMan.System<StackSystem>().SetCount(steel, 5);
             Use(entMan, borg, steel, installer);

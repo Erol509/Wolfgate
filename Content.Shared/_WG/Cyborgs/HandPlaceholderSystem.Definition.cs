@@ -6,16 +6,6 @@ namespace Content.Shared._NF.Interaction.Systems;
 
 public sealed partial class HandPlaceholderSystem
 {
-    /// <summary>Changes what an existing placeholder picks up.</summary>
-    public void WgSetWhitelist(EntityUid placeholder, EntityWhitelist whitelist)
-    {
-        if (!TryComp<HandPlaceholderComponent>(placeholder, out var comp) || comp.Whitelist == whitelist)
-            return;
-
-        comp.Whitelist = whitelist;
-        Dirty(placeholder, comp);
-    }
-
     /// <summary>Changes the item an existing placeholder stands for and picks up.</summary>
     public void WgSetPlaceholderDefinition(EntityUid placeholder, EntProtoId id, EntityWhitelist? whitelist)
     {

@@ -122,21 +122,6 @@
         tags:
         - GlassBeaker
 
-# Engineering upgrades
-- type: entity
-  parent: BaseBorgUpgrade
-  id: BorgUpgradeRped
-  name: engineering cyborg RPED
-  description: Adds a rapid part exchange device to the construction module.
-  components:
-  - type: BorgUpgrade
-    models:
-    - engineering
-    targetModules:
-    - BorgModuleConstruction
-    itemsToAdd:
-    - id: RPED
-
 # General upgrades
 - type: entity
   parent: BaseBorgUpgrade

@@ -25,6 +25,7 @@ using Robust.Shared.Timing;
 // Goobstation Change
 using Content.Shared.CCVar;
 using Content.Shared._Goobstation.CCVars;
+using Content.Shared._NF.Interaction.Components; // WOLFGATE(Cyborgs)
 using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
 using Content.Shared.Emag.Systems;
 using Content.Shared.Weapons.Ranged.Events;
@@ -475,9 +476,9 @@ public abstract partial class SharedMechSystem : EntitySystem
         {
             if (!takeAll)
             {
-                foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
+                foreach (var hand in handsComponent.Hands.Values)
                 {
-                    if (hand.HeldEntity == null)
+                    if (hand.HeldEntity == null || HasComp<HandPlaceholderComponent>(hand.HeldEntity))
                         freeHands++;
                 }
             }
@@ -487,6 +488,15 @@ public abstract partial class SharedMechSystem : EntitySystem
                 foreach (var hand in _hands.EnumerateHands(uid, handsComponent))
                 {
                     if (hand.HeldEntity == null)
+                    {
+                        if (!takeAll)
+                            continue;
+                        freeHands++;
+                        continue;
+                    }
+
+                    // An empty gripper hand is already counted as free, above.
+                    if (HasComp<HandPlaceholderComponent>(hand.HeldEntity))
                     {
                         if (!takeAll)
                             continue;

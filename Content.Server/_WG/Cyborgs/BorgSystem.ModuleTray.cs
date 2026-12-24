@@ -571,7 +571,7 @@ public sealed partial class BorgSystem
 
             if (TryComp<ItemBorgModuleComponent>(module, out var itemComp))
             {
-                WgEnsureFixedItems(module, itemComp);
+                WgEnsureFixedItems(chassis, module, itemComp);
                 for (var i = 0; i < itemComp.Items.Count; i++)
                 {
                     var proto = itemComp.Items[i];
@@ -596,7 +596,7 @@ public sealed partial class BorgSystem
             {
                 Entity<DroppableBorgModuleComponent> dropEnt = (module, dropComp);
                 // Safe with equipped items too: WgTopUp counts the items currently in the chassis hands.
-                _droppableModules.WgRefresh(dropEnt);
+                _droppableModules.WgRefresh(dropEnt, chassis);
                 var dropItems = _droppableModules.WgGetItems(module);
                 var dropModuleId = _droppableModules.WgModuleId(dropEnt);
                 for (var i = 0; i < dropItems.Count; i++)
@@ -683,20 +683,47 @@ public sealed partial class BorgSystem
             tray.ActiveSlot = -1;
     }
 
-    private void WgEnsureFixedItems(EntityUid module, ItemBorgModuleComponent comp)
+    private void WgEnsureFixedItems(EntityUid chassis, EntityUid module, ItemBorgModuleComponent comp)
     {
-        if (comp.ItemsCreated || TerminatingOrDeleted(module))
+        if (TerminatingOrDeleted(module))
             return;
 
         var container = _container.EnsureContainer<Container>(module, comp.ProvidedContainerId);
         comp.ProvidedContainer = container;
-        foreach (var proto in comp.Items)
+        if (!comp.ItemsCreated)
         {
-            var item = SpawnAttachedTo(proto, Transform(module).Coordinates);
-            _container.Insert(item, container, force: true);
+            foreach (var proto in comp.Items)
+            {
+                var item = SpawnAttachedTo(proto, Transform(module).Coordinates);
+                _container.Insert(item, container, force: true);
+            }
+
+            comp.ItemsCreated = true;
+            return;
         }
 
-        comp.ItemsCreated = true;
+        if (WgModuleHoldsFixedSlotItem(chassis, module))
+            return;
+
+        WgReplaceOldItems(chassis, module, comp);
+    }
+
+    private bool WgModuleHoldsFixedSlotItem(EntityUid chassis, EntityUid module)
+    {
+        if (!TryComp<BorgModuleTrayComponent>(chassis, out var tray))
+            return false;
+
+        for (var i = 0; i < tray.Slots.Count; i++)
+        {
+            if (tray.SlotModules[i] == module &&
+                !tray.SlotDroppable[i] &&
+                tray.Slots[i] is { Valid: true } slot &&
+                Exists(slot) &&
+                !TerminatingOrDeleted(slot))
+                return true;
+        }
+
+        return false;
     }
 
     private string WgItemName(string prototype)
@@ -1505,7 +1532,7 @@ public sealed partial class BorgSystem
         if (!WgIsSs13Mode(chassis) || TerminatingOrDeleted(chassis) || TerminatingOrDeleted(module))
             return;
 
-        WgEnsureFixedItems(module, component);
+        WgEnsureFixedItems(chassis, module, component);
         RefreshModuleTray(chassis);
         if (TryComp<BorgChassisComponent>(chassis, out var chassisComp))
             UpdateUI(chassis, chassisComp);
@@ -1649,6 +1676,10 @@ public sealed partial class BorgSystem
 
         // A droppable item is about to swap in its placeholder; wait for the swap completion event.
         if (TryComp<HandPlaceholderRemoveableComponent>(args.Unequipped, out var removeable) && removeable.Enabled)
+            return;
+
+        // Picking an item up with an empty gripper hand moves the placeholder first; wait for the picked item.
+        if (HasComp<HandPlaceholderComponent>(args.Unequipped))
             return;
 
         RefreshModuleTray(ent.Owner);

@@ -83,7 +83,7 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(access.Mode, Is.EqualTo(WGShipAccessMode.Crew));
                 Assert.That(access.CrewKeys.Count, Is.EqualTo(1), "The cyborg's card should be a crew credential.");
                 Assert.That(server.System<WGShipAccessSystem>().IsOwner(body, grid), Is.True);
-                // Picking a type fits the tool module, which takes the issued card over from the chassis.
+                // Picking a type fits the gripper module, which takes the issued card over from the chassis.
                 em.EventBus.RaiseLocalEvent(body, new BorgSelectTypeMessage("engineering", "engineer_default")
                 {
                     UiKey = BorgSwitchableTypeUiKey.SelectBorgType,
@@ -98,18 +98,22 @@ public sealed partial class WGRoundSetupLobbyTest
                 var all = em.EntityQueryEnumerator<WGBorgIdCardComponent>();
                 while (all.MoveNext(out _, out _))
                     cards++;
-                Assert.That(cards, Is.EqualTo(1), "The tool module's blank card should give way to the issued one.");
+                Assert.That(cards, Is.EqualTo(1), "The gripper module's blank card should give way to the issued one.");
                 var borgs = server.System<BorgSystem>();
                 Assert.That(server.System<WGBorgIdCardSystem>().TryGetCard(body, out var issued) && issued == card, Is.True,
-                    "The issued card should be carried by the tool module.");
-                var entry = borgs.GetTrayItems(body).Single(e => e.Prototype == "WGBorgIdCard" && e.Droppable);
+                    "The issued card should be carried by the gripper module.");
+                var gripper = em.GetComponent<BorgChassisComponent>(body).ModuleContainer.ContainedEntities
+                    .Single(module => em.GetComponent<MetaDataComponent>(module).EntityPrototype?.ID == "WGBorgModuleGripper");
+                borgs.RefreshModuleTray(body);
+                var entry = borgs.GetTrayItems(body).Single(e =>
+                    e.Module == gripper && e.Prototype == "WGBorgIdCard" && e.Droppable);
                 Assert.That(borgs.TrySelectTrayItem(body, entry.Module, entry.Index, entry.Droppable, entry.Item), Is.True,
                     "The cyborg could not select its issued card from the tray.");
                 Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(body), Does.Contain(card),
                     "The issued card should be in a module slot hand.");
                 borgs.UnselectModule(body);
                 Assert.That(server.System<WGBorgIdCardSystem>().TryGetCard(body, out var stowed) && stowed == card, Is.True,
-                    "The issued card should stow with the tool module.");
+                    "The issued card should stow with the gripper module.");
             });
         }
         finally

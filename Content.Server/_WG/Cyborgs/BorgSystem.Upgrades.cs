@@ -613,7 +613,7 @@ public sealed partial class BorgSystem
             }
 
             if (hasDrop)
-                WgReconcileDroppable(module, dropComp!, dropDesired);
+                WgReconcileDroppable(chassis, module, dropComp!, dropDesired);
 
             RefreshModuleTray(chassis);
 
@@ -884,7 +884,7 @@ public sealed partial class BorgSystem
         }
     }
 
-    private void WgReconcileDroppable(EntityUid module, DroppableBorgModuleComponent comp, List<BorgUpgradeItemChange> desired)
+    private void WgReconcileDroppable(EntityUid chassis, EntityUid module, DroppableBorgModuleComponent comp, List<BorgUpgradeItemChange> desired)
     {
         Entity<DroppableBorgModuleComponent> dropEnt = (module, comp);
         var itemContainer = _container.EnsureContainer<Container>(module, _droppableModules.WgContainerId(dropEnt));
@@ -979,7 +979,7 @@ public sealed partial class BorgSystem
             .Select(change => _droppableModules.WgMakeItem(change.Id, change.Whitelist))
             .ToList();
         _droppableModules.WgSetItems(dropEnt, newItems);
-        _droppableModules.WgRefresh(dropEnt);
+        _droppableModules.WgRefresh(dropEnt, chassis);
     }
 
     private string? WgSlotProto(EntityUid item)
