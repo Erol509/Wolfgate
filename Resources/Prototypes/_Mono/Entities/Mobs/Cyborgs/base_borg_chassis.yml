@@ -41,7 +41,6 @@
         containers:
         - borg_brain
         - borg_module
-        - borg_upgrade # WOLFGATE(Cyborgs): installed upgrades drop when the chassis is destroyed
         - cell_slot
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
@@ -263,7 +262,6 @@
         containers:
         - borg_brain
         - borg_module
-        - borg_upgrade # WOLFGATE(Cyborgs): installed upgrades drop when the chassis is destroyed
         - cell_slot
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
@@ -367,7 +365,6 @@
         containers:
         - borg_brain
         - borg_module
-        - borg_upgrade # WOLFGATE(Cyborgs): installed upgrades drop when the chassis is destroyed
         - cell_slot
       - !type:DoActsBehavior
         acts: [ "Destruction" ]

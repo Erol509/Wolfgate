@@ -49,6 +49,8 @@ public sealed class BorgRepairVoucherTest
             var coords = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
             borg = entMan.SpawnAttachedTo(Borg, coords);
             containers.Insert(entMan.SpawnAttachedTo(Cell, coords), containers.GetContainer(borg, "cell_slot"), force: true);
+            entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+            borgs.WgInitializeSs13Mode(borg);
 
             // A cyborg only selects modules with a player in it.
             minds.WipeMind(session.ContentData()?.Mind);

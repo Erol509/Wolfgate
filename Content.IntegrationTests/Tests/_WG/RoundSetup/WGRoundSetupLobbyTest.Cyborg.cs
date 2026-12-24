@@ -5,6 +5,7 @@ using Content.Server.Preferences.Managers;
 using Content.Server.Voting.Managers;
 using Content.Server.Silicons.Borgs;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared._WG.ShipAccess;
@@ -62,6 +63,8 @@ public sealed partial class WGRoundSetupLobbyTest
             Assert.That(state.Jobs.Select(job => job.Id), Does.Contain("Borg"), "A ship crew should offer the cyborg job.");
             await Request(pair, new(WGRoundSetupAction.SelectVessel) { LobbyId = id, Vessel = "Guppy" });
             await Request(pair, new(WGRoundSetupAction.SelectJob) { LobbyId = id, Job = "Borg" });
+            await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, true));
+            await pair.RunTicksSync(5);
             state = await Request(pair, new(WGRoundSetupAction.ConfirmJoin) { LobbyId = id });
             Assert.That(OwnLobby(state).Started, Is.True, state.Message);
             EntityUid card = default;
@@ -117,6 +120,7 @@ public sealed partial class WGRoundSetupLobbyTest
                 server.System<SharedMindSystem>().WipeMind(owner.ContentData()?.Mind);
             });
             await pair.RunTicksSync(5);
+            await pair.Client.WaitPost(() => pair.Client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, false));
             await server.WaitPost(() =>
             {
                 ticker.RestartRound();

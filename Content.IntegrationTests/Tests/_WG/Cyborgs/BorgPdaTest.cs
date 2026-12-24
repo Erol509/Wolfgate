@@ -75,8 +75,8 @@ public sealed class BorgPdaTest
             Assert.That(installed, Is.EquivalentTo(vagrant), "A cyborg's PDA apps differ from a vagrant's; match BaseBorgChassis to BasePDA.");
 
             var intrinsic = entMan.GetComponent<IntrinsicUIComponent>(borg);
-            Assert.That(intrinsic.UIs.ContainsKey(PdaUiKey.Key), Is.False,
-                "The PDA action should be gone; the HUD modular interface button replaces it.");
+            Assert.That(intrinsic.UIs.TryGetValue(PdaUiKey.Key, out var entry) && entry.ToggleActionEntity is { Valid: true },
+                "The stock cyborg has no action to open its PDA.");
             Assert.That(entMan.GetComponent<PdaComponent>(borg).OwnerName, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(borg).EntityName));
 
             // The tool module puts the cyborg's ID card in hand.

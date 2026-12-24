@@ -838,6 +838,7 @@ WFWallAdamantiteDiagonalCapital: WGWallDurasteelDiagonalCapital
 
 # WOLFGATE(Prototypes) START: the Wolfgate prefix moved from WF to WG
 WFAbductCellChair: WGAbductCellChair
+WFActionBorgOpenPda: WGActionBorgOpenPda
 WFActionBorgPoseBellyUp: WGActionBorgPoseBellyUp
 WFActionBorgPoseRest: WGActionBorgPoseRest
 WFActionBorgPoseSit: WGActionBorgPoseSit

@@ -25,17 +25,17 @@ public sealed partial class WGBorgHud : LayoutContainer
 {
     private const string RsiPath = "/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi";
     private const string StorageRsiPath = "/Textures/_WG/Cyborgs/Hud/storage_theme.rsi";
+    private const string PdaRsiPath = "/Textures/_WG/Cyborgs/Hud/modular_pda.rsi";
     private const int TileSize = 72;
     private const int IconSize = 56;
     private const int ModelIconSize = 60;
-    private const int SidebarWidth = 44;
+    private const int SidebarWidth = 41;
     private const int GridColumns = 9;
     private const float BarGap = 4f;
-    private const float GridGap = 4f;
+    private const float GridGap = 0f;
     private const float BottomMargin = 14f;
     private const float PanelGap = 18f;
     private const float PanelMaxHeight = 480f;
-    private const float PanelPadding = 16f;
 
     private static readonly Color[] SlotNumberColors =
     {
@@ -54,6 +54,7 @@ public sealed partial class WGBorgHud : LayoutContainer
     private readonly WGBorgHudClientSystem _client;
     private readonly RSI _rsi;
     private readonly RSI _storageRsi;
+    private readonly RSI _pdaRsi;
     private readonly PanelContainer _trayPanel;
     private readonly ScrollContainer _trayScroll;
     private readonly BoxContainer _traySidebar;
@@ -94,6 +95,7 @@ public sealed partial class WGBorgHud : LayoutContainer
         IoCManager.InjectDependencies(this);
         _rsi = _cache.GetResource<RSIResource>(new ResPath(RsiPath)).RSI;
         _storageRsi = _cache.GetResource<RSIResource>(new ResPath(StorageRsiPath)).RSI;
+        _pdaRsi = _cache.GetResource<RSIResource>(new ResPath(PdaRsiPath)).RSI;
         LoadThemeTextures(_ui.CurrentTheme);
 
         Name = "WGBorgHud";
@@ -116,7 +118,7 @@ public sealed partial class WGBorgHud : LayoutContainer
             HScrollEnabled = false,
             HorizontalExpand = true,
             VerticalExpand = true,
-            Margin = new Thickness(8, 8, 0, 8),
+            Margin = new Thickness(0),
             MouseFilter = MouseFilterMode.Stop,
         };
         _trayScroll.AddChild(_trayGrid);
@@ -149,8 +151,6 @@ public sealed partial class WGBorgHud : LayoutContainer
             PanelOverride = new StyleBoxFlat
             {
                 BackgroundColor = Color.FromHex("#1B1F1DCC"),
-                BorderColor = Color.FromHex("#0D0F0ECC"),
-                BorderThickness = new Thickness(3),
             },
         };
         _trayPanel.AddChild(trayContent);
@@ -308,10 +308,10 @@ public sealed partial class WGBorgHud : LayoutContainer
         var count = TrayItemCount;
         var cols = Math.Max(1, Math.Min(GridColumns, count));
         var rows = Math.Max(1, (count + GridColumns - 1) / GridColumns);
-        var gridWidth = cols * TileSize + (cols - 1) * GridGap;
+        var gridWidth = count == 0 ? 200f : cols * TileSize + (cols - 1) * GridGap;
         var gridHeight = rows * TileSize + (rows - 1) * GridGap;
-        var panelWidth = MathF.Max(500f, gridWidth + PanelPadding + 6f + SidebarWidth);
-        var panelHeight = MathF.Min(PanelMaxHeight, gridHeight + PanelPadding + 6f);
+        var panelWidth = gridWidth + SidebarWidth;
+        var panelHeight = MathF.Min(PanelMaxHeight, gridHeight);
         var panelX = Math.Clamp(
             view.Left + (view.Width - panelWidth) / 2f,
             view.Left + 8f,
@@ -412,7 +412,7 @@ public sealed partial class WGBorgHud : LayoutContainer
                 SetSize = new Vector2(TileSize, TileSize),
                 MinSize = new Vector2(TileSize, TileSize),
                 HorizontalAlignment = Control.HAlignment.Left,
-                VerticalAlignment = Control.VAlignment.Center,
+                VerticalAlignment = Control.VAlignment.Top,
                 MouseFilter = MouseFilterMode.Ignore,
             });
         }
@@ -462,7 +462,7 @@ public sealed partial class WGBorgHud : LayoutContainer
         _barSignature = signature;
         _bottomBar.Children.Clear();
 
-        var pdaButton = WgMakeIconButton(_rsi, "template", Loc.GetString("wg-borg-hud-pda-tooltip"));
+        var pdaButton = WgMakePdaButton();
         pdaButton.OnPressed += _ => _client.OpenPda();
         _bottomBar.AddChild(pdaButton);
 
@@ -517,6 +517,40 @@ public sealed partial class WGBorgHud : LayoutContainer
                 Stretch = TextureRect.StretchMode.Scale,
                 SetSize = new Vector2(ModelIconSize, ModelIconSize),
                 MinSize = new Vector2(ModelIconSize, ModelIconSize),
+                HorizontalAlignment = Control.HAlignment.Center,
+                VerticalAlignment = Control.VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
+        }
+
+        return button;
+    }
+
+    private Button WgMakePdaButton()
+    {
+        var button = WgMakeEmptyTile(Loc.GetString("wg-borg-hud-pda-tooltip"));
+        if (_rsi.TryGetState("template", out var background))
+        {
+            button.AddChild(new TextureRect
+            {
+                Texture = background.Frame0,
+                Stretch = TextureRect.StretchMode.Scale,
+                SetSize = new Vector2(IconSize, IconSize),
+                MinSize = new Vector2(IconSize, IconSize),
+                HorizontalAlignment = Control.HAlignment.Center,
+                VerticalAlignment = Control.VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            });
+        }
+
+        if (_pdaRsi.TryGetState("tablet-silicon", out var tablet))
+        {
+            button.AddChild(new TextureRect
+            {
+                Texture = tablet.Frame0,
+                Stretch = TextureRect.StretchMode.Scale,
+                SetSize = new Vector2(IconSize, IconSize),
+                MinSize = new Vector2(IconSize, IconSize),
                 HorizontalAlignment = Control.HAlignment.Center,
                 VerticalAlignment = Control.VAlignment.Center,
                 MouseFilter = MouseFilterMode.Ignore,

@@ -72,6 +72,7 @@ public sealed partial class BorgSystem
                 action.Icon = moduleIconComp.Icon;
             };
             action.EntityIcon = uid;
+            action.AutoPopulate = !WgIsSs13Mode(chassis); // WOLFGATE(Cyborgs): the HUD module slots replace these action-bar buttons
             Dirty(component.ModuleSwapActionEntity.Value, action);
         }
 
@@ -184,12 +185,98 @@ public sealed partial class BorgSystem
     // WOLFGATE(Cyborgs) START: module equipment stays in the module's storage until selected in the tray
     private void OnItemModuleSelected(EntityUid uid, ItemBorgModuleComponent component, ref BorgModuleSelectedEvent args)
     {
-        WgOnItemModuleSelected(args.Chassis, uid, component);
+        if (WgIsSs13Mode(args.Chassis))
+            WgOnItemModuleSelected(args.Chassis, uid, component);
+        else
+            ProvideItems(args.Chassis, uid, component: component);
     }
 
     private void OnItemModuleUnselected(EntityUid uid, ItemBorgModuleComponent component, ref BorgModuleUnselectedEvent args)
     {
-        WgOnItemModuleUnselected(args.Chassis, uid, component);
+        if (WgIsSs13Mode(args.Chassis))
+            WgOnItemModuleUnselected(args.Chassis, uid, component);
+        else
+            RemoveProvidedItems(args.Chassis, uid, component: component);
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(Cyborgs) START: stock per-module hands for cyborgs spawned without the SS13 mode
+    private void ProvideItems(EntityUid chassis, EntityUid uid, BorgChassisComponent? chassisComponent = null, ItemBorgModuleComponent? component = null)
+    {
+        if (!Resolve(chassis, ref chassisComponent) || !Resolve(uid, ref component))
+            return;
+
+        if (!TryComp<HandsComponent>(chassis, out var hands))
+            return;
+
+        var xform = Transform(chassis);
+        foreach (var itemProto in component.Items)
+        {
+            EntityUid item;
+
+            if (!component.ItemsCreated)
+            {
+                item = Spawn(itemProto, xform.Coordinates);
+            }
+            else
+            {
+                item = component.ProvidedContainer.ContainedEntities
+                    .FirstOrDefault(ent => Prototype(ent)?.ID == itemProto);
+                if (!item.IsValid())
+                {
+                    Log.Debug($"no items found: {component.ProvidedContainer.ContainedEntities.Count}");
+                    continue;
+                }
+
+                _container.Remove(item, component.ProvidedContainer, force: true);
+            }
+
+            if (!item.IsValid())
+            {
+                Log.Debug("no valid item");
+                continue;
+            }
+
+            var handId = $"{uid}-item{component.HandCounter}";
+            component.HandCounter++;
+            _hands.AddHand(chassis, handId, HandLocation.Middle, hands);
+            _hands.DoPickup(chassis, hands.Hands[handId], item, hands);
+            EnsureComp<UnremoveableComponent>(item);
+            component.ProvidedItems.Add(handId, item);
+        }
+
+        component.ItemsCreated = true;
+    }
+
+    private void RemoveProvidedItems(EntityUid chassis, EntityUid uid, BorgChassisComponent? chassisComponent = null, ItemBorgModuleComponent? component = null)
+    {
+        if (!Resolve(chassis, ref chassisComponent) || !Resolve(uid, ref component))
+            return;
+
+        if (!TryComp<HandsComponent>(chassis, out var hands))
+            return;
+
+        if (TerminatingOrDeleted(uid))
+        {
+            foreach (var (hand, item) in component.ProvidedItems)
+            {
+                QueueDel(item);
+                _hands.RemoveHand(chassis, hand, hands);
+            }
+            component.ProvidedItems.Clear();
+            return;
+        }
+
+        foreach (var (handId, item) in component.ProvidedItems)
+        {
+            if (LifeStage(item) <= EntityLifeStage.MapInitialized)
+            {
+                RemComp<UnremoveableComponent>(item);
+                _container.Insert(item, component.ProvidedContainer);
+            }
+            _hands.RemoveHand(chassis, handId, hands);
+        }
+        component.ProvidedItems.Clear();
     }
     // WOLFGATE END
 

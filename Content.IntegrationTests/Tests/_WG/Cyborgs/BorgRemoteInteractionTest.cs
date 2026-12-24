@@ -1,9 +1,14 @@
 #nullable enable
 using System.Numerics;
+using System.Linq;
 using Content.Server.Silicons.Borgs;
+using Content.Shared.APC;
 using Content.Shared._Mono.Shipyard;
+using Content.Shared._NF.Interaction.Components;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared._WG.ShipAccess;
+using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.UserInterface;
@@ -31,6 +36,8 @@ public sealed class BorgRemoteInteractionTest
         var borg = entMan.SpawnAttachedTo(Borg, new EntityCoordinates(map.Grid.Owner, x, 0.5f));
         var cell = entMan.SpawnAttachedTo(Cell, new EntityCoordinates(map.Grid.Owner, x, 0.5f));
         containers.Insert(cell, containers.GetContainer(borg, "cell_slot"), force: true);
+        entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+        entMan.System<BorgSystem>().WgInitializeSs13Mode(borg);
         return borg;
     }
 
@@ -63,6 +70,59 @@ public sealed class BorgRemoteInteractionTest
             entMan.DeleteEntity(borg);
             entMan.DeleteEntity(near);
             entMan.DeleteEntity(far);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RemoteClickWithEmptyGripperActivatesMachineAndStillPicksUpItems()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = entMan.System<SharedMapSystem>();
+            for (var x = 1; x <= 6; x++)
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+
+            var borgs = entMan.System<BorgSystem>();
+            var interaction = entMan.System<SharedInteractionSystem>();
+            var ui = entMan.System<SharedUserInterfaceSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+            var borg = SpawnBorg(entMan, map, 0.5f);
+            var apc = entMan.SpawnAttachedTo(Apc, new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f));
+            borgs.InstallAllModules(borg);
+            borgs.RefreshModuleTray(borg);
+
+            var tray = entMan.GetComponent<BorgModuleTrayComponent>(borg);
+            var gripper = tray.Entries.First(e => e.Droppable && e.Prototype == "PowerCellSmallPrinted" && e.Item != null);
+            Assert.That(borgs.TrySelectTrayItem(borg, gripper.Module, gripper.Index, true, gripper.Item), Is.True);
+            var handComp = entMan.GetComponent<HandsComponent>(borg);
+            Assert.That(hands.TryDrop(borg, handComp.ActiveHand!, checkActionBlocker: false, handsComp: handComp), Is.True);
+            var placeholder = handComp.ActiveHandEntity;
+            Assert.That(placeholder, Is.Not.Null);
+            Assert.That(entMan.HasComponent<HandPlaceholderComponent>(placeholder!.Value), Is.True,
+                "The active hand was not an empty gripper placeholder.");
+
+            var apcCoords = entMan.GetComponent<TransformComponent>(apc).Coordinates;
+            Assert.That(interaction.InteractUsing(borg, placeholder.Value, apc, apcCoords,
+                checkCanInteract: false, checkCanUse: false), Is.True);
+            Assert.That(ui.IsUiOpen(apc, ApcUiKey.Key, borg), Is.True,
+                "Clicking a remote machine with an empty gripper did not activate it.");
+
+            var cell = entMan.SpawnAttachedTo("PowerCellSmallPrinted", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            var cellCoords = entMan.GetComponent<TransformComponent>(cell).Coordinates;
+            Assert.That(interaction.InteractUsing(borg, placeholder.Value, cell, cellCoords,
+                checkCanInteract: false, checkCanUse: false), Is.True);
+            Assert.That(hands.IsHolding(borg, cell), Is.True, "An empty gripper stopped picking up items.");
+
+            entMan.DeleteEntity(cell);
+            entMan.DeleteEntity(apc);
+            entMan.DeleteEntity(borg);
         });
 
         await pair.CleanReturnAsync();

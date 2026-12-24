@@ -56,7 +56,8 @@ public sealed partial class WGBorgRemoteInteractionSystem : EntitySystem
     /// <summary>Whether the cyborg can work the target from where it stands.</summary>
     public bool CanRemoteUse(EntityUid borg, EntityUid target)
     {
-        if (!TryComp<BorgChassisComponent>(borg, out _))
+        if (!WGBorgMode.IsSs13(EntityManager, borg) ||
+            !TryComp<BorgChassisComponent>(borg, out _))
             return false;
 
         if (!IsRemoteMachine(target))
@@ -173,7 +174,9 @@ public sealed partial class WGBorgRemoteInteractionSystem : EntitySystem
 
     private void OnBorgInRange(Entity<BorgChassisComponent> ent, ref InRangeOverrideEvent args)
     {
-        if (args.Handled || !IsRemoteMachine(args.Target))
+        if (!WGBorgMode.IsSs13(EntityManager, ent.Owner) ||
+            args.Handled ||
+            !IsRemoteMachine(args.Target))
             return;
 
         var physical = InPhysicalRange(args.User, args.Target);
@@ -183,7 +186,9 @@ public sealed partial class WGBorgRemoteInteractionSystem : EntitySystem
 
     private void OnUserOpenUi(Entity<BorgChassisComponent> ent, ref UserOpenActivatableUIAttemptEvent args)
     {
-        if (args.Cancelled || !IsRemoteMachine(args.Target))
+        if (!WGBorgMode.IsSs13(EntityManager, ent.Owner) ||
+            args.Cancelled ||
+            !IsRemoteMachine(args.Target))
             return;
 
         if (InPhysicalRange(ent.Owner, args.Target))
@@ -195,7 +200,10 @@ public sealed partial class WGBorgRemoteInteractionSystem : EntitySystem
 
     private void OnBuiMessageAttempt(ref BoundUserInterfaceMessageAttempt args)
     {
-        if (args.Cancelled || !HasComp<BorgChassisComponent>(args.Actor) || !IsRemoteMachine(args.Target))
+        if (args.Cancelled ||
+            !HasComp<BorgChassisComponent>(args.Actor) ||
+            !WGBorgMode.IsSs13(EntityManager, args.Actor) ||
+            !IsRemoteMachine(args.Target))
             return;
 
         if (InPhysicalRange(args.Actor, args.Target))

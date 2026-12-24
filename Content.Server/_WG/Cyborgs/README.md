@@ -50,7 +50,8 @@ It also covers player AI cores; see **Station AI** below.
   it is issued the card in its chassis at spawn; the tool module then carries that card in place of its own.
 
 - **PDA** (`pda.yml`): every chassis is its own PDA, with a vagrant's apps (those of `BasePDA` plus the ones every
-  PDA gets in code) and its ID, pen and other slots locked, opened from the Open PDA action. The cartridge slot is open to
+  PDA gets in code) and its ID, pen and other slots locked, opened from the Open PDA action in stock mode or the
+  HUD modular interface button in SS13 mode. The cartridge slot is open to
   the cyborg itself only (`WGBorgCartridgeSlotSystem`). Apps that read an ID card (NanoChat) read
   the cyborg's issued card; `WGBorgPdaSystem` names the PDA after the cyborg and sends app notifications to the
   cyborg's chat, since the stock path only tells whoever carries a PDA. A marked edit on `BaseBorgChassis`.
@@ -66,21 +67,29 @@ It also covers player AI cores; see **Station AI** below.
   `BaseBorgChassis`.
 - **NCI AK-220 weapon module** (`nci_ak220.yml`): Viper Assault starts with a one-handed AK-220 with integrated,
   self-refilling caseless ammunition and a machete; it has no detachable magazine or manual bolt.
-- **Wireless machinery** (`WGBorgRemoteInteractionSystem`): like an SS13 cyborg, a cyborg can work electrical
-  machinery (APCs, substations, SMES, air pumps and other atmospherics, computers and consoles, and any other
-  AI-controllable machine) from up to seven tiles away with an unobstructed line of sight, without standing next to
-  it. On a locked ship the target must belong to a ship the cyborg has access to (deed, allow list, crew, company,
-  faction or guest access); an unlocked or public ship lifts that check. The existing AI whitelist, power, UI and
-  machine-specific checks still decide whether the machine responds. A held tool cannot reach farther through the
-  link; using a tool on remote machinery activates the machine instead. `BorgRemoteInteractionTest` covers range,
-  sight, locked, unlocked, public, guest and other-ship cases.
-- **Module tray and HUD** (`BorgModuleTrayComponent`, `BorgSystem.ModuleTray`, `WGBorgHud`): installed modules fill
+- **Opt-in SS13 cyborg mode** (`WolfgateCVars.BorgSs13Mode`, `WGBorgModeServerSystem`): a persistent client
+  option under **Wolfgate › Interface › Cyborg**, off by default. When a player takes a cyborg chassis, the server
+  reads their setting once and stores it on the chassis (`WGBorgSs13ModeComponent`); changing the option in game
+  does not affect the current chassis, and the new value applies to the next spawn. Off keeps the stock cyborg
+  modules, per-module hands, action-bar buttons, PDA action and physical-only machine use; on replaces them with the
+  SS13 module tray, HUD, upgrades and wireless machinery below. `BorgModuleTrayTest` covers the default, spawn-time
+  snapshot and respawn behavior.
+- **Wireless machinery** (`WGBorgRemoteInteractionSystem`): in SS13 mode, like an SS13 cyborg, a cyborg can work
+  electrical machinery (APCs, substations, SMES, air pumps and other atmospherics, computers and consoles, and any
+  other AI-controllable machine) from up to seven tiles away with an unobstructed line of sight, without standing
+  next to it. On a locked ship the target must belong to a ship the cyborg has access to (deed, allow list, crew,
+  company, faction or guest access); an unlocked or public ship lifts that check. The existing AI whitelist,
+  power, UI and machine-specific checks still decide whether the machine responds. A held tool cannot reach farther
+  through the link; using a tool on remote machinery activates the machine instead. `BorgRemoteInteractionTest`
+  covers range, sight, locked, unlocked, public, guest and other-ship cases.
+- **Module tray and HUD** (`BorgModuleTrayComponent`, `BorgSystem.ModuleTray`, `WGBorgHud`, SS13 mode only): installed modules fill
   an item tray, and a cyborg has three physical module-slot hands. Selecting an entry in the tray moves that item out
   of its module and into a free slot hand; storing it puts it back in the module. Like SS13, the tray and module
   controls are part of the game HUD, not a separate window: a bottom row shows the modular interface (PDA) button,
   the three numbered module slots, the store button and the model/tray icon, and clicking the model icon opens the
   equipment tray grid above it. The stock hand hotbar is hidden while this HUD is active, and the old PDA and tray
-  action-bar buttons are gone. The swap-hands keys cycle the three module slots and keep the HUD's active slot in
+  action-bar buttons are gone; module swap actions no longer populate the action bar either. The swap-hands keys cycle
+  the three module slots and keep the HUD's active slot in
   step. Tray cells, corners and the right-hand close tab use the SS13 HUD theme's `storage_cell`,
   `storage_corner_*` and `storage_close` sprites, ported from NovaSector's `icons/hud/screen_*.dmi` into
   `Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi`, so the Syndicate/Operative and other themes match SS13.
@@ -95,16 +104,19 @@ It also covers player AI cores; see **Station AI** below.
   self-activation verb) keeps the sprite, name, brain, battery, module list and installed upgrades. The HUD
   icons are ported from SS13's `icons/hud/screen_cyborg.dmi` (tgstation, via NovaSector commit
   `987e22df42e43c9793622708ed1ccb9967cff1fa`; CC-BY-SA-3.0) and converted to
-  `Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi`; see its `meta.json` for attribution.
+  `Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi`; the modular interface button overlays the tablet sprite
+  from NovaSector's `icons/obj/devices/modular_pda.dmi` (same commit and license), converted to
+  `Resources/Textures/_WG/Cyborgs/Hud/modular_pda.rsi`; see their `meta.json` files for attribution.
   `BorgModuleTrayTest` covers tray filling, three-slot hand limits, storing, stale selections, UI updates, the
   HUD controls on the client and upgrades.
-- **Module upgrades** (`BorgUpgradeComponent`, `BorgSystem.Upgrades`): upgrade chips fit into a cyborg's chassis
+- **Module upgrades** (`BorgUpgradeComponent`, `BorgSystem.Upgrades`, SS13 mode only): upgrade chips fit into a cyborg's chassis
   (using one on an open chassis, from its own self-install or the public API). An upgrade can add, remove or replace
   equipment in matching installed modules, restricted by borg model and module filters. The original module
   definitions are kept on the module so removing the upgrade restores them; overlapping upgrades are recomputed in
   install order and old items or placeholders are removed rather than orphaned. Installed upgrades drop with the
   chassis and are shown in the cyborg window. `upgrades.yml` declares the common mining, janitor, medical and
-  engineering upgrades.
+  engineering upgrades; the janitor bluespace trash bag upgrade gives the bag a doubled storage grid rather than
+  only a blue sprite.
 
 `BorgPdaTest` covers the apps, the HUD button and a cyborg's NanoChat, `BorgStackRefillTest` the issued kit and the
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
@@ -218,6 +230,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/_WG/Cyborgs/AtmosphereSystem.WGAiAlarm.cs`](AtmosphereSystem.WGAiAlarm.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.ChargeUi.cs`](BorgSystem.ChargeUi.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.FirstHand.cs`](BorgSystem.FirstHand.cs)
+- [`Content.Server/_WG/Cyborgs/BorgSystem.Mode.cs`](BorgSystem.Mode.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.ModuleTray.cs`](BorgSystem.ModuleTray.cs)
 - [`Content.Server/_WG/Cyborgs/BorgSystem.Upgrades.cs`](BorgSystem.Upgrades.cs)
 - [`Content.Server/_WG/Cyborgs/StationAiSystem.WGDoors.cs`](StationAiSystem.WGDoors.cs)
@@ -237,6 +250,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/_WG/Cyborgs/WGBorgAdultDescriptionSystem.cs`](WGBorgAdultDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgDescriptionSystem.cs`](WGBorgDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgIdCardServerSystem.cs`](WGBorgIdCardServerSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGBorgModeServerSystem.cs`](WGBorgModeServerSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgModuleBaselineComponent.cs`](WGBorgModuleBaselineComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgPdaSystem.cs`](WGBorgPdaSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgPowerSystem.cs`](WGBorgPowerSystem.cs)
@@ -274,8 +288,10 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/WGBorgRemoteInteractionSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRemoteInteractionSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgRescueSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgSelfInstallDoAfterEvent.cs)
+- [`Content.Shared/_WG/Cyborgs/WGBorgSs13ModeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgSs13ModeComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgStackRefillComponent.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgUpgradeComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgUpgradeComponent.cs)
+- [`Content.Shared/_WG/Cyborgs/WgHandPlaceholderSwappedEvent.cs`](../../../Content.Shared/_WG/Cyborgs/WgHandPlaceholderSwappedEvent.cs)
 
 ### Client
 
@@ -283,10 +299,10 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs`](../../../Content.Client/_WG/Cyborgs/StationAiOverlay.Overwatch.cs)
 - [`Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs`](../../../Content.Client/_WG/Cyborgs/StationAiSystem.WGDoors.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSpotlightSystem.cs)
-- [`Content.Client/_WG/Cyborgs/WGBorgHud.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgHud.cs)
-- [`Content.Client/_WG/Cyborgs/WGBorgHudClientSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgHudClientSystem.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSystemsBoundUserInterface.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSystemsBoundUserInterface.cs)
 - [`Content.Client/_WG/Cyborgs/WGAiSystemsWindow.cs`](../../../Content.Client/_WG/Cyborgs/WGAiSystemsWindow.cs)
+- [`Content.Client/_WG/Cyborgs/WGBorgHud.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgHud.cs)
+- [`Content.Client/_WG/Cyborgs/WGBorgHudClientSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgHudClientSystem.cs)
 - [`Content.Client/_WG/Cyborgs/WGBorgRescueClientSystem.cs`](../../../Content.Client/_WG/Cyborgs/WGBorgRescueClientSystem.cs)
 
 ### Integration tests
@@ -330,6 +346,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Resources/Prototypes/_WG/Cyborgs/materials.yml`](../../../Resources/Prototypes/_WG/Cyborgs/materials.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/medical.yml`](../../../Resources/Prototypes/_WG/Cyborgs/medical.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/nci_ak220.yml`](../../../Resources/Prototypes/_WG/Cyborgs/nci_ak220.yml)
+- [`Resources/Prototypes/_WG/Cyborgs/pda.yml`](../../../Resources/Prototypes/_WG/Cyborgs/pda.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/upgrades.yml`](../../../Resources/Prototypes/_WG/Cyborgs/upgrades.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/viper_borg_job.yml`](../../../Resources/Prototypes/_WG/Cyborgs/viper_borg_job.yml)
 - [`Resources/Prototypes/_WG/Cyborgs/viper_borg_subtypes.yml`](../../../Resources/Prototypes/_WG/Cyborgs/viper_borg_subtypes.yml)
@@ -352,6 +369,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 
 ### Textures
 
+- [`Resources/Textures/_WG/Cyborgs/Hud/modular_pda.rsi/`](../../../Resources/Textures/_WG/Cyborgs/Hud/modular_pda.rsi/)
 - [`Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi/`](../../../Resources/Textures/_WG/Cyborgs/Hud/screen_cyborg.rsi/)
 - [`Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi/`](../../../Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi/)
 
@@ -364,8 +382,8 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Client/Silicons/Borgs/BorgMenu.xaml.cs`](../../../Content.Client/Silicons/Borgs/BorgMenu.xaml.cs)
   - upgrade removal
   - installed upgrades
-- [`Content.Client/UserInterface/Systems/Hotbar/Widgets/HotbarGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Hotbar/Widgets/HotbarGui.xaml.cs): the cyborg's SS13-style module HUD replaces the stock hand hotbar
 - [`Content.Client/Silicons/StationAi/StationAiMenu.xaml.cs`](../../../Content.Client/Silicons/StationAi/StationAiMenu.xaml.cs): another ship's door gives an AI emergency access alone
+- [`Content.Client/UserInterface/Systems/Hotbar/Widgets/HotbarGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Hotbar/Widgets/HotbarGui.xaml.cs): the cyborg's SS13-style module HUD replaces the stock hand hotbar
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): what examining the character shows while they play a cyborg; empty for none.
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs)
   - a borg the AI already controlled stays reachable off the core's grid
@@ -385,16 +403,17 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs): the winner taking the role already removed it, and removing it again logs a warning
 - [`Content.Server/Silicons/Borgs/BorgSystem.cs`](../../Silicons/Borgs/BorgSystem.cs)
-  - every cyborg has a module tray and upgrade container
   - the charge changes every tick with the headlight on
   - an empty cell raises this on every failed draw
   - a merge leftover switched on every module even without a charged cell
 - [`Content.Server/Silicons/Borgs/BorgSystem.Modules.cs`](../../Silicons/Borgs/BorgSystem.Modules.cs)
   - SS13-style module tray and upgrades
+  - the HUD module slots replace these action-bar buttons
   - start on a tool, not on an empty gripper hand
   - refresh the module tray and UI
   - clear the tray selection
   - module equipment stays in the module's storage until selected in the tray
+  - stock per-module hands for cyborgs spawned without the SS13 mode
   - capture base equipment before upgrades
   - apply upgrades and fill the tray
   - restore original equipment and refresh the tray
@@ -414,13 +433,18 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs`](../../../Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs): off, as it always played, since only a change to it is ever read
 - [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs)
   - for the state check below
+  - the tray refreshes after the swap, not mid-transaction
+  - the tray refreshes once the placeholder swap is complete
   - the server's state says what the hand holds, so a client applying one swaps nothing
+  - a cyborg's empty gripper activates a remote machine instead of trying to grab it
   - as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs)
   - also run for a module saved before it had these items
   - was the body of OnMapInit
-  - item modules share the cyborg's three module slots; selecting one only refreshes its storage
+  - stock per-module hands unless the cyborg spawned in the SS13 mode
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a surgeon who moved or was interrupted isn't trying an invalid surgery
+- [`Content.Shared/Hands/EntitySystems/SharedHandsSystem.cs`](../../../Content.Shared/Hands/EntitySystems/SharedHandsSystem.cs): let systems sync to the new active hand
+- [`Content.Shared/Hands/HandEvents.cs`](../../../Content.Shared/Hands/HandEvents.cs): systems that track the active hand, such as the module tray HUD, listen for this
 - [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs)
   - count empty module slots first, so a third slot's tool is not dropped needlessly
   - a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
@@ -452,7 +476,6 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - was 2, too few to fit a printed kit
   - the treatment module carries the defibrillator
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Cyborgs/base_borg_chassis.yml)
-  - installed upgrades drop when the chassis is destroyed
   - built and ghost-role borgs pass TSF company readers, not only job-spawned ones
   - Harpy noise emotes for TSF cyborgs
   - built and ghost-role borgs pass PDV company readers, not only job-spawned ones
@@ -483,17 +506,15 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - cyborgs aim at limbs to attack and to treat; hits on them are still taken whole
   - the built-in PDA's window and ringtone picker
   - encryption key slots behind the chassis lock and panel, adding to the built-in channels
-  - wireless work on electrical machinery within view range
-  - installed cyborg upgrades
   - the built-in PDA's installed apps
   - recharge from APCs and loose cells, and a bank account for ATMs and pay
   - buckle into seats, carry patients, and climb onto tables
   - a built-in PDA with a vagrant's apps, opened from an action
   - the headlight Monolith commented out, back as a toggle
   - Harpy noise emotes for cyborgs
-  - installed upgrades drop when the chassis is destroyed
   - installed keys drop when the chassis is destroyed
   - so does a PDA cartridge
+  - the action that opens the built-in PDA
   - Harpy noise emotes for syndicate, faction, and xenoborgs
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml)
   - the AI picks its hologram
@@ -503,6 +524,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - the ship systems menu
   - the account of the player's selected character, as for cyborgs
   - was PowerCellMedium, half an hour of work per charge
+- [`Resources/Prototypes/Entities/Objects/Specific/Janitorial/trashbag.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Janitorial/trashbag.yml): the bluespace trash bag doubles the trash bag's storage grid like SS13's
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml)
   - gripper hands for cells, tanks, fuel, flatpacks, vehicle keys and materials, and one holding an ID card
   - the RCD module, which every engineering cyborg has, carries one

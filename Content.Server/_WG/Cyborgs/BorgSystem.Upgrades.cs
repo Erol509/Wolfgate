@@ -47,7 +47,8 @@ public sealed partial class BorgSystem
     /// <summary>The upgrades currently installed in the chassis, in install order.</summary>
     public List<EntityUid> WgGetInstalledUpgrades(EntityUid chassis)
     {
-        if (!_container.TryGetContainer(chassis, UpgradeContainerId, out var container))
+        if (!WgIsSs13Mode(chassis) ||
+            !_container.TryGetContainer(chassis, UpgradeContainerId, out var container))
             return new List<EntityUid>();
 
         return container.ContainedEntities.Where(uid => !TerminatingOrDeleted(uid)).ToList();
@@ -206,7 +207,8 @@ public sealed partial class BorgSystem
 
     private bool WgCanInstallUpgrade(EntityUid chassis, EntityUid upgrade, EntityUid? user, bool popup, bool ignoreSelf)
     {
-        if (!TryComp<BorgChassisComponent>(chassis, out _) ||
+        if (!WgIsSs13Mode(chassis) ||
+            !TryComp<BorgChassisComponent>(chassis, out _) ||
             !TryComp<BorgUpgradeComponent>(upgrade, out var upgradeComp) ||
             TerminatingOrDeleted(chassis) ||
             TerminatingOrDeleted(upgrade))
@@ -345,7 +347,8 @@ public sealed partial class BorgSystem
     /// <summary>Removes an installed upgrade and restores the original module equipment.</summary>
     public bool TryRemoveUpgrade(EntityUid chassis, EntityUid upgrade, EntityUid? user = null)
     {
-        if (!TryComp<BorgChassisComponent>(chassis, out _) ||
+        if (!WgIsSs13Mode(chassis) ||
+            !TryComp<BorgChassisComponent>(chassis, out _) ||
             !_container.TryGetContainer(chassis, UpgradeContainerId, out var container) ||
             !container.Contains(upgrade))
             return false;
@@ -386,7 +389,10 @@ public sealed partial class BorgSystem
 
     private void OnUpgradeBeforeRangedInteract(Entity<BorgUpgradeComponent> ent, ref BeforeRangedInteractEvent args)
     {
-        if (args.Handled || args.Target is not { } target || !HasComp<BorgChassisComponent>(target))
+        if (args.Handled ||
+            args.Target is not { } target ||
+            !HasComp<BorgChassisComponent>(target) ||
+            !WgIsSs13Mode(target))
             return;
 
         args.Handled = true;
@@ -403,6 +409,12 @@ public sealed partial class BorgSystem
             return;
 
         var chassis = args.Container.Owner;
+        if (!WgIsSs13Mode(chassis))
+        {
+            _container.Remove(ent.Owner, args.Container);
+            return;
+        }
+
         if (!WgCanInstallUpgrade(chassis, ent.Owner, null, popup: false, ignoreSelf: true))
         {
             _container.Remove(ent.Owner, args.Container);
@@ -418,7 +430,7 @@ public sealed partial class BorgSystem
             !HasComp<BorgChassisComponent>(args.Container.Owner))
             return;
 
-        if (TerminatingOrDeleted(args.Container.Owner))
+        if (TerminatingOrDeleted(args.Container.Owner) || !WgIsSs13Mode(args.Container.Owner))
             return;
 
         WgRecomputeUpgrades(args.Container.Owner);
@@ -429,7 +441,8 @@ public sealed partial class BorgSystem
         if (!_container.TryGetContainingContainer(ent.Owner, out var container) ||
             container.ID != UpgradeContainerId ||
             !HasComp<BorgChassisComponent>(container.Owner) ||
-            TerminatingOrDeleted(container.Owner))
+            TerminatingOrDeleted(container.Owner) ||
+            !WgIsSs13Mode(container.Owner))
             return;
 
         WgRecomputeUpgrades(container.Owner);
@@ -440,7 +453,8 @@ public sealed partial class BorgSystem
         if (!_container.TryGetContainingContainer(ent.Owner, out var container) ||
             container.ID != UpgradeContainerId ||
             !HasComp<BorgChassisComponent>(container.Owner) ||
-            TerminatingOrDeleted(container.Owner))
+            TerminatingOrDeleted(container.Owner) ||
+            !WgIsSs13Mode(container.Owner))
             return;
 
         WgRecomputeUpgrades(container.Owner);
@@ -448,7 +462,9 @@ public sealed partial class BorgSystem
 
     private void OnUpgradeVerbs(Entity<BorgUpgradeComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
     {
-        if (!args.CanAccess || !args.CanInteract || !HasComp<BorgChassisComponent>(args.User) ||
+        if (!args.CanAccess || !args.CanInteract ||
+            !HasComp<BorgChassisComponent>(args.User) ||
+            !WgIsSs13Mode(args.User) ||
             !_hands.IsHolding(args.User, ent.Owner))
             return;
 
@@ -466,13 +482,17 @@ public sealed partial class BorgSystem
     /// <summary>Called before a module's installed event, capturing its original configuration.</summary>
     private void WgOnModulePreInstalled(EntityUid chassis, EntityUid module, BorgChassisComponent component, BorgModuleComponent moduleComp)
     {
+        if (!WgIsSs13Mode(chassis))
+            return;
+
+        WgInitializeSs13Mode(chassis);
         WgEnsureBaseline(module);
     }
 
     /// <summary>Called after a module is installed and its installed event ran.</summary>
     private void WgOnModulePostInstalled(EntityUid chassis, EntityUid module, BorgChassisComponent component, BorgModuleComponent moduleComp)
     {
-        if (TerminatingOrDeleted(chassis))
+        if (!WgIsSs13Mode(chassis) || TerminatingOrDeleted(chassis))
             return;
 
         WgRecomputeUpgrades(chassis);
@@ -483,7 +503,7 @@ public sealed partial class BorgSystem
     /// <summary>Called after a module is uninstalled; restores its original configuration.</summary>
     private void WgOnModuleUninstalled(EntityUid chassis, EntityUid module, BorgChassisComponent component, BorgModuleComponent moduleComp)
     {
-        if (TerminatingOrDeleted(chassis))
+        if (!WgIsSs13Mode(chassis) || TerminatingOrDeleted(chassis))
             return;
 
         var oldFlag = _wgUpdatingTray;
@@ -508,7 +528,8 @@ public sealed partial class BorgSystem
 
     private void WgRecomputeUpgrades(EntityUid chassis)
     {
-        if (_wgRecomputing || TerminatingOrDeleted(chassis) || !TryComp<BorgChassisComponent>(chassis, out var component))
+        if (!WgIsSs13Mode(chassis) || _wgRecomputing || TerminatingOrDeleted(chassis) ||
+            !TryComp<BorgChassisComponent>(chassis, out var component))
             return;
 
         _wgRecomputing = true;
@@ -537,7 +558,7 @@ public sealed partial class BorgSystem
 
     private bool WgApplyModuleConfiguration(EntityUid chassis, EntityUid module, List<EntityUid> upgrades)
     {
-        if (!TryComp<BorgModuleComponent>(module, out var moduleComp))
+        if (!WgIsSs13Mode(chassis) || !TryComp<BorgModuleComponent>(module, out var moduleComp))
             return false;
 
         var baseline = WgEnsureBaseline(module);
@@ -873,6 +894,15 @@ public sealed partial class BorgSystem
 
         foreach (var item in itemContainer.ContainedEntities.ToList())
         {
+            if (HasComp<HandPlaceholderComponent>(item))
+            {
+                // An empty gripper hand is a placeholder, not equipment to replace.
+                _placeholder.SetEnabled(item, false);
+                if (_container.Remove(item, itemContainer, force: true))
+                    _container.Insert(item, placeholderContainer, force: true);
+                continue;
+            }
+
             var proto = WgSlotProto(item);
             if (proto != null && remaining.TryGetValue(proto, out var count) && count > 0)
             {
@@ -896,14 +926,53 @@ public sealed partial class BorgSystem
         {
             if (_placeholder.WgGetPlaceholder(item) is { } placeholder)
                 referencedPlaceholders.Add(placeholder);
-            else if (HasComp<HandPlaceholderComponent>(item))
-                referencedPlaceholders.Add(item);
         }
 
-        foreach (var placeholder in placeholderContainer.ContainedEntities.ToList())
+        var orphanPlaceholders = placeholderContainer.ContainedEntities
+            .Where(placeholder => !referencedPlaceholders.Contains(placeholder))
+            .ToList();
+
+        var missing = new List<BorgUpgradeItemChange>();
+        foreach (var change in desired)
         {
-            if (!referencedPlaceholders.Contains(placeholder))
+            var id = change.Id.ToString();
+            if (remaining.TryGetValue(id, out var count) && count > 0)
+            {
+                remaining[id] = count - 1;
+                missing.Add(change);
+            }
+        }
+
+        // A dropped item leaves its placeholder behind as an empty hand. Keep that slot empty instead of
+        // deleting the placeholder and spawning a fresh item, which would duplicate the dropped equipment.
+        var assigned = new HashSet<BorgUpgradeItemChange>();
+        var unmatchedPlaceholders = new List<EntityUid>();
+        foreach (var placeholder in orphanPlaceholders)
+        {
+            var proto = WgSlotProto(placeholder);
+            var match = missing.FirstOrDefault(change =>
+                !assigned.Contains(change) && change.Id.ToString() == proto);
+            if (match == null)
+            {
+                unmatchedPlaceholders.Add(placeholder);
+                continue;
+            }
+
+            _placeholder.WgSetPlaceholderDefinition(placeholder, match.Id, match.Whitelist);
+            assigned.Add(match);
+        }
+
+        foreach (var placeholder in unmatchedPlaceholders)
+        {
+            var match = missing.FirstOrDefault(change => !assigned.Contains(change));
+            if (match == null)
+            {
                 Del(placeholder);
+                continue;
+            }
+
+            _placeholder.WgSetPlaceholderDefinition(placeholder, match.Id, match.Whitelist);
+            assigned.Add(match);
         }
 
         var newItems = desired

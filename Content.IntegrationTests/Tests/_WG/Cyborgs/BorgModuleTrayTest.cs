@@ -5,11 +5,13 @@ using Content.Client._WG.Cyborgs;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Silicons.Borgs;
 using Content.Shared._NF.Silicons.Borgs;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Mind;
+using Content.Shared._NF.Interaction.Components;
 using Content.Shared.PDA;
 using Content.Shared.Players;
 using Content.Shared.Silicons.Borgs;
@@ -43,12 +45,105 @@ public sealed class BorgModuleTrayTest
         var borg = entMan.SpawnAttachedTo(proto, map.GridCoords);
         var cell = entMan.SpawnAttachedTo(Cell, map.GridCoords);
         containers.Insert(cell, containers.GetContainer(borg, "cell_slot"), force: true);
+        entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+        entMan.System<BorgSystem>().WgInitializeSs13Mode(borg);
         return borg;
     }
 
     private static string Proto(IEntityManager entMan, EntityUid uid)
     {
         return entMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID ?? string.Empty;
+    }
+
+    [Test]
+    public async Task ModeToggleIsReadOnSpawnAndLockedUntilNextSpawn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var minds = entMan.System<SharedMindSystem>();
+        var session = server.PlayerMan.GetSessionById(client.Session!.UserId);
+
+        await client.WaitPost(() => client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, false));
+
+        EntityUid firstBorg = default;
+        await server.WaitPost(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            firstBorg = entMan.SpawnAttachedTo(Engineer, map.GridCoords);
+            var cell = entMan.SpawnAttachedTo(Cell, map.GridCoords);
+            containers.Insert(cell, containers.GetContainer(firstBorg, "cell_slot"), force: true);
+            minds.WipeMind(session.ContentData()?.Mind);
+            minds.TransferTo(minds.CreateMind(session.UserId).Owner, firstBorg);
+        });
+        await pair.RunTicksSync(15);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.TryGetComponent<WGBorgSs13ModeComponent>(firstBorg, out var mode) && !mode.Enabled, Is.True,
+                "The default mode should be the stock cyborg behavior.");
+            Assert.That(entMan.HasComponent<BorgModuleTrayComponent>(firstBorg), Is.False,
+                "A stock cyborg should have no module tray.");
+            var hands = entMan.GetComponent<HandsComponent>(firstBorg);
+            Assert.That(hands.SortedHands.Any(name => name.StartsWith(BorgSystem.WgSlotHandPrefix)), Is.False,
+                "A stock cyborg should have its per-module hands, not three module slots.");
+            Assert.That(hands.Count, Is.GreaterThan(3),
+                "A stock cyborg should have the stock per-module hands.");
+            Assert.That(entMan.GetComponent<IntrinsicUIComponent>(firstBorg).UIs.ContainsKey(PdaUiKey.Key), Is.True,
+                "The stock cyborg should keep its PDA action.");
+        });
+
+        // Turning the option on in game does not change a chassis that already spawned.
+        await client.WaitPost(() => client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, true));
+        await pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGBorgSs13ModeComponent>(firstBorg).Enabled, Is.False,
+                "Changing the option in game changed the current cyborg.");
+            Assert.That(entMan.HasComponent<BorgModuleTrayComponent>(firstBorg), Is.False);
+        });
+
+        EntityUid secondBorg = default;
+        await server.WaitPost(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            secondBorg = entMan.SpawnAttachedTo(Engineer, map.GridCoords);
+            var cell = entMan.SpawnAttachedTo(Cell, map.GridCoords);
+            containers.Insert(cell, containers.GetContainer(secondBorg, "cell_slot"), force: true);
+            minds.WipeMind(session.ContentData()?.Mind);
+            minds.TransferTo(minds.CreateMind(session.UserId).Owner, secondBorg);
+        });
+        await pair.RunTicksSync(15);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGBorgSs13ModeComponent>(secondBorg).Enabled, Is.True,
+                "A new spawn did not read the enabled option.");
+            Assert.That(entMan.HasComponent<WGBorgRemoteInteractionComponent>(secondBorg), Is.True,
+                "The SS13-mode cyborg did not get the wireless machinery component.");
+            Assert.That(entMan.HasComponent<BorgModuleTrayComponent>(secondBorg), Is.True,
+                "The SS13-mode cyborg has no module tray.");
+            var secondHands = entMan.GetComponent<HandsComponent>(secondBorg);
+            Assert.That(secondHands.Count, Is.EqualTo(3),
+                "The SS13-mode cyborg did not replace its stock hands with three module slots.");
+            Assert.That(secondHands.SortedHands.All(name => name.StartsWith(BorgSystem.WgSlotHandPrefix)), Is.True);
+            Assert.That(entMan.GetComponent<IntrinsicUIComponent>(secondBorg).UIs.ContainsKey(PdaUiKey.Key), Is.False,
+                "The SS13 HUD should replace the old PDA action.");
+        });
+
+        await server.WaitPost(() => minds.WipeMind(session.ContentData()?.Mind));
+        await pair.RunTicksSync(5);
+        await client.WaitPost(() => client.CfgMan.SetCVar(WolfgateCVars.BorgSs13Mode, false));
+        await server.WaitPost(() =>
+        {
+            entMan.DeleteEntity(firstBorg);
+            entMan.DeleteEntity(secondBorg);
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -536,6 +631,68 @@ public sealed class BorgModuleTrayTest
     }
 
     [Test]
+    public async Task DroppedGripperItemSurvivesUpgradeReinstallWithoutDuplicate()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        static int CountProto(IEntityManager entities, string proto)
+        {
+            var count = 0;
+            var query = entities.AllEntityQueryEnumerator<MetaDataComponent>();
+            while (query.MoveNext(out _, out var meta))
+            {
+                if (meta.EntityPrototype?.ID == proto)
+                    count++;
+            }
+
+            return count;
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var borgs = entMan.System<BorgSystem>();
+            var handsSystem = entMan.System<SharedHandsSystem>();
+            var borg = SpawnBorg(entMan, map, Mining);
+            borgs.InstallAllModules(borg);
+            borgs.RefreshModuleTray(borg);
+
+            var component = entMan.GetComponent<BorgChassisComponent>(borg);
+            var mining = component.ModuleContainer.ContainedEntities.Single(m => Proto(entMan, m) == MiningModule);
+            var tray = entMan.GetComponent<BorgModuleTrayComponent>(borg);
+
+            var soh = entMan.SpawnAttachedTo("BorgUpgradeSoh", map.GridCoords);
+            Assert.That(borgs.TryInstallUpgrade(borg, soh), Is.True);
+            var upgraded = tray.Entries.First(e => e.Module == mining && e.Prototype == "OreBagOfHolding");
+            Assert.That(borgs.TrySelectTrayItem(borg, upgraded.Module, upgraded.Index, true, upgraded.Item), Is.True);
+            var hands = entMan.GetComponent<HandsComponent>(borg);
+            Assert.That(handsSystem.TryDrop(borg, hands.ActiveHand!, checkActionBlocker: false, handsComp: hands), Is.True);
+            Assert.That(hands.ActiveHandEntity, Is.Not.Null);
+            Assert.That(entMan.HasComponent<HandPlaceholderComponent>(hands.ActiveHandEntity!.Value), Is.True,
+                "Dropping the gripper item did not leave its empty hand placeholder.");
+
+            Assert.That(borgs.TryRemoveUpgrade(borg, soh), Is.True);
+            Assert.That(tray.Entries.First(e => e.Module == mining && e.Droppable).Prototype, Is.EqualTo("OreBag"));
+            Assert.That(CountProto(entMan, "OreBag"), Is.Zero,
+                "Removing the upgrade replaced a dropped gripper item.");
+            Assert.That(CountProto(entMan, "OreBagOfHolding"), Is.EqualTo(1),
+                "Removing the upgrade duplicated the dropped bag.");
+
+            Assert.That(borgs.TryInstallUpgrade(borg, soh), Is.True);
+            Assert.That(CountProto(entMan, "OreBag"), Is.Zero);
+            Assert.That(CountProto(entMan, "OreBagOfHolding"), Is.EqualTo(1),
+                "Reinstalling the upgrade spawned a second upgraded bag.");
+
+            entMan.DeleteEntity(soh);
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task TrayDedupesSharedToolsAndShowsStackStock()
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -601,6 +758,12 @@ public sealed class BorgModuleTrayTest
             Assert.That(borgs.WgTrySwapHands(borg, -1), Is.True);
             Assert.That(hands.ActiveHand?.Name, Is.EqualTo(initialHand),
                 "Swapping hands back did not return to the original module slot.");
+
+            var targetSlot = (tray.ActiveSlot + 1) % tray.MaxSlots;
+            var handsSystem = entMan.System<SharedHandsSystem>();
+            Assert.That(handsSystem.TrySetActiveHand(borg, BorgSystem.WgSlotHandName(targetSlot), hands), Is.True);
+            Assert.That(tray.ActiveSlot, Is.EqualTo(targetSlot),
+                "The HUD active module slot did not follow a direct active hand change.");
 
             entMan.DeleteEntity(borg);
         });

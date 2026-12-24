@@ -100,10 +100,6 @@ public sealed partial class BorgSystem : SharedBorgSystem
     {
         UpdateBatteryAlert((uid, component));
         _movementSpeedModifier.RefreshMovementSpeedModifiers(uid);
-        // WOLFGATE(Cyborgs) START: every cyborg has a module tray and upgrade container
-        WgEnsureTray(uid);
-        WgEnsureUpgradeContainer(uid);
-        // WOLFGATE END
     }
 
     private void OnChassisInteractUsing(EntityUid uid, BorgChassisComponent component, AfterInteractUsingEvent args)

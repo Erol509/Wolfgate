@@ -1,5 +1,6 @@
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.Silicons.Borgs.Components;
+using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
@@ -14,6 +15,7 @@ namespace Content.Client._WG.Cyborgs;
 public sealed partial class WGBorgHudClientSystem : EntitySystem
 {
     [Dependency] private IUserInterfaceManager _ui = default!;
+    [Dependency] private IPlayerManager _player = default!;
 
     public WGBorgHudStateEvent? State { get; private set; }
 
@@ -38,6 +40,12 @@ public sealed partial class WGBorgHudClientSystem : EntitySystem
 
     private void OnState(WGBorgHudStateEvent ev)
     {
+        // Ignore stale states for a previous or other cyborg so they cannot recreate the HUD or hide the hotbar.
+        if (_player.LocalEntity is not { } attached ||
+            !TryComp<BorgChassisComponent>(attached, out _) ||
+            GetNetEntity(attached) != ev.Borg)
+            return;
+
         State = ev;
         if (ev.Visible)
         {

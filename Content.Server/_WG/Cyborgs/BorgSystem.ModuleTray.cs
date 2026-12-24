@@ -57,6 +57,8 @@ public sealed partial class BorgSystem
         SubscribeLocalEvent<BorgChassisComponent, InteractionAttemptEvent>(WgOnInteractionAttempt);
         SubscribeLocalEvent<BorgChassisComponent, DidEquipHandEvent>(WgOnDidEquipHand);
         SubscribeLocalEvent<BorgChassisComponent, DidUnequipHandEvent>(WgOnDidUnequipHand);
+        SubscribeLocalEvent<BorgChassisComponent, ActiveHandChangedEvent>(WgOnActiveHandChanged);
+        SubscribeLocalEvent<BorgChassisComponent, WgHandPlaceholderSwappedEvent>(WgOnHandPlaceholderSwapped);
         SubscribeLocalEvent<StackComponent, StackCountChangedEvent>(WgOnStackCountChanged);
 
         CommandBinds.Builder
@@ -70,12 +72,14 @@ public sealed partial class BorgSystem
         SubscribeNetworkEvent<WGBorgHudSelectEvent>(OnHudSelect);
         SubscribeNetworkEvent<WGBorgHudSlotEvent>((ev, args) =>
         {
-            if (args.SenderSession.AttachedEntity is { } user)
+            if (args.SenderSession.AttachedEntity is { } user && WgIsSs13Mode(user))
                 TryActivateTraySlot(user, ev.Slot, user);
         });
         SubscribeNetworkEvent<WGBorgHudStoreEvent>((_, args) =>
         {
-            if (args.SenderSession.AttachedEntity is not { } user || !HasComp<BorgChassisComponent>(user))
+            if (args.SenderSession.AttachedEntity is not { } user ||
+                !HasComp<BorgChassisComponent>(user) ||
+                !WgIsSs13Mode(user))
                 return;
 
             var tray = WgEnsureTray(user);
@@ -85,7 +89,9 @@ public sealed partial class BorgSystem
         });
         SubscribeNetworkEvent<WGBorgHudPdaEvent>((_, args) =>
         {
-            if (args.SenderSession.AttachedEntity is { } user && HasComp<BorgChassisComponent>(user))
+            if (args.SenderSession.AttachedEntity is { } user &&
+                HasComp<BorgChassisComponent>(user) &&
+                WgIsSs13Mode(user))
                 _wgIntrinsic.InteractUI(user, PdaUiKey.Key);
         });
     }
@@ -104,6 +110,9 @@ public sealed partial class BorgSystem
     /// <summary>Swap hands and swap the active module slot together for a cyborg.</summary>
     public bool WgTrySwapHands(EntityUid user, int direction)
     {
+        if (!WgIsSs13Mode(user))
+            return false;
+
         if (!TryComp<BorgChassisComponent>(user, out var component) ||
             !TryComp<HandsComponent>(user, out var hands))
             return false;
@@ -122,7 +131,17 @@ public sealed partial class BorgSystem
             ? direction >= 0 ? 0 : count - 1
             : ((current + direction) % count + count) % count;
 
-        _hands.TrySetActiveHand(user, WgSlotHandName(next), hands);
+        var oldFlag = _wgUpdatingTray;
+        _wgUpdatingTray = true;
+        try
+        {
+            _hands.TrySetActiveHand(user, WgSlotHandName(next), hands);
+        }
+        finally
+        {
+            _wgUpdatingTray = oldFlag;
+        }
+
         WgSyncActiveSlot(user, tray, hands);
         RefreshModuleTray(user);
         UpdateUI(user, component);
@@ -158,6 +177,9 @@ public sealed partial class BorgSystem
     /// </summary>
     public bool WgTryDropActiveSlot(EntityUid chassis)
     {
+        if (!WgIsSs13Mode(chassis))
+            return false;
+
         if (!TryComp<BorgChassisComponent>(chassis, out var component) ||
             !TryComp<HandsComponent>(chassis, out var hands) ||
             hands.ActiveHand is not { } hand ||
@@ -179,6 +201,7 @@ public sealed partial class BorgSystem
     {
         if (args.SenderSession.AttachedEntity is not { } user ||
             !HasComp<BorgChassisComponent>(user) ||
+            !WgIsSs13Mode(user) ||
             !TryGetEntity(ev.Module, out var module))
             return;
 
@@ -191,6 +214,16 @@ public sealed partial class BorgSystem
             !TryComp<BorgChassisComponent>(user, out var component))
             return;
 
+        if (!WgIsSs13Mode(user))
+        {
+            RaiseNetworkEvent(new WGBorgHudStateEvent
+            {
+                Borg = GetNetEntity(user),
+                Visible = false,
+            }, session);
+            return;
+        }
+
         var state = new BorgBuiState(0f, false);
         WgPopulateBorgUi(user, component, state);
         WgPublishHudState(user, state, session);
@@ -198,6 +231,9 @@ public sealed partial class BorgSystem
 
     private void WgPublishHudState(EntityUid chassis, BorgBuiState state, ICommonSession? target = null)
     {
+        if (!WgIsSs13Mode(chassis))
+            return;
+
         var session = target;
         if (session == null &&
             (!_mind.TryGetMind(chassis, out _, out var mind) ||
@@ -272,7 +308,8 @@ public sealed partial class BorgSystem
     /// <summary>Makes one of the three HUD module slots the active hand.</summary>
     public bool TryActivateTraySlot(EntityUid chassis, int slot, EntityUid? actor = null)
     {
-        if (_mobState.IsDead(chassis) ||
+        if (!WgIsSs13Mode(chassis) ||
+            _mobState.IsDead(chassis) ||
             !TryComp<BorgChassisComponent>(chassis, out var component) ||
             !TryComp<HandsComponent>(chassis, out var hands))
             return false;
@@ -350,36 +387,44 @@ public sealed partial class BorgSystem
             return;
 
         tray ??= WgEnsureTray(chassis);
-
-        if (hands.Hands.Keys.Any(name => !name.StartsWith(WgSlotHandPrefix, StringComparison.Ordinal)))
-            WgCleanupLegacyHands(chassis, component, hands);
-
-        for (var i = 0; i < tray.MaxSlots; i++)
+        var oldFlag = _wgUpdatingTray;
+        _wgUpdatingTray = true;
+        try
         {
-            var handName = WgSlotHandName(i);
-            if (_hands.TryGetHand(chassis, handName, out _, hands))
-                continue;
+            if (hands.Hands.Keys.Any(name => !name.StartsWith(WgSlotHandPrefix, StringComparison.Ordinal)))
+                WgCleanupLegacyHands(chassis, component, hands);
 
-            // All three slot hands share a location so their sorted order matches slot 0, 1, 2 for swap-hands.
-            _hands.AddHand(chassis, handName, HandLocation.Middle, hands);
-        }
-
-        if (hands.ActiveHand == null)
-        {
-            var active = -1;
             for (var i = 0; i < tray.MaxSlots; i++)
             {
-                if (tray.Slots[i] != null)
-                {
-                    active = i;
-                    break;
-                }
+                var handName = WgSlotHandName(i);
+                if (_hands.TryGetHand(chassis, handName, out _, hands))
+                    continue;
+
+                // All three slot hands share a location so their sorted order matches slot 0, 1, 2 for swap-hands.
+                _hands.AddHand(chassis, handName, HandLocation.Middle, hands);
             }
 
-            if (active < 0)
-                active = 0;
+            if (hands.ActiveHand == null)
+            {
+                var active = -1;
+                for (var i = 0; i < tray.MaxSlots; i++)
+                {
+                    if (tray.Slots[i] != null)
+                    {
+                        active = i;
+                        break;
+                    }
+                }
 
-            _hands.TrySetActiveHand(chassis, WgSlotHandName(active), hands);
+                if (active < 0)
+                    active = 0;
+
+                _hands.TrySetActiveHand(chassis, WgSlotHandName(active), hands);
+            }
+        }
+        finally
+        {
+            _wgUpdatingTray = oldFlag;
         }
     }
 
@@ -494,7 +539,7 @@ public sealed partial class BorgSystem
     /// <summary>Rebuilds the tray entries from the modules installed in the chassis.</summary>
     public void RefreshModuleTray(EntityUid chassis)
     {
-        if (!TryComp<BorgChassisComponent>(chassis, out var component))
+        if (!WgIsSs13Mode(chassis) || !TryComp<BorgChassisComponent>(chassis, out var component))
             return;
 
         var tray = WgEnsureTray(chassis);
@@ -1110,7 +1155,7 @@ public sealed partial class BorgSystem
         EntityUid? item = null,
         EntityUid? actor = null)
     {
-        if (_mobState.IsDead(chassis))
+        if (!WgIsSs13Mode(chassis) || _mobState.IsDead(chassis))
             return false;
 
         if (!TryComp<BorgChassisComponent>(chassis, out var component))
@@ -1203,7 +1248,7 @@ public sealed partial class BorgSystem
     /// <summary>Selects a tray entry by its current item entity.</summary>
     public bool TrySelectTrayItem(EntityUid chassis, EntityUid item, EntityUid? actor = null)
     {
-        if (_mobState.IsDead(chassis))
+        if (!WgIsSs13Mode(chassis) || _mobState.IsDead(chassis))
             return false;
 
         if (!WgFindTrayEntryByItem(chassis, item, out var entry) || entry == null)
@@ -1269,13 +1314,26 @@ public sealed partial class BorgSystem
             tray.SlotOrder.Add(slot);
         }
 
-        _hands.TrySetActiveHand(chassis, handName, hands);
+        var oldFlag = _wgUpdatingTray;
+        _wgUpdatingTray = true;
+        try
+        {
+            _hands.TrySetActiveHand(chassis, handName, hands);
+        }
+        finally
+        {
+            _wgUpdatingTray = oldFlag;
+        }
+
         return true;
     }
 
     /// <summary>The tray entries currently provided by installed modules.</summary>
     public IReadOnlyList<BorgTrayItemEntry> GetTrayItems(EntityUid chassis)
     {
+        if (!WgIsSs13Mode(chassis))
+            return Array.Empty<BorgTrayItemEntry>();
+
         RefreshModuleTray(chassis);
         return WgEnsureTray(chassis).Entries;
     }
@@ -1289,7 +1347,8 @@ public sealed partial class BorgSystem
     /// <summary>Clears one of the three module slots, stowing its item back in its module.</summary>
     public bool TryClearTraySlot(EntityUid chassis, int slot)
     {
-        if (!TryComp<BorgChassisComponent>(chassis, out var component))
+        if (!WgIsSs13Mode(chassis) ||
+            !TryComp<BorgChassisComponent>(chassis, out var component))
             return false;
 
         var tray = WgEnsureTray(chassis);
@@ -1443,7 +1502,7 @@ public sealed partial class BorgSystem
     /// <summary>Called when an item module is selected: its items are created and kept stowed until slotted.</summary>
     private void WgOnItemModuleSelected(EntityUid chassis, EntityUid module, ItemBorgModuleComponent component)
     {
-        if (TerminatingOrDeleted(chassis) || TerminatingOrDeleted(module))
+        if (!WgIsSs13Mode(chassis) || TerminatingOrDeleted(chassis) || TerminatingOrDeleted(module))
             return;
 
         WgEnsureFixedItems(module, component);
@@ -1455,7 +1514,7 @@ public sealed partial class BorgSystem
     /// <summary>Called when an item module is unselected or removed: its slotted items are stowed or released.</summary>
     private void WgOnItemModuleUnselected(EntityUid chassis, EntityUid module, ItemBorgModuleComponent component)
     {
-        if (TerminatingOrDeleted(chassis))
+        if (!WgIsSs13Mode(chassis) || TerminatingOrDeleted(chassis))
             return;
 
         var oldFlag = _wgUpdatingTray;
@@ -1477,7 +1536,7 @@ public sealed partial class BorgSystem
     /// <summary>Called by the module system after a module is selected.</summary>
     public void WgOnModuleSelected(EntityUid chassis, EntityUid module)
     {
-        if (_wgRecomputing || TerminatingOrDeleted(chassis))
+        if (!WgIsSs13Mode(chassis) || _wgRecomputing || TerminatingOrDeleted(chassis))
             return;
 
         RefreshModuleTray(chassis);
@@ -1488,7 +1547,7 @@ public sealed partial class BorgSystem
     /// <summary>Called by the module system after the selected module is unselected.</summary>
     public void WgOnModuleUnselected(EntityUid chassis, EntityUid? module)
     {
-        if (_wgRecomputing || TerminatingOrDeleted(chassis))
+        if (!WgIsSs13Mode(chassis) || _wgRecomputing || TerminatingOrDeleted(chassis))
             return;
 
         var oldFlag = _wgUpdatingTray;
@@ -1510,6 +1569,9 @@ public sealed partial class BorgSystem
 
     private void OnSelectTrayItemMessage(Entity<BorgChassisComponent> ent, ref BorgSelectTrayItemBuiMessage args)
     {
+        if (!WgIsSs13Mode(ent.Owner))
+            return;
+
         if (TryGetEntity(args.Module, out var module))
         {
             EntityUid? itemUid = null;
@@ -1525,12 +1587,15 @@ public sealed partial class BorgSystem
 
     private void OnClearTraySlotMessage(Entity<BorgChassisComponent> ent, ref BorgClearTraySlotBuiMessage args)
     {
+        if (!WgIsSs13Mode(ent.Owner))
+            return;
+
         TryClearTraySlot(ent.Owner, args.Slot);
     }
 
     private void WgOnGetUsedEntity(Entity<BorgChassisComponent> ent, ref GetUsedEntityEvent args)
     {
-        if (args.Used is not { } used)
+        if (!WgIsSs13Mode(ent.Owner) || args.Used is not { } used)
             return;
 
         if (!WgIsProvidedItemAvailable(ent.Owner, used))
@@ -1539,12 +1604,18 @@ public sealed partial class BorgSystem
 
     private void WgOnUseAttempt(Entity<BorgChassisComponent> ent, ref UseAttemptEvent args)
     {
+        if (!WgIsSs13Mode(ent.Owner))
+            return;
+
         if (!WgIsProvidedItemAvailable(ent.Owner, args.Used))
             args.Cancel();
     }
 
     private void WgOnInteractionAttempt(Entity<BorgChassisComponent> ent, ref InteractionAttemptEvent args)
     {
+        if (!WgIsSs13Mode(ent.Owner))
+            return;
+
         if (!TryComp<HandsComponent>(ent.Owner, out var hands) || hands.ActiveHandEntity is not { } held)
             return;
 
@@ -1554,10 +1625,14 @@ public sealed partial class BorgSystem
 
     private void WgOnDidEquipHand(Entity<BorgChassisComponent> ent, ref DidEquipHandEvent args)
     {
-        if (_wgUpdatingTray || TerminatingOrDeleted(ent.Owner))
+        if (!WgIsSs13Mode(ent.Owner) || _wgUpdatingTray || TerminatingOrDeleted(ent.Owner))
             return;
 
         if (!args.Hand.Name.StartsWith(WgSlotHandPrefix, StringComparison.Ordinal))
+            return;
+
+        // The placeholder swap raises its own completion event; refreshing mid-swap sees half-moved items.
+        if (HasComp<HandPlaceholderComponent>(args.Equipped))
             return;
 
         RefreshModuleTray(ent.Owner);
@@ -1566,10 +1641,36 @@ public sealed partial class BorgSystem
 
     private void WgOnDidUnequipHand(Entity<BorgChassisComponent> ent, ref DidUnequipHandEvent args)
     {
-        if (_wgUpdatingTray || TerminatingOrDeleted(ent.Owner))
+        if (!WgIsSs13Mode(ent.Owner) || _wgUpdatingTray || TerminatingOrDeleted(ent.Owner))
             return;
 
         if (!args.Hand.Name.StartsWith(WgSlotHandPrefix, StringComparison.Ordinal))
+            return;
+
+        // A droppable item is about to swap in its placeholder; wait for the swap completion event.
+        if (TryComp<HandPlaceholderRemoveableComponent>(args.Unequipped, out var removeable) && removeable.Enabled)
+            return;
+
+        RefreshModuleTray(ent.Owner);
+        UpdateUI(ent.Owner, ent.Comp);
+    }
+
+    private void WgOnActiveHandChanged(Entity<BorgChassisComponent> ent, ref ActiveHandChangedEvent args)
+    {
+        if (!WgIsSs13Mode(ent.Owner) || _wgUpdatingTray || TerminatingOrDeleted(ent.Owner))
+            return;
+
+        if (!TryComp<HandsComponent>(ent.Owner, out var hands))
+            return;
+
+        var tray = WgEnsureTray(ent.Owner);
+        WgSyncActiveSlot(ent.Owner, tray, hands);
+        UpdateUI(ent.Owner, ent.Comp);
+    }
+
+    private void WgOnHandPlaceholderSwapped(Entity<BorgChassisComponent> ent, ref WgHandPlaceholderSwappedEvent args)
+    {
+        if (!WgIsSs13Mode(ent.Owner) || _wgUpdatingTray || TerminatingOrDeleted(ent.Owner))
             return;
 
         RefreshModuleTray(ent.Owner);
@@ -1588,7 +1689,9 @@ public sealed partial class BorgSystem
         else if (parent.IsValid() && HasComp<BorgChassisComponent>(Transform(parent).ParentUid))
             chassis = Transform(parent).ParentUid;
 
-        if (chassis is not { } borg || !TryComp<BorgChassisComponent>(borg, out var component))
+        if (chassis is not { } borg ||
+            !TryComp<BorgChassisComponent>(borg, out var component) ||
+            !WgIsSs13Mode(borg))
             return;
 
         UpdateUI(borg, component);
@@ -1597,6 +1700,14 @@ public sealed partial class BorgSystem
     /// <summary>Adds the tray and upgrades to the cyborg's interface state.</summary>
     public void WgPopulateBorgUi(EntityUid uid, BorgChassisComponent component, BorgBuiState state)
     {
+        state.WgSs13Mode = WgIsSs13Mode(uid);
+        state.Upgrades.Clear();
+        if (!state.WgSs13Mode)
+        {
+            state.Tray.Clear();
+            return;
+        }
+
         RefreshModuleTray(uid);
         var tray = WgEnsureTray(uid);
 
@@ -1693,7 +1804,6 @@ public sealed partial class BorgSystem
                 entry.Prototype));
         }
 
-        state.Upgrades.Clear();
         foreach (var upgrade in WgGetInstalledUpgrades(uid))
         {
             if (!TryComp<BorgUpgradeComponent>(upgrade, out var upgradeComp))

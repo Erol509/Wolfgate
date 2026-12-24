@@ -154,24 +154,63 @@ public sealed partial class BorgMenu : FancyWindow
     }
 
     // WOLFGATE(Cyborgs) START: installed upgrades
+    private readonly List<WgUpgradeButtonState> _upgradeButtons = new();
+
+    private readonly record struct WgUpgradeButtonState(NetEntity Entity, string Text, bool Removable);
+
     private void UpdateUpgradesPanel(BorgBuiState state)
     {
+        UpgradeLabel.Visible = state.WgSs13Mode;
+        UpgradeScroll.Visible = state.WgSs13Mode;
+        if (!state.WgSs13Mode)
+        {
+            UpgradeContainer.Children.Clear();
+            _upgradeButtons.Clear();
+            return;
+        }
+
+        if (_upgradeButtons.Count == state.Upgrades.Count)
+        {
+            var unchanged = true;
+            for (var i = 0; i < state.Upgrades.Count; i++)
+            {
+                var upgrade = state.Upgrades[i];
+                var text = upgrade.Removable
+                    ? Loc.GetString("wg-borg-ui-upgrade-remove", ("name", upgrade.Name))
+                    : upgrade.Name;
+                var previous = _upgradeButtons[i];
+                if (previous.Entity == upgrade.Entity &&
+                    previous.Text == text &&
+                    previous.Removable == upgrade.Removable)
+                    continue;
+
+                unchanged = false;
+                break;
+            }
+
+            if (unchanged)
+                return;
+        }
+
         UpgradeContainer.Children.Clear();
+        _upgradeButtons.Clear();
         foreach (var upgrade in state.Upgrades)
         {
             var net = upgrade.Entity;
             var removable = upgrade.Removable;
+            var text = removable
+                ? Loc.GetString("wg-borg-ui-upgrade-remove", ("name", upgrade.Name))
+                : upgrade.Name;
             var button = new Button
             {
-                Text = removable
-                    ? Loc.GetString("wg-borg-ui-upgrade-remove", ("name", upgrade.Name))
-                    : upgrade.Name,
+                Text = text,
                 HorizontalExpand = true,
                 Disabled = !removable,
             };
             if (removable)
                 button.OnPressed += _ => RemoveUpgradeButtonPressed?.Invoke(net);
             UpgradeContainer.AddChild(button);
+            _upgradeButtons.Add(new WgUpgradeButtonState(net, text, removable));
         }
     }
     // WOLFGATE END

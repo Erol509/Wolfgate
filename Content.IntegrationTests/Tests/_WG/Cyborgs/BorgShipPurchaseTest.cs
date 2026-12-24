@@ -98,6 +98,8 @@ public sealed class BorgShipPurchaseTest
 
             var cell = entMan.SpawnAttachedTo(Cell, new EntityCoordinates(gridUid, 1.5f, 0.5f));
             containers.Insert(cell, containers.GetContainer(borg, "cell_slot"), force: true);
+            entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+            entMan.System<BorgSystem>().WgInitializeSs13Mode(borg);
 
             // The account is read through the player's preferences, so the cyborg needs a real session.
             minds.WipeMind(session.ContentData()?.Mind);
@@ -200,6 +202,8 @@ public sealed class BorgShipPurchaseTest
 
             var cell = entMan.SpawnAttachedTo(Cell, new EntityCoordinates(gridUid, 1.5f, 0.5f));
             containers.Insert(cell, containers.GetContainer(borg, "cell_slot"), force: true);
+            entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+            entMan.System<BorgSystem>().WgInitializeSs13Mode(borg);
 
             minds.WipeMind(session.ContentData()?.Mind);
             minds.TransferTo(minds.CreateMind(session.UserId).Owner, borg);

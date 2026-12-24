@@ -16,6 +16,8 @@ public sealed class BorgBuiState : BoundUserInterfaceState
     public bool HasBattery;
 
     // WOLFGATE(Cyborgs) START: SS13-style item tray, module slots and installed upgrades
+    public bool WgSs13Mode;
+
     public List<BorgTrayItemState> Tray = new();
 
     public List<NetEntity> TraySlots = new();

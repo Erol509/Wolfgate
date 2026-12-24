@@ -50,11 +50,38 @@ public sealed partial class WGBorgRemoteInteractionServerSystem : EntitySystem
                 typeof(SharedAtmosPipeLayersSystem),
                 typeof(CableSystem),
             });
+        SubscribeLocalEvent<BorgChassisComponent, WgHandPlaceholderRangedInteractEvent>(OnBorgPlaceholderRangedInteract);
+    }
+
+    private void OnBorgPlaceholderRangedInteract(Entity<BorgChassisComponent> ent, ref WgHandPlaceholderRangedInteractEvent args)
+    {
+        if (!WGBorgMode.IsSs13(EntityManager, ent.Owner) ||
+            args.Handled ||
+            args.Args.Handled ||
+            args.Args.Target is not { } target ||
+            !_remote.IsRemoteMachine(target))
+            return;
+
+        if (!_remote.InPhysicalRange(ent.Owner, target) &&
+            !_remote.CanRemoteUse(ent.Owner, target))
+            return;
+
+        args.Handled = true;
+        _interaction.InteractionActivate(
+            ent.Owner,
+            target,
+            checkCanInteract: false,
+            checkAccess: false,
+            complexInteractions: true,
+            checkDeletion: false);
     }
 
     private void OnMachineInteractUsing(Entity<StationAiWhitelistComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !HasComp<BorgChassisComponent>(args.User) || !_remote.IsRemoteMachine(ent.Owner))
+        if (args.Handled ||
+            !HasComp<BorgChassisComponent>(args.User) ||
+            !WGBorgMode.IsSs13(EntityManager, args.User) ||
+            !_remote.IsRemoteMachine(ent.Owner))
             return;
 
         if (_remote.InPhysicalRange(args.User, ent.Owner))

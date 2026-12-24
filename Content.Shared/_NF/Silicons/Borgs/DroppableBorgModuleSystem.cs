@@ -1,4 +1,8 @@
 using Content.Shared._NF.Interaction.Systems;
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
+using Content.Shared.Hands.Components; // WOLFGATE(Cyborgs)
+using Content.Shared.Hands.EntitySystems; // WOLFGATE(Cyborgs)
+using Content.Shared.Interaction; // WOLFGATE(Cyborgs)
 using Content.Shared.Popups;
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Containers;
@@ -11,6 +15,8 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
 {
     [Dependency] private HandPlaceholderSystem _placeholder = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedHandsSystem _hands = default!; // WOLFGATE(Cyborgs)
+    [Dependency] private SharedInteractionSystem _interaction = default!; // WOLFGATE(Cyborgs)
     [Dependency] private SharedPopupSystem _popup = default!;
 
     public override void Initialize()
@@ -65,15 +71,96 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
         }
     }
 
-    // WOLFGATE(Cyborgs) START: item modules share the cyborg's three module slots; selecting one only refreshes its storage
+    // WOLFGATE(Cyborgs) START: stock per-module hands unless the cyborg spawned in the SS13 mode
     private void OnModuleSelected(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleSelectedEvent args)
     {
+        if (WGBorgMode.IsSs13(EntityManager, args.Chassis))
+        {
+            WgRefresh(ent);
+            return;
+        }
+
+        var chassis = args.Chassis;
+        if (!TryComp<HandsComponent>(chassis, out var hands))
+            return;
+
         WgRefresh(ent);
+
+        var container = _container.GetContainer(ent, ent.Comp.ContainerId);
+        var items = container.ContainedEntities;
+        for (int i = 0; i < ent.Comp.Items.Count; i++)
+        {
+            var item = items[0]; // the contained items will gradually go to 0
+            var handId = HandId(ent, i);
+            _hands.AddHand(chassis, handId, HandLocation.Middle, hands);
+            var hand = hands.Hands[handId];
+            _hands.DoPickup(chassis, hand, item, hands);
+            if (hand.HeldEntity != item)
+            {
+                Log.Error($"Failed to pick up {ToPrettyString(item)} into hand {handId} of {ToPrettyString(chassis)}, it holds {ToPrettyString(hand.HeldEntity)}");
+                // If we didn't pick up our expected item, delete the hand.  No free hands!
+                _hands.RemoveHand(chassis, handId, hands);
+            }
+            else
+            {
+                _interaction.DoContactInteraction(chassis, item); // for potential forensics or other systems (why does hands system not do this)
+                _placeholder.SetEnabled(item, true);
+            }
+        }
     }
 
     private void OnModuleUnselected(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleUnselectedEvent args)
     {
-        // The server tray stows the module's slotted items before refreshing; do not duplicate them here.
+        if (WGBorgMode.IsSs13(EntityManager, args.Chassis))
+        {
+            // The server tray stows the module's slotted items before refreshing; do not duplicate them here.
+            return;
+        }
+
+        var chassis = args.Chassis;
+        if (!TryComp<HandsComponent>(chassis, out var hands))
+            return;
+
+        if (TerminatingOrDeleted(ent))
+        {
+            for (int i = 0; i < ent.Comp.Items.Count; i++)
+            {
+                var handId = HandId(ent, i);
+                _hands.TryGetHand(chassis, handId, out var hand, hands);
+                if (hand?.HeldEntity is { } item)
+                    QueueDel(item);
+                else if (!TerminatingOrDeleted(chassis)) // don't care if its empty if the server is shutting down
+                    Log.Error($"Borg {ToPrettyString(chassis)} terminated with empty hand {i} in {ToPrettyString(ent)}");
+                _hands.RemoveHand(chassis, handId, hands);
+            }
+            return;
+        }
+
+        var container = _container.GetContainer(ent, ent.Comp.ContainerId);
+        for (int i = 0; i < ent.Comp.Items.Count; i++)
+        {
+            var handId = HandId(ent, i);
+            _hands.TryGetHand(chassis, handId, out var hand, hands);
+            if (hand?.HeldEntity is { } item)
+            {
+                _placeholder.SetEnabled(item, false);
+                _container.Insert(item, container, force: true);
+            }
+            else
+            {
+                Log.Error($"Borg {ToPrettyString(chassis)} had an empty hand in the slot for {ent.Comp.Items[i].Id}");
+            }
+
+            _hands.RemoveHand(chassis, handId, hands);
+        }
+    }
+
+    /// <summary>
+    /// Format the hand ID for a given module and item number.
+    /// </summary>
+    private static string HandId(EntityUid uid, int i)
+    {
+        return $"nf-{uid}-item-{i}";
     }
     // WOLFGATE END
 }

@@ -493,6 +493,8 @@ public sealed partial class BorgSelfServiceTest
         var borg = entMan.SpawnAttachedTo(Borg, map.GridCoords);
         var cell = entMan.SpawnAttachedTo(OldCell, map.GridCoords);
         Assert.That(containers.Insert(cell, containers.GetContainer(borg, "cell_slot"), force: true), "The cyborg did not take a power cell.");
+        entMan.EnsureComponent<WGBorgSs13ModeComponent>(borg).Enabled = true;
+        entMan.System<BorgSystem>().WgInitializeSs13Mode(borg);
         return borg;
     }
 
