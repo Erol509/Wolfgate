@@ -30,6 +30,7 @@ public sealed partial class WGBorgHud : LayoutContainer
     private const int IconSize = 56;
     private const int ModelIconSize = 60;
     private const int SidebarWidth = 41;
+    private const int CloseHeight = 24;
     private const int GridColumns = 9;
     private const float BarGap = 4f;
     private const float GridGap = 0f;
@@ -62,7 +63,6 @@ public sealed partial class WGBorgHud : LayoutContainer
     private readonly BoxContainer _bottomBar;
     private string _storageTheme = "midnight";
     private Texture? _storageCell;
-    private Texture? _storageClose;
     private Texture? _storageCornerTopLeft;
     private Texture? _storageCornerTopRight;
     private Texture? _storageCornerBottomLeft;
@@ -194,7 +194,6 @@ public sealed partial class WGBorgHud : LayoutContainer
             _ => "midnight",
         };
         _storageCell = ResolveStorageTexture("cell");
-        _storageClose = ResolveStorageTexture("close");
         _storageCornerTopLeft = ResolveStorageTexture("corner_topleft");
         _storageCornerTopRight = ResolveStorageTexture("corner_topright");
         _storageCornerBottomLeft = ResolveStorageTexture("corner_bottomleft");
@@ -348,31 +347,51 @@ public sealed partial class WGBorgHud : LayoutContainer
         _traySignature = signature;
         _trayGrid.Children.Clear();
 
-        var cols = Math.Min(GridColumns, state.Tray.Count);
-        var rows = Math.Max(1, (state.Tray.Count + GridColumns - 1) / GridColumns);
-        for (var entryIndex = 0; entryIndex < state.Tray.Count; entryIndex++)
+        if (state.Tray.Count > 0)
         {
-            var entry = state.Tray[entryIndex];
-            var module = entry.Module;
-            var index = entry.Index;
-            var droppable = entry.Droppable;
-            var tooltip = !entry.Available
-                ? Loc.GetString("wg-borg-ui-tray-unavailable", ("name", entry.Name))
-                : entry.StackCount > 0
-                    ? Loc.GetString(entry.Refillable
-                            ? "wg-borg-ui-tray-tooltip-stack-refill"
-                            : "wg-borg-ui-tray-tooltip-stack",
-                        ("name", entry.Name),
-                        ("count", entry.StackCount))
-                    : Loc.GetString("wg-borg-ui-tray-tooltip", ("name", entry.Name));
-            var button = WgMakeGridTile(entry.Prototype, tooltip, entry.Active, entry.Available,
-                entry.StackCount,
-                entryIndex == 0,
-                entryIndex == cols - 1,
-                entryIndex == (rows - 1) * GridColumns,
-                entryIndex == state.Tray.Count - 1);
-            button.OnPressed += _ => _client.Select(module, index, droppable);
-            _trayGrid.AddChild(button);
+            var rows = Math.Max(1, (state.Tray.Count + GridColumns - 1) / GridColumns);
+            for (var visualRow = 0; visualRow < rows; visualRow++)
+            {
+                // Settle entries from the bottom row upward; the top row is the only partial one.
+                var rowFromBottom = rows - 1 - visualRow;
+                var rowStart = rowFromBottom * GridColumns;
+                var rowCount = Math.Min(GridColumns, state.Tray.Count - rowStart);
+                for (var col = 0; col < GridColumns; col++)
+                {
+                    if (col >= rowCount)
+                    {
+                        _trayGrid.AddChild(new Control
+                        {
+                            MinSize = new Vector2(TileSize, TileSize),
+                            MouseFilter = MouseFilterMode.Ignore,
+                        });
+                        continue;
+                    }
+
+                    var entryIndex = rowStart + col;
+                    var entry = state.Tray[entryIndex];
+                    var module = entry.Module;
+                    var index = entry.Index;
+                    var droppable = entry.Droppable;
+                    var tooltip = !entry.Available
+                        ? Loc.GetString("wg-borg-ui-tray-unavailable", ("name", entry.Name))
+                        : entry.StackCount > 0
+                            ? Loc.GetString(entry.Refillable
+                                    ? "wg-borg-ui-tray-tooltip-stack-refill"
+                                    : "wg-borg-ui-tray-tooltip-stack",
+                                ("name", entry.Name),
+                                ("count", entry.StackCount))
+                            : Loc.GetString("wg-borg-ui-tray-tooltip", ("name", entry.Name));
+                    var button = WgMakeGridTile(entry.Prototype, tooltip, entry.Active, entry.Available,
+                        entry.StackCount,
+                        visualRow == 0 && col == 0,
+                        visualRow == 0 && col == rowCount - 1,
+                        visualRow == rows - 1 && col == 0,
+                        visualRow == rows - 1 && col == rowCount - 1);
+                    button.OnPressed += _ => _client.Select(module, index, droppable);
+                    _trayGrid.AddChild(button);
+                }
+            }
         }
 
         if (state.Tray.Count == 0)
@@ -396,35 +415,21 @@ public sealed partial class WGBorgHud : LayoutContainer
         var close = new Button
         {
             ToolTip = Loc.GetString("wg-borg-hud-tray-close-tooltip"),
-            MinSize = new Vector2(SidebarWidth, TileSize),
-            SetSize = new Vector2(SidebarWidth, TileSize),
+            MinSize = new Vector2(SidebarWidth, CloseHeight),
+            SetSize = new Vector2(SidebarWidth, CloseHeight),
             HorizontalExpand = false,
+            VerticalExpand = false,
             RectClipContent = true,
             StyleBoxOverride = new StyleBoxFlat { BackgroundColor = Color.Transparent },
             MouseFilter = MouseFilterMode.Stop,
         };
-        if (_storageClose != null)
-        {
-            close.AddChild(new TextureRect
-            {
-                Texture = _storageClose,
-                Stretch = TextureRect.StretchMode.Scale,
-                SetSize = new Vector2(TileSize, TileSize),
-                MinSize = new Vector2(TileSize, TileSize),
-                HorizontalAlignment = Control.HAlignment.Left,
-                VerticalAlignment = Control.VAlignment.Top,
-                MouseFilter = MouseFilterMode.Ignore,
-            });
-        }
-        else
-        {
-            var arrow = WGFontAwesome.Label("chevron-right", 14);
-            arrow.FontColorOverride = _themeTextColor;
-            arrow.HorizontalAlignment = Control.HAlignment.Center;
-            arrow.VerticalAlignment = Control.VAlignment.Center;
-            arrow.MouseFilter = MouseFilterMode.Ignore;
-            close.AddChild(arrow);
-        }
+        var arrow = WGFontAwesome.Label("chevron-right", 14);
+        arrow.FontColorOverride = _themeTextColor;
+        arrow.HorizontalAlignment = Control.HAlignment.Center;
+        arrow.VerticalAlignment = Control.VAlignment.Top;
+        arrow.Margin = new Thickness(0, 4, 0, 0);
+        arrow.MouseFilter = MouseFilterMode.Ignore;
+        close.AddChild(arrow);
 
         close.OnPressed += _ => CloseTray();
         _traySidebar.AddChild(close);
