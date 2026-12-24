@@ -437,7 +437,8 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
   - a merge leftover switched on every module even without a charged cell
 - [`Content.Server/Silicons/Borgs/BorgSystem.Modules.cs`](../../Silicons/Borgs/BorgSystem.Modules.cs)
   - SS13-style module tray and upgrades
-  - the HUD module slots replace these action-bar buttons
+  - the SS13 HUD module slots replace the stock action-bar swap buttons
+  - a module moved back to a stock cyborg gets its action bar button
   - start on a tool, not on an empty gripper hand
   - refresh the module tray and UI
   - clear the tray selection

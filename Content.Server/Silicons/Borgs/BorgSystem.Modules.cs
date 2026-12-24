@@ -65,16 +65,22 @@ public sealed partial class BorgSystem
     {
         var chassis = args.ChassisEnt;
 
-        if (_actions.AddAction(chassis, ref component.ModuleSwapActionEntity, out var action, component.ModuleSwapActionId, uid))
+        // WOLFGATE(Cyborgs) START: the SS13 HUD module slots replace the stock action-bar swap buttons
+        if (WgIsSs13Mode(chassis))
+        {
+            WgRemoveModuleSwapAction(chassis, component);
+        }
+        else if (_actions.AddAction(chassis, ref component.ModuleSwapActionEntity, out var action, component.ModuleSwapActionId, uid))
         {
             if(TryComp<BorgModuleIconComponent>(uid, out var moduleIconComp))
             {
                 action.Icon = moduleIconComp.Icon;
             };
             action.EntityIcon = uid;
-            action.AutoPopulate = !WgIsSs13Mode(chassis); // WOLFGATE(Cyborgs): the HUD module slots replace these action-bar buttons
+            action.AutoPopulate = true; // WOLFGATE(Cyborgs): a module moved back to a stock cyborg gets its action bar button
             Dirty(component.ModuleSwapActionEntity.Value, action);
         }
+        // WOLFGATE END
 
         if (!TryComp(chassis, out BorgChassisComponent? chassisComp))
             return;

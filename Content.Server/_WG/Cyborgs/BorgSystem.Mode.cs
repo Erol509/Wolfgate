@@ -43,14 +43,8 @@ public sealed partial class BorgSystem
         {
             foreach (var module in component.ModuleContainer.ContainedEntities)
             {
-                if (TryComp<SelectableBorgModuleComponent>(module, out var selectable) &&
-                    selectable.ModuleSwapActionEntity is { } swapAction &&
-                    TryComp<InstantActionComponent>(swapAction, out var actionComp) &&
-                    actionComp.AutoPopulate)
-                {
-                    actionComp.AutoPopulate = false;
-                    Dirty(swapAction, actionComp);
-                }
+                if (TryComp<SelectableBorgModuleComponent>(module, out var selectable))
+                    WgRemoveModuleSwapAction(chassis, selectable);
             }
         }
 
@@ -77,5 +71,23 @@ public sealed partial class BorgSystem
             WgSelectFirstTool(chassis, selected);
 
         RefreshModuleTray(chassis);
+    }
+
+    /// <summary>Detaches and hides a module's stock action-bar swap button for the SS13 HUD.</summary>
+    private void WgRemoveModuleSwapAction(EntityUid chassis, SelectableBorgModuleComponent selectable)
+    {
+        if (selectable.ModuleSwapActionEntity is not { } swapAction ||
+            !Exists(swapAction) ||
+            !_actions.TryGetActionData(swapAction, out var action))
+            return;
+
+        if (action.AutoPopulate)
+        {
+            action.AutoPopulate = false;
+            Dirty(swapAction, action);
+        }
+
+        if (action.AttachedEntity == chassis)
+            _actions.RemoveAction(chassis, swapAction, action: action);
     }
 }
