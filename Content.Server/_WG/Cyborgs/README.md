@@ -102,9 +102,10 @@ It also covers player AI cores; see **Station AI** below.
   equipment tray grid above it. The stock hand hotbar is hidden while this HUD is active, and the old PDA and tray
   action-bar buttons are gone; module swap actions no longer populate the action bar either. The swap-hands keys cycle
   the three module slots and keep the HUD's active slot in
-  step. Tray cells and corners use the SS13 HUD theme's `storage_cell` and `storage_corner_*` sprites, ported from
-  NovaSector's `icons/hud/screen_*.dmi` into `Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi`, so the
-  Syndicate/Operative and other themes match SS13; the close chevron is a Font Awesome glyph beside the first row.
+  step. Tray cells, corners and the close arrow use the SS13 HUD theme's `storage_cell`, `storage_corner_*` and
+  `storage_close` sprites, ported from NovaSector's `icons/hud/screen_*.dmi` into
+  `Resources/Textures/_WG/Cyborgs/Hud/storage_theme.rsi`, so the Syndicate/Operative and other themes match SS13;
+  the close arrow sits beside the first row.
   The tray lists each fixed tool once even when several modules provide it (the stock
   engineering cyborg's duplicate wirecutters, for example). Stack counts appear on tray and slot icons; refillable
   stacks say they restock from the cell, while one-off stacks keep their visible finite stock. Pressing Q on a fixed

@@ -63,6 +63,7 @@ public sealed partial class WGBorgHud : LayoutContainer
     private readonly BoxContainer _bottomBar;
     private string _storageTheme = "midnight";
     private Texture? _storageCell;
+    private Texture? _storageClose;
     private Texture? _storageCornerTopLeft;
     private Texture? _storageCornerTopRight;
     private Texture? _storageCornerBottomLeft;
@@ -194,6 +195,7 @@ public sealed partial class WGBorgHud : LayoutContainer
             _ => "midnight",
         };
         _storageCell = ResolveStorageTexture("cell");
+        _storageClose = ResolveStorageTexture("close");
         _storageCornerTopLeft = ResolveStorageTexture("corner_topleft");
         _storageCornerTopRight = ResolveStorageTexture("corner_topright");
         _storageCornerBottomLeft = ResolveStorageTexture("corner_bottomleft");
@@ -423,13 +425,36 @@ public sealed partial class WGBorgHud : LayoutContainer
             StyleBoxOverride = new StyleBoxFlat { BackgroundColor = Color.Transparent },
             MouseFilter = MouseFilterMode.Stop,
         };
-        var arrow = WGFontAwesome.Label("chevron-right", 14);
-        arrow.FontColorOverride = _themeTextColor;
-        arrow.HorizontalAlignment = Control.HAlignment.Center;
-        arrow.VerticalAlignment = Control.VAlignment.Top;
-        arrow.Margin = new Thickness(0, 4, 0, 0);
-        arrow.MouseFilter = MouseFilterMode.Ignore;
-        close.AddChild(arrow);
+        if (_storageClose != null)
+        {
+            // The theme's close cell is 72px tall; crop it to the arrow so it sits beside the first row.
+            var crop = new LayoutContainer
+            {
+                InheritChildMeasure = false,
+                RectClipContent = true,
+                MouseFilter = MouseFilterMode.Ignore,
+            };
+            var arrow = new TextureRect
+            {
+                Texture = _storageClose,
+                Stretch = TextureRect.StretchMode.Scale,
+                MinSize = new Vector2(TileSize, TileSize),
+                MouseFilter = MouseFilterMode.Ignore,
+            };
+            Place(arrow, new Vector2(0, -23), new Vector2(TileSize, TileSize));
+            crop.AddChild(arrow);
+            close.AddChild(crop);
+        }
+        else
+        {
+            var arrow = WGFontAwesome.Label("chevron-right", 14);
+            arrow.FontColorOverride = _themeTextColor;
+            arrow.HorizontalAlignment = Control.HAlignment.Center;
+            arrow.VerticalAlignment = Control.VAlignment.Top;
+            arrow.Margin = new Thickness(0, 4, 0, 0);
+            arrow.MouseFilter = MouseFilterMode.Ignore;
+            close.AddChild(arrow);
+        }
 
         close.OnPressed += _ => CloseTray();
         _traySidebar.AddChild(close);
