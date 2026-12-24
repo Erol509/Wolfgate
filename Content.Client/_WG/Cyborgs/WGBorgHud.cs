@@ -29,8 +29,8 @@ public sealed partial class WGBorgHud : LayoutContainer
     private const int TileSize = 72;
     private const int IconSize = 56;
     private const int ModelIconSize = 60;
-    private const int SidebarWidth = 41;
-    private const int CloseHeight = 24;
+    private const int SidebarWidth = 22;
+    private const int CloseHeight = 32;
     private const int GridColumns = 9;
     private const float BarGap = 4f;
     private const float GridGap = 0f;
@@ -427,23 +427,15 @@ public sealed partial class WGBorgHud : LayoutContainer
         };
         if (_storageClose != null)
         {
-            // The theme's close cell is 72px tall; crop it to the arrow so it sits beside the first row.
-            var crop = new LayoutContainer
-            {
-                InheritChildMeasure = false,
-                RectClipContent = true,
-                MouseFilter = MouseFilterMode.Ignore,
-            };
             var arrow = new TextureRect
             {
                 Texture = _storageClose,
-                Stretch = TextureRect.StretchMode.Scale,
-                MinSize = new Vector2(TileSize, TileSize),
+                Stretch = TextureRect.StretchMode.Keep,
+                HorizontalAlignment = Control.HAlignment.Left,
+                VerticalAlignment = Control.VAlignment.Top,
                 MouseFilter = MouseFilterMode.Ignore,
             };
-            Place(arrow, new Vector2(0, -23), new Vector2(TileSize, TileSize));
-            crop.AddChild(arrow);
-            close.AddChild(crop);
+            close.AddChild(arrow);
         }
         else
         {
