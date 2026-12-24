@@ -29,8 +29,7 @@ public sealed partial class WGBorgHud : LayoutContainer
     private const int TileSize = 72;
     private const int IconSize = 56;
     private const int ModelIconSize = 60;
-    private const int SidebarWidth = 22;
-    private const int CloseHeight = 32;
+    private const int SidebarWidth = 41;
     private const int GridColumns = 9;
     private const float BarGap = 4f;
     private const float GridGap = 0f;
@@ -414,11 +413,18 @@ public sealed partial class WGBorgHud : LayoutContainer
     {
         _traySidebar.Children.Clear();
 
+        // Keep the close tab on the last row: the tray rows grow upward from the bottom.
+        _traySidebar.AddChild(new Control
+        {
+            VerticalExpand = true,
+            MouseFilter = MouseFilterMode.Ignore,
+        });
+
         var close = new Button
         {
             ToolTip = Loc.GetString("wg-borg-hud-tray-close-tooltip"),
-            MinSize = new Vector2(SidebarWidth, CloseHeight),
-            SetSize = new Vector2(SidebarWidth, CloseHeight),
+            MinSize = new Vector2(SidebarWidth, TileSize),
+            SetSize = new Vector2(SidebarWidth, TileSize),
             HorizontalExpand = false,
             VerticalExpand = false,
             RectClipContent = true,
@@ -427,23 +433,23 @@ public sealed partial class WGBorgHud : LayoutContainer
         };
         if (_storageClose != null)
         {
-            var arrow = new TextureRect
+            close.AddChild(new TextureRect
             {
                 Texture = _storageClose,
-                Stretch = TextureRect.StretchMode.Keep,
+                Stretch = TextureRect.StretchMode.Scale,
+                SetSize = new Vector2(TileSize, TileSize),
+                MinSize = new Vector2(TileSize, TileSize),
                 HorizontalAlignment = Control.HAlignment.Left,
                 VerticalAlignment = Control.VAlignment.Top,
                 MouseFilter = MouseFilterMode.Ignore,
-            };
-            close.AddChild(arrow);
+            });
         }
         else
         {
             var arrow = WGFontAwesome.Label("chevron-right", 14);
             arrow.FontColorOverride = _themeTextColor;
             arrow.HorizontalAlignment = Control.HAlignment.Center;
-            arrow.VerticalAlignment = Control.VAlignment.Top;
-            arrow.Margin = new Thickness(0, 4, 0, 0);
+            arrow.VerticalAlignment = Control.VAlignment.Center;
             arrow.MouseFilter = MouseFilterMode.Ignore;
             close.AddChild(arrow);
         }
