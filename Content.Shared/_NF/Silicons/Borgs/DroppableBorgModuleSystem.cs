@@ -74,17 +74,17 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
     // WOLFGATE(Cyborgs) START: stock per-module hands unless the cyborg spawned in the SS13 mode
     private void OnModuleSelected(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleSelectedEvent args)
     {
-        if (WGBorgMode.IsSs13(EntityManager, args.Chassis))
+        var chassis = args.Chassis;
+        if (WGBorgMode.IsSs13(EntityManager, chassis))
         {
-            WgRefresh(ent);
+            WgRefresh(ent, chassis);
             return;
         }
 
-        var chassis = args.Chassis;
         if (!TryComp<HandsComponent>(chassis, out var hands))
             return;
 
-        WgRefresh(ent);
+        WgRefresh(ent, chassis); // WOLFGATE(Cyborgs): a module from an older ship save can lack items or hands, and the loop below threw on it
 
         var container = _container.GetContainer(ent, ent.Comp.ContainerId);
         var items = container.ContainedEntities;
