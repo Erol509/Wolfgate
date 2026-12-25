@@ -40,3 +40,22 @@
     state: cpu_medical
   - type: ComputerBoard
     prototype: WGOperatingComputer
+
+- type: entity
+  parent: BaseNFFlatpack
+  id: WGOperatingComputerFlatpack
+  name: operating computer flatpack
+  description: A flatpack used for constructing an operating computer.
+  components:
+  - type: Flatpack
+    entity: WGOperatingComputer
+  - type: Sprite
+    layers:
+    - state: medical_console
+  - type: StaticPrice
+    price: 250
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: WGOperatingComputerCircuitboard
+  result: WGOperatingComputerCircuitboard

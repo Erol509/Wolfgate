@@ -177,5 +177,8 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   - mending the bone clears the sawed-bone injury
   - a reattached limb is secured immediately; closing the skin only seals the incision.
 - [`Resources/Prototypes/Body/Parts/base.yml`](../../../Resources/Prototypes/Body/Parts/base.yml): the cavity is surgery-only; clicking an item on a torso never inserts it.
+- [`Resources/Prototypes/Recipes/Lathes/Packs/medical.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/medical.yml)
+  - the operating computer board prints beside the basic surgical tools
+  - the operating computer board prints with the other medical boards
 
 <!-- WOLFGATE-GENERATED END -->
