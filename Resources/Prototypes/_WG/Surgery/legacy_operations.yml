@@ -6,8 +6,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachhands-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachhands-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachhands-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachhands-surgerystepinsertfeature-desc
   surgery: SurgeryAttachHands
   step: SurgeryStepInsertFeature
   kind: Default
@@ -28,8 +28,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachhead-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachhead-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachhead-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachhead-surgerystepinsertfeature-desc
   surgery: SurgeryAttachHead
   step: SurgeryStepInsertFeature
   kind: Default
@@ -50,8 +50,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachleftarm-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachleftarm-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachleftarm-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachleftarm-surgerystepinsertfeature-desc
   surgery: SurgeryAttachLeftArm
   step: SurgeryStepInsertFeature
   kind: Default
@@ -73,8 +73,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachleftfoot-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachleftfoot-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachleftfoot-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachleftfoot-surgerystepinsertfeature-desc
   surgery: SurgeryAttachLeftFoot
   step: SurgeryStepInsertFeature
   kind: Default
@@ -96,8 +96,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachlefthand-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachlefthand-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachlefthand-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachlefthand-surgerystepinsertfeature-desc
   surgery: SurgeryAttachLeftHand
   step: SurgeryStepInsertFeature
   kind: Default
@@ -119,8 +119,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachleftleg-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachleftleg-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachleftleg-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachleftleg-surgerystepinsertfeature-desc
   surgery: SurgeryAttachLeftLeg
   step: SurgeryStepInsertFeature
   kind: Default
@@ -142,8 +142,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachrightarm-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachrightarm-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachrightarm-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachrightarm-surgerystepinsertfeature-desc
   surgery: SurgeryAttachRightArm
   step: SurgeryStepInsertFeature
   kind: Default
@@ -165,8 +165,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachrightfoot-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachrightfoot-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachrightfoot-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachrightfoot-surgerystepinsertfeature-desc
   surgery: SurgeryAttachRightFoot
   step: SurgeryStepInsertFeature
   kind: Default
@@ -188,8 +188,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachrighthand-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachrighthand-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachrighthand-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachrighthand-surgerystepinsertfeature-desc
   surgery: SurgeryAttachRightHand
   step: SurgeryStepInsertFeature
   kind: Default
@@ -211,8 +211,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/manipulation.rsi
     state: insertion
-  name: wg-surgery-op-wfopsurgeryattachrightleg-surgerystepinsertfeature
-  description: wg-surgery-op-wfopsurgeryattachrightleg-surgerystepinsertfeature-desc
+  name: wg-surgery-op-wgopsurgeryattachrightleg-surgerystepinsertfeature
+  description: wg-surgery-op-wgopsurgeryattachrightleg-surgerystepinsertfeature-desc
   surgery: SurgeryAttachRightLeg
   step: SurgeryStepInsertFeature
   kind: Default
@@ -234,8 +234,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopsurgerycorticalborerremoval-surgerystepremovecorticalborer
-  description: wg-surgery-op-wfopsurgerycorticalborerremoval-surgerystepremovecorticalborer-desc
+  name: wg-surgery-op-wgopsurgerycorticalborerremoval-surgerystepremovecorticalborer
+  description: wg-surgery-op-wgopsurgerycorticalborerremoval-surgerystepremovecorticalborer-desc
   surgery: SurgeryCorticalBorerRemoval
   step: SurgeryStepRemoveCorticalBorer
   kind: Default
@@ -257,8 +257,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopsurgeryinsertitem-surgerystepinsertitem
-  description: wg-surgery-op-wfopsurgeryinsertitem-surgerystepinsertitem-desc
+  name: wg-surgery-op-wgopsurgeryinsertitem-surgerystepinsertitem
+  description: wg-surgery-op-wgopsurgeryinsertitem-surgerystepinsertitem-desc
   surgery: SurgeryInsertItem
   step: SurgeryStepInsertItem
   kind: Default
@@ -278,8 +278,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopsurgeryinsertitem-surgerystepremoveitem
-  description: wg-surgery-op-wfopsurgeryinsertitem-surgerystepremoveitem-desc
+  name: wg-surgery-op-wgopsurgeryinsertitem-surgerystepremoveitem
+  description: wg-surgery-op-wgopsurgeryinsertitem-surgerystepremoveitem-desc
   surgery: SurgeryInsertItem
   step: SurgeryStepRemoveItem
   kind: Default
@@ -300,8 +300,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopsurgeryinsertpump-surgerystepinsertpump
-  description: wg-surgery-op-wfopsurgeryinsertpump-surgerystepinsertpump-desc
+  name: wg-surgery-op-wgopsurgeryinsertpump-surgerystepinsertpump
+  description: wg-surgery-op-wgopsurgeryinsertpump-surgerystepinsertpump-desc
   surgery: SurgeryInsertPump
   step: SurgeryStepInsertPump
   kind: Default
@@ -321,8 +321,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: saw_bones
-  name: wg-surgery-op-wfopsurgeryopenribcage-surgerysteppriseopenbones
-  description: wg-surgery-op-wfopsurgeryopenribcage-surgerysteppriseopenbones-desc
+  name: wg-surgery-op-wgopsurgeryopenribcage-surgerysteppriseopenbones
+  description: wg-surgery-op-wgopsurgeryopenribcage-surgerysteppriseopenbones-desc
   surgery: SurgeryOpenRibcage
   step: SurgeryStepPriseOpenBones
   kind: Default
@@ -345,8 +345,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: saw_bones
-  name: wg-surgery-op-wfopsurgeryremovepart-surgerystepsawfeature
-  description: wg-surgery-op-wfopsurgeryremovepart-surgerystepsawfeature-desc
+  name: wg-surgery-op-wgopsurgeryremovepart-surgerystepsawfeature
+  description: wg-surgery-op-wgopsurgeryremovepart-surgerystepsawfeature-desc
   surgery: SurgeryRemovePart
   step: SurgeryStepSawFeature
   kind: Default
@@ -365,8 +365,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: amputate
-  name: wg-surgery-op-wfopsurgeryremovepart-surgerystepremovefeature
-  description: wg-surgery-op-wfopsurgeryremovepart-surgerystepremovefeature-desc
+  name: wg-surgery-op-wgopsurgeryremovepart-surgerystepremovefeature
+  description: wg-surgery-op-wgopsurgeryremovepart-surgerystepremovefeature-desc
   surgery: SurgeryRemovePart
   step: SurgeryStepRemoveFeature
   kind: Default
@@ -384,8 +384,8 @@
   icon:
     sprite: Objects/Specific/Medical/firstaidkits.rsi
     state: brutekit
-  name: wg-surgery-op-wfopsurgerytendwoundsbrute-surgerysteprepairbrutetissue
-  description: wg-surgery-op-wfopsurgerytendwoundsbrute-surgerysteprepairbrutetissue-desc
+  name: wg-surgery-op-wgopsurgerytendwoundsbrute-surgerysteprepairbrutetissue
+  description: wg-surgery-op-wgopsurgerytendwoundsbrute-surgerysteprepairbrutetissue-desc
   surgery: SurgeryTendWoundsBrute
   step: SurgeryStepRepairBruteTissue
   kind: Default
@@ -404,8 +404,8 @@
   icon:
     sprite: Objects/Specific/Medical/firstaidkits.rsi
     state: burnkit
-  name: wg-surgery-op-wfopsurgerytendwoundsburn-surgerysteprepairburntissue
-  description: wg-surgery-op-wfopsurgerytendwoundsburn-surgerysteprepairburntissue-desc
+  name: wg-surgery-op-wgopsurgerytendwoundsburn-surgerysteprepairburntissue
+  description: wg-surgery-op-wgopsurgerytendwoundsburn-surgerysteprepairburntissue-desc
   surgery: SurgeryTendWoundsBurn
   step: SurgeryStepRepairBurnTissue
   kind: Default
@@ -424,8 +424,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryalienembryoremoval-wfsurgerystepcutlarvaroots
-  description: wg-surgery-op-wfopwfsurgeryalienembryoremoval-wfsurgerystepcutlarvaroots-desc
+  name: wg-surgery-op-wgopwgsurgeryalienembryoremoval-wgsurgerystepcutlarvaroots
+  description: wg-surgery-op-wgopwgsurgeryalienembryoremoval-wgsurgerystepcutlarvaroots-desc
   surgery: WGSurgeryAlienEmbryoRemoval
   step: WGSurgeryStepCutLarvaRoots
   kind: Default
@@ -447,8 +447,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryalienembryoremoval-wfsurgerystepremovelarva
-  description: wg-surgery-op-wfopwfsurgeryalienembryoremoval-wfsurgerystepremovelarva-desc
+  name: wg-surgery-op-wgopwgsurgeryalienembryoremoval-wgsurgerystepremovelarva
+  description: wg-surgery-op-wgopwgsurgeryalienembryoremoval-wgsurgerystepremovelarva-desc
   surgery: WGSurgeryAlienEmbryoRemoval
   step: WGSurgeryStepRemoveLarva
   kind: Default
@@ -471,8 +471,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryburstchestrepair-wfsurgerystepclearburstchest
-  description: wg-surgery-op-wfopwfsurgeryburstchestrepair-wfsurgerystepclearburstchest-desc
+  name: wg-surgery-op-wgopwgsurgeryburstchestrepair-wgsurgerystepclearburstchest
+  description: wg-surgery-op-wgopwgsurgeryburstchestrepair-wgsurgerystepclearburstchest-desc
   surgery: WGSurgeryBurstChestRepair
   step: WGSurgeryStepClearBurstChest
   kind: Default
@@ -494,8 +494,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: mend_incision
-  name: wg-surgery-op-wfopwfsurgeryburstchestrepair-wfsurgerystepmendburstchest
-  description: wg-surgery-op-wfopwfsurgeryburstchestrepair-wfsurgerystepmendburstchest-desc
+  name: wg-surgery-op-wgopwgsurgeryburstchestrepair-wgsurgerystepmendburstchest
+  description: wg-surgery-op-wgopwgsurgeryburstchestrepair-wgsurgerystepmendburstchest-desc
   surgery: WGSurgeryBurstChestRepair
   step: WGSurgeryStepMendBurstChest
   kind: Default
@@ -520,8 +520,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
     state: hemostat
-  name: wg-surgery-op-wfopwfsurgerycloseevisceration-wfsurgerystepclampevisceration
-  description: wg-surgery-op-wfopwfsurgerycloseevisceration-wfsurgerystepclampevisceration-desc
+  name: wg-surgery-op-wgopwgsurgerycloseevisceration-wgsurgerystepclampevisceration
+  description: wg-surgery-op-wgopwgsurgerycloseevisceration-wgsurgerystepclampevisceration-desc
   surgery: WGSurgeryCloseEvisceration
   step: WGSurgeryStepClampEvisceration
   kind: Default
@@ -536,8 +536,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/cautery.rsi
     state: cautery
-  name: wg-surgery-op-wfopwfsurgerycloseevisceration-wfsurgerystepcloseevisceration
-  description: wg-surgery-op-wfopwfsurgerycloseevisceration-wfsurgerystepcloseevisceration-desc
+  name: wg-surgery-op-wgopwgsurgerycloseevisceration-wgsurgerystepcloseevisceration
+  description: wg-surgery-op-wgopwgsurgerycloseevisceration-wgsurgerystepcloseevisceration-desc
   surgery: WGSurgeryCloseEvisceration
   step: WGSurgeryStepCloseEvisceration
   kind: Default
@@ -558,8 +558,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgerycuttwistedarm-wglatticestepcuttwistedarm
-  description: wg-surgery-op-wfopwfsurgerycuttwistedarm-wglatticestepcuttwistedarm-desc
+  name: wg-surgery-op-wgopwgsurgerycuttwistedarm-wglatticestepcuttwistedarm
+  description: wg-surgery-op-wgopwgsurgerycuttwistedarm-wglatticestepcuttwistedarm-desc
   surgery: WGSurgeryCutTwistedArm
   step: WGLatticeStepCutTwistedArm
   kind: Default
@@ -582,8 +582,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryexcisesong-wglatticestepexcisesong
-  description: wg-surgery-op-wfopwfsurgeryexcisesong-wglatticestepexcisesong-desc
+  name: wg-surgery-op-wgopwgsurgeryexcisesong-wglatticestepexcisesong
+  description: wg-surgery-op-wgopwgsurgeryexcisesong-wglatticestepexcisesong-desc
   surgery: WGSurgeryExciseSong
   step: WGLatticeStepExciseSong
   kind: Default
@@ -599,12 +599,32 @@
   - Head
   finishProcedure: true
 - type: surgicalOperation
+  id: WGOpWGSurgeryExtractAugment_WGAugmentStepExtractUpgrade
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: base
+  name: wg-surgery-op-wgopwgsurgeryextractaugment-wgaugmentstepextractupgrade
+  description: wg-surgery-op-wgopwgsurgeryextractaugment-wgaugmentstepextractupgrade-desc
+  surgery: WGSurgeryExtractAugment
+  step: WGAugmentStepExtractUpgrade
+  kind: Default
+  priority: 11
+  tools:
+  - component: Hemostat
+    speed: 1.0
+  - quality: Cutting
+    speed: 1.67
+  requiredStates:
+  - SkinOpen
+  - BoneSawed
+  finishProcedure: true
+- type: surgicalOperation
   id: WGOpWGSurgeryExtractSynthPowerCell_WGSurgeryStepLocateSynthPowerCell
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryextractsynthpowercell-wfsurgerysteplocatesynthpowercell
-  description: wg-surgery-op-wfopwfsurgeryextractsynthpowercell-wfsurgerysteplocatesynthpowercell-desc
+  name: wg-surgery-op-wgopwgsurgeryextractsynthpowercell-wgsurgerysteplocatesynthpowercell
+  description: wg-surgery-op-wgopwgsurgeryextractsynthpowercell-wgsurgerysteplocatesynthpowercell-desc
   surgery: WGSurgeryExtractSynthPowerCell
   step: WGSurgeryStepLocateSynthPowerCell
   kind: Default
@@ -626,8 +646,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryextractsynthpowercell-wfsurgerystepdisconnectsynthpowercell
-  description: wg-surgery-op-wfopwfsurgeryextractsynthpowercell-wfsurgerystepdisconnectsynthpowercell-desc
+  name: wg-surgery-op-wgopwgsurgeryextractsynthpowercell-wgsurgerystepdisconnectsynthpowercell
+  description: wg-surgery-op-wgopwgsurgeryextractsynthpowercell-wgsurgerystepdisconnectsynthpowercell-desc
   surgery: WGSurgeryExtractSynthPowerCell
   step: WGSurgeryStepDisconnectSynthPowerCell
   kind: Default
@@ -649,8 +669,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryextractsynthpowercell-wfsurgerystepextractsynthpowercell
-  description: wg-surgery-op-wfopwfsurgeryextractsynthpowercell-wfsurgerystepextractsynthpowercell-desc
+  name: wg-surgery-op-wgopwgsurgeryextractsynthpowercell-wgsurgerystepextractsynthpowercell
+  description: wg-surgery-op-wgopwgsurgeryextractsynthpowercell-wgsurgerystepextractsynthpowercell-desc
   surgery: WGSurgeryExtractSynthPowerCell
   step: WGSurgeryStepExtractSynthPowerCell
   kind: Default
@@ -673,8 +693,8 @@
   icon:
     sprite: Objects/Specific/Medical/medical.rsi
     state: regenerative-mesh
-  name: wg-surgery-op-wfopwfsurgerygraftskin-wfsurgerystepgraftskin
-  description: wg-surgery-op-wfopwfsurgerygraftskin-wfsurgerystepgraftskin-desc
+  name: wg-surgery-op-wgopwgsurgerygraftskin-wgsurgerystepgraftskin
+  description: wg-surgery-op-wgopwgsurgerygraftskin-wgsurgerystepgraftskin-desc
   surgery: WGSurgeryGraftSkin
   step: WGSurgeryStepGraftSkin
   kind: Default
@@ -690,8 +710,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: amputate
-  name: wg-surgery-op-wfopwfsurgeryhealamputationconsequence-wfsurgerystephealamputationconsequence
-  description: wg-surgery-op-wfopwfsurgeryhealamputationconsequence-wfsurgerystephealamputationconsequence-desc
+  name: wg-surgery-op-wgopwgsurgeryhealamputationconsequence-wgsurgerystephealamputationconsequence
+  description: wg-surgery-op-wgopwgsurgeryhealamputationconsequence-wgsurgerystephealamputationconsequence-desc
   surgery: WGSurgeryHealAmputationConsequence
   step: WGSurgeryStepHealAmputationConsequence
   kind: Default
@@ -707,8 +727,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealbrain-wfsurgerystephealbrain
-  description: wg-surgery-op-wfopwfsurgeryhealbrain-wfsurgerystephealbrain-desc
+  name: wg-surgery-op-wgopwgsurgeryhealbrain-wgsurgerystephealbrain
+  description: wg-surgery-op-wgopwgsurgeryhealbrain-wgsurgerystephealbrain-desc
   surgery: WGSurgeryHealBrain
   step: WGSurgeryStepHealBrain
   kind: Default
@@ -733,8 +753,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealeyes-wfsurgerystephealeyes
-  description: wg-surgery-op-wfopwfsurgeryhealeyes-wfsurgerystephealeyes-desc
+  name: wg-surgery-op-wgopwgsurgeryhealeyes-wgsurgerystephealeyes
+  description: wg-surgery-op-wgopwgsurgeryhealeyes-wgsurgerystephealeyes-desc
   surgery: WGSurgeryHealEyes
   step: WGSurgeryStepHealEyes
   kind: Default
@@ -759,8 +779,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealheart-wfsurgerystephealheart
-  description: wg-surgery-op-wfopwfsurgeryhealheart-wfsurgerystephealheart-desc
+  name: wg-surgery-op-wgopwgsurgeryhealheart-wgsurgerystephealheart
+  description: wg-surgery-op-wgopwgsurgeryhealheart-wgsurgerystephealheart-desc
   surgery: WGSurgeryHealHeart
   step: WGSurgeryStepHealHeart
   kind: Default
@@ -786,8 +806,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealkidneys-wfsurgerystephealkidneys
-  description: wg-surgery-op-wfopwfsurgeryhealkidneys-wfsurgerystephealkidneys-desc
+  name: wg-surgery-op-wgopwgsurgeryhealkidneys-wgsurgerystephealkidneys
+  description: wg-surgery-op-wgopwgsurgeryhealkidneys-wgsurgerystephealkidneys-desc
   surgery: WGSurgeryHealKidneys
   step: WGSurgeryStepHealKidneys
   kind: Default
@@ -813,8 +833,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealliver-wfsurgerystephealliver
-  description: wg-surgery-op-wfopwfsurgeryhealliver-wfsurgerystephealliver-desc
+  name: wg-surgery-op-wgopwgsurgeryhealliver-wgsurgerystephealliver
+  description: wg-surgery-op-wgopwgsurgeryhealliver-wgsurgerystephealliver-desc
   surgery: WGSurgeryHealLiver
   step: WGSurgeryStepHealLiver
   kind: Default
@@ -840,8 +860,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryheallungs-wfsurgerystepheallungs
-  description: wg-surgery-op-wfopwfsurgeryheallungs-wfsurgerystepheallungs-desc
+  name: wg-surgery-op-wgopwgsurgeryheallungs-wgsurgerystepheallungs
+  description: wg-surgery-op-wgopwgsurgeryheallungs-wgsurgerystepheallungs-desc
   surgery: WGSurgeryHealLungs
   step: WGSurgeryStepHealLungs
   kind: Default
@@ -867,8 +887,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealslimecore-wfsurgerystephealslimecore
-  description: wg-surgery-op-wfopwfsurgeryhealslimecore-wfsurgerystephealslimecore-desc
+  name: wg-surgery-op-wgopwgsurgeryhealslimecore-wgsurgerystephealslimecore
+  description: wg-surgery-op-wgopwgsurgeryhealslimecore-wgsurgerystephealslimecore-desc
   surgery: WGSurgeryHealSlimeCore
   step: WGSurgeryStepHealSlimeCore
   kind: Default
@@ -894,8 +914,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryhealstomach-wfsurgerystephealstomach
-  description: wg-surgery-op-wfopwfsurgeryhealstomach-wfsurgerystephealstomach-desc
+  name: wg-surgery-op-wgopwgsurgeryhealstomach-wgsurgerystephealstomach
+  description: wg-surgery-op-wgopwgsurgeryhealstomach-wgsurgerystephealstomach-desc
   surgery: WGSurgeryHealStomach
   step: WGSurgeryStepHealStomach
   kind: Default
@@ -917,12 +937,36 @@
   - Looping
   finishProcedure: true
 - type: surgicalOperation
+  id: WGOpWGSurgeryHealVent_WGSurgeryStepHealVent
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: base
+  name: wg-surgery-op-wgopwgsurgeryhealvent-wgsurgerystephealvent
+  description: wg-surgery-op-wgopwgsurgeryhealvent-wgsurgerystephealvent-desc
+  surgery: WGSurgeryHealVent
+  step: WGSurgeryStepHealVent
+  kind: Default
+  priority: 10
+  tools:
+  - component: Tending
+    speed: 1.0
+  requiredStates:
+  - SkinOpen
+  - BoneSawed
+  partType: Torso
+  zones:
+  - Torso
+  - Groin
+  flags:
+  - Looping
+  finishProcedure: true
+- type: surgicalOperation
   id: WGOpWGSurgeryImplantSynthPowerCell_WGSurgeryStepInsertSynthPowerCell
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryimplantsynthpowercell-wfsurgerystepinsertsynthpowercell
-  description: wg-surgery-op-wfopwfsurgeryimplantsynthpowercell-wfsurgerystepinsertsynthpowercell-desc
+  name: wg-surgery-op-wgopwgsurgeryimplantsynthpowercell-wgsurgerystepinsertsynthpowercell
+  description: wg-surgery-op-wgopwgsurgeryimplantsynthpowercell-wgsurgerystepinsertsynthpowercell-desc
   surgery: WGSurgeryImplantSynthPowerCell
   step: WGSurgeryStepInsertSynthPowerCell
   kind: Default
@@ -944,8 +988,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryimplantsynthpowercell-wfsurgerystepconnectsynthpowercell
-  description: wg-surgery-op-wfopwfsurgeryimplantsynthpowercell-wfsurgerystepconnectsynthpowercell-desc
+  name: wg-surgery-op-wgopwgsurgeryimplantsynthpowercell-wgsurgerystepconnectsynthpowercell
+  description: wg-surgery-op-wgopwgsurgeryimplantsynthpowercell-wgsurgerystepconnectsynthpowercell-desc
   surgery: WGSurgeryImplantSynthPowerCell
   step: WGSurgeryStepConnectSynthPowerCell
   kind: Default
@@ -964,12 +1008,36 @@
   - Mechanical
   finishProcedure: true
 - type: surgicalOperation
+  id: WGOpWGSurgeryInsertVent_WGSurgeryStepInsertVent
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: base
+  name: wg-surgery-op-wgopwgsurgeryinsertvent-wgsurgerystepinsertvent
+  description: wg-surgery-op-wgopwgsurgeryinsertvent-wgsurgerystepinsertvent-desc
+  surgery: WGSurgeryInsertVent
+  step: WGSurgeryStepInsertVent
+  kind: Default
+  priority: 11
+  tools:
+  - anyItem: true
+    speed: 1.0
+  requiredStates:
+  - SkinOpen
+  - BoneSawed
+  partType: Torso
+  zones:
+  - Torso
+  - Groin
+  organComponents:
+  - WGMoyoVent
+  finishProcedure: true
+- type: surgicalOperation
   id: WGOpWGSurgeryMendFracture_WGSurgeryStepSetBone
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/bonesetter.rsi
     state: bonesetter
-  name: wg-surgery-op-wfopwfsurgerymendfracture-wfsurgerystepsetbone
-  description: wg-surgery-op-wfopwfsurgerymendfracture-wfsurgerystepsetbone-desc
+  name: wg-surgery-op-wgopwgsurgerymendfracture-wgsurgerystepsetbone
+  description: wg-surgery-op-wgopwgsurgerymendfracture-wgsurgerystepsetbone-desc
   surgery: WGSurgeryMendFracture
   step: WGSurgeryStepSetBone
   kind: Default
@@ -986,8 +1054,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/bone-gel.rsi
     state: bone-gel
-  name: wg-surgery-op-wfopwfsurgerymendfracture-wfsurgerystepmendfracture
-  description: wg-surgery-op-wfopwfsurgerymendfracture-wfsurgerystepmendfracture-desc
+  name: wg-surgery-op-wgopwgsurgerymendfracture-wgsurgerystepmendfracture
+  description: wg-surgery-op-wgopwgsurgerymendfracture-wgsurgerystepmendfracture-desc
   surgery: WGSurgeryMendFracture
   step: WGSurgeryStepMendFracture
   kind: Default
@@ -1002,12 +1070,50 @@
   - PriorityNextStep
   finishProcedure: true
 - type: surgicalOperation
+  id: WGOpWGSurgeryReattachLimb_WGSurgeryStepReattachLimb
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: base
+  name: wg-surgery-op-wgopwgsurgeryreattachlimb-wgsurgerystepreattachlimb
+  description: wg-surgery-op-wgopwgsurgeryreattachlimb-wgsurgerystepreattachlimb-desc
+  surgery: WGSurgeryReattachLimb
+  step: WGSurgeryStepReattachLimb
+  kind: Default
+  priority: 10
+  tools:
+  - anyItem: true
+    speed: 1.0
+  requiredStates:
+  - SkinOpen
+- type: surgicalOperation
+  id: WGOpWGSurgeryReattachLimb_WGSurgeryStepSealLimb
+  icon:
+    sprite: _WG/Surgery/RadialIcons.rsi
+    state: mend_incision
+  name: wg-surgery-op-wgopwgsurgeryreattachlimb-wgsurgerystepseallimb
+  description: wg-surgery-op-wgopwgsurgeryreattachlimb-wgsurgerystepseallimb-desc
+  surgery: WGSurgeryReattachLimb
+  step: WGSurgeryStepSealLimb
+  kind: Default
+  priority: 11
+  tools:
+  - component: Cautery
+    speed: 1.0
+  - quality: Welding
+    speed: 1.5
+  anyRequiredStates:
+  - SkinCut
+  - SkinOpen
+  flags:
+  - PriorityNextStep
+  finishProcedure: true
+- type: surgicalOperation
   id: WGOpWGSurgeryRelocateJoint_WGSurgeryStepRelocateJoint
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/bonesetter.rsi
     state: bonesetter
-  name: wg-surgery-op-wfopwfsurgeryrelocatejoint-wfsurgerysteprelocatejoint
-  description: wg-surgery-op-wfopwfsurgeryrelocatejoint-wfsurgerysteprelocatejoint-desc
+  name: wg-surgery-op-wgopwgsurgeryrelocatejoint-wgsurgerysteprelocatejoint
+  description: wg-surgery-op-wgopwgsurgeryrelocatejoint-wgsurgerysteprelocatejoint-desc
   surgery: WGSurgeryRelocateJoint
   step: WGSurgeryStepRelocateJoint
   kind: Default
@@ -1023,8 +1129,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
     state: hemostat
-  name: wg-surgery-op-wfopwfsurgeryremoveembeddedobjects-wfsurgerystepextractembedded
-  description: wg-surgery-op-wfopwfsurgeryremoveembeddedobjects-wfsurgerystepextractembedded-desc
+  name: wg-surgery-op-wgopwgsurgeryremoveembeddedobjects-wgsurgerystepextractembedded
+  description: wg-surgery-op-wgopwgsurgeryremoveembeddedobjects-wgsurgerystepextractembedded-desc
   surgery: WGSurgeryRemoveEmbeddedObjects
   step: WGSurgeryStepExtractEmbedded
   kind: Default
@@ -1042,8 +1148,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/scalpel.rsi
     state: scalpel
-  name: wg-surgery-op-wfopwfsurgeryremovenecroticflesh-wfsurgerystepremovenecroticflesh
-  description: wg-surgery-op-wfopwfsurgeryremovenecroticflesh-wfsurgerystepremovenecroticflesh-desc
+  name: wg-surgery-op-wgopwgsurgeryremovenecroticflesh-wgsurgerystepremovenecroticflesh
+  description: wg-surgery-op-wgopwgsurgeryremovenecroticflesh-wgsurgerystepremovenecroticflesh-desc
   surgery: WGSurgeryRemoveNecroticFlesh
   step: WGSurgeryStepRemoveNecroticFlesh
   kind: Default
@@ -1060,8 +1166,8 @@
   icon:
     sprite: Objects/Specific/Medical/medical.rsi
     state: regenerative-mesh
-  name: wg-surgery-op-wfopwfsurgeryremovenecroticflesh-wfsurgerystepgraftnecroticflesh
-  description: wg-surgery-op-wfopwfsurgeryremovenecroticflesh-wfsurgerystepgraftnecroticflesh-desc
+  name: wg-surgery-op-wgopwgsurgeryremovenecroticflesh-wgsurgerystepgraftnecroticflesh
+  description: wg-surgery-op-wgopwgsurgeryremovenecroticflesh-wgsurgerystepgraftnecroticflesh-desc
   surgery: WGSurgeryRemoveNecroticFlesh
   step: WGSurgeryStepGraftNecroticFlesh
   kind: Default
@@ -1077,8 +1183,8 @@
   icon:
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
     state: hemostat
-  name: wg-surgery-op-wfopwfsurgeryrepairartery-wfsurgerystepclampartery
-  description: wg-surgery-op-wfopwfsurgeryrepairartery-wfsurgerystepclampartery-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairartery-wgsurgerystepclampartery
+  description: wg-surgery-op-wgopwgsurgeryrepairartery-wgsurgerystepclampartery-desc
   surgery: WGSurgeryRepairArtery
   step: WGSurgeryStepClampArtery
   kind: Default
@@ -1095,8 +1201,8 @@
   icon:
     sprite: Objects/Specific/Medical/medical.rsi
     state: medicated-suture
-  name: wg-surgery-op-wfopwfsurgeryrepairartery-wfsurgerysteprepairartery
-  description: wg-surgery-op-wfopwfsurgeryrepairartery-wfsurgerysteprepairartery-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairartery-wgsurgerysteprepairartery
+  description: wg-surgery-op-wgopwgsurgeryrepairartery-wgsurgerysteprepairartery-desc
   surgery: WGSurgeryRepairArtery
   step: WGSurgeryStepRepairArtery
   kind: Default
@@ -1112,8 +1218,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryrepairbrain-wfsurgerysteprepairbrain
-  description: wg-surgery-op-wfopwfsurgeryrepairbrain-wfsurgerysteprepairbrain-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairbrain-wgsurgerysteprepairbrain
+  description: wg-surgery-op-wgopwgsurgeryrepairbrain-wgsurgerysteprepairbrain-desc
   surgery: WGSurgeryRepairBrain
   step: WGSurgeryStepRepairBrain
   kind: Default
@@ -1136,8 +1242,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairchassiseyes-wfsurgerystepopenservicepanel
-  description: wg-surgery-op-wfopwfsurgeryrepairchassiseyes-wfsurgerystepopenservicepanel-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairchassiseyes-wgsurgerystepopenservicepanel
+  description: wg-surgery-op-wgopwgsurgeryrepairchassiseyes-wgsurgerystepopenservicepanel-desc
   surgery: WGSurgeryRepairChassisEyes
   step: WGSurgeryStepOpenServicePanel
   kind: Default
@@ -1155,8 +1261,8 @@
   icon:
     sprite: Objects/Tools/multitool.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairchassiseyes-wfsurgerysteprepairchassiseyes
-  description: wg-surgery-op-wfopwfsurgeryrepairchassiseyes-wfsurgerysteprepairchassiseyes-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairchassiseyes-wgsurgerysteprepairchassiseyes
+  description: wg-surgery-op-wgopwgsurgeryrepairchassiseyes-wgsurgerysteprepairchassiseyes-desc
   surgery: WGSurgeryRepairChassisEyes
   step: WGSurgeryStepRepairChassisEyes
   kind: Default
@@ -1175,8 +1281,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairchassiseyes-wfsurgerystepcloseservicepanel
-  description: wg-surgery-op-wfopwfsurgeryrepairchassiseyes-wfsurgerystepcloseservicepanel-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairchassiseyes-wgsurgerystepcloseservicepanel
+  description: wg-surgery-op-wgopwgsurgeryrepairchassiseyes-wgsurgerystepcloseservicepanel-desc
   surgery: WGSurgeryRepairChassisEyes
   step: WGSurgeryStepCloseServicePanel
   kind: Default
@@ -1199,8 +1305,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairchassispump-wfsurgerystepopenservicepanel
-  description: wg-surgery-op-wfopwfsurgeryrepairchassispump-wfsurgerystepopenservicepanel-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairchassispump-wgsurgerystepopenservicepanel
+  description: wg-surgery-op-wgopwgsurgeryrepairchassispump-wgsurgerystepopenservicepanel-desc
   surgery: WGSurgeryRepairChassisPump
   step: WGSurgeryStepOpenServicePanel
   kind: Default
@@ -1219,8 +1325,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairchassispump-wfsurgerysteprepairchassispump
-  description: wg-surgery-op-wfopwfsurgeryrepairchassispump-wfsurgerysteprepairchassispump-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairchassispump-wgsurgerysteprepairchassispump
+  description: wg-surgery-op-wgopwgsurgeryrepairchassispump-wgsurgerysteprepairchassispump-desc
   surgery: WGSurgeryRepairChassisPump
   step: WGSurgeryStepRepairChassisPump
   kind: Default
@@ -1240,8 +1346,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairchassispump-wfsurgerystepcloseservicepanel
-  description: wg-surgery-op-wfopwfsurgeryrepairchassispump-wfsurgerystepcloseservicepanel-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairchassispump-wgsurgerystepcloseservicepanel
+  description: wg-surgery-op-wgopwgsurgeryrepairchassispump-wgsurgerystepcloseservicepanel-desc
   surgery: WGSurgeryRepairChassisPump
   step: WGSurgeryStepCloseServicePanel
   kind: Default
@@ -1265,8 +1371,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepaircore-wfsurgerystepunseatcore
-  description: wg-surgery-op-wfopwfsurgeryrepaircore-wfsurgerystepunseatcore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepaircore-wgsurgerystepunseatcore
+  description: wg-surgery-op-wgopwgsurgeryrepaircore-wgsurgerystepunseatcore-desc
   surgery: WGSurgeryRepairCore
   step: WGSurgeryStepUnseatCore
   kind: Default
@@ -1283,8 +1389,8 @@
   icon:
     sprite: Objects/Tools/multitool.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepaircore-wfsurgerysteprepaircore
-  description: wg-surgery-op-wfopwfsurgeryrepaircore-wfsurgerysteprepaircore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepaircore-wgsurgerysteprepaircore
+  description: wg-surgery-op-wgopwgsurgeryrepaircore-wgsurgerysteprepaircore-desc
   surgery: WGSurgeryRepairCore
   step: WGSurgeryStepRepairCore
   kind: Default
@@ -1301,8 +1407,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepaircore-wfsurgerystepreseatcore
-  description: wg-surgery-op-wfopwfsurgeryrepaircore-wfsurgerystepreseatcore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepaircore-wgsurgerystepreseatcore
+  description: wg-surgery-op-wgopwgsurgeryrepaircore-wgsurgerystepreseatcore-desc
   surgery: WGSurgeryRepairCore
   step: WGSurgeryStepReseatCore
   kind: Default
@@ -1320,8 +1426,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgeryrepairslimecore-wfsurgerysteprepairslimecore
-  description: wg-surgery-op-wfopwfsurgeryrepairslimecore-wfsurgerysteprepairslimecore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairslimecore-wgsurgerysteprepairslimecore
+  description: wg-surgery-op-wgopwgsurgeryrepairslimecore-wgsurgerysteprepairslimecore-desc
   surgery: WGSurgeryRepairSlimeCore
   step: WGSurgeryStepRepairSlimeCore
   kind: Default
@@ -1345,8 +1451,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairsynthcore-wfsurgerystepunseatcore
-  description: wg-surgery-op-wfopwfsurgeryrepairsynthcore-wfsurgerystepunseatcore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairsynthcore-wgsurgerystepunseatcore
+  description: wg-surgery-op-wgopwgsurgeryrepairsynthcore-wgsurgerystepunseatcore-desc
   surgery: WGSurgeryRepairSynthCore
   step: WGSurgeryStepUnseatCore
   kind: Default
@@ -1364,8 +1470,8 @@
   icon:
     sprite: Objects/Tools/multitool.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairsynthcore-wfsurgerysteprepairsynthcore
-  description: wg-surgery-op-wfopwfsurgeryrepairsynthcore-wfsurgerysteprepairsynthcore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairsynthcore-wgsurgerysteprepairsynthcore
+  description: wg-surgery-op-wgopwgsurgeryrepairsynthcore-wgsurgerysteprepairsynthcore-desc
   surgery: WGSurgeryRepairSynthCore
   step: WGSurgeryStepRepairSynthCore
   kind: Default
@@ -1383,8 +1489,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairsynthcore-wfsurgerystepreseatcore
-  description: wg-surgery-op-wfopwfsurgeryrepairsynthcore-wfsurgerystepreseatcore-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairsynthcore-wgsurgerystepreseatcore
+  description: wg-surgery-op-wgopwgsurgeryrepairsynthcore-wgsurgerystepreseatcore-desc
   surgery: WGSurgeryRepairSynthCore
   step: WGSurgeryStepReseatCore
   kind: Default
@@ -1403,8 +1509,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairsynthpump-wfsurgerystepopenservicepanel
-  description: wg-surgery-op-wfopwfsurgeryrepairsynthpump-wfsurgerystepopenservicepanel-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairsynthpump-wgsurgerystepopenservicepanel
+  description: wg-surgery-op-wgopwgsurgeryrepairsynthpump-wgsurgerystepopenservicepanel-desc
   surgery: WGSurgeryRepairSynthPump
   step: WGSurgeryStepOpenServicePanel
   kind: Default
@@ -1423,8 +1529,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairsynthpump-wfsurgerysteprepairsynthpump
-  description: wg-surgery-op-wfopwfsurgeryrepairsynthpump-wfsurgerysteprepairsynthpump-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairsynthpump-wgsurgerysteprepairsynthpump
+  description: wg-surgery-op-wgopwgsurgeryrepairsynthpump-wgsurgerysteprepairsynthpump-desc
   surgery: WGSurgeryRepairSynthPump
   step: WGSurgeryStepRepairSynthPump
   kind: Default
@@ -1444,8 +1550,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryrepairsynthpump-wfsurgerystepcloseservicepanel
-  description: wg-surgery-op-wfopwfsurgeryrepairsynthpump-wfsurgerystepcloseservicepanel-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairsynthpump-wgsurgerystepcloseservicepanel
+  description: wg-surgery-op-wgopwgsurgeryrepairsynthpump-wgsurgerystepcloseservicepanel-desc
   surgery: WGSurgeryRepairSynthPump
   step: WGSurgeryStepCloseServicePanel
   kind: Default
@@ -1469,8 +1575,8 @@
   icon:
     sprite: Objects/Specific/Medical/medical.rsi
     state: medicated-suture
-  name: wg-surgery-op-wfopwfsurgeryrepairtendon-wfsurgerysteprepairtendon
-  description: wg-surgery-op-wfopwfsurgeryrepairtendon-wfsurgerysteprepairtendon-desc
+  name: wg-surgery-op-wgopwgsurgeryrepairtendon-wgsurgerysteprepairtendon
+  description: wg-surgery-op-wgopwgsurgeryrepairtendon-wgsurgerysteprepairtendon-desc
   surgery: WGSurgeryRepairTendon
   step: WGSurgeryStepRepairTendon
   kind: Default
@@ -1487,8 +1593,8 @@
   icon:
     sprite: Objects/Tools/cable-coils.rsi
     state: coillv-30
-  name: wg-surgery-op-wfopwfsurgeryreplaceservo-wfsurgerystepreplaceservo
-  description: wg-surgery-op-wfopwfsurgeryreplaceservo-wfsurgerystepreplaceservo-desc
+  name: wg-surgery-op-wgopwgsurgeryreplaceservo-wgsurgerystepreplaceservo
+  description: wg-surgery-op-wgopwgsurgeryreplaceservo-wgsurgerystepreplaceservo-desc
   surgery: WGSurgeryReplaceServo
   step: WGSurgeryStepReplaceServo
   kind: Default
@@ -1502,8 +1608,8 @@
   icon:
     sprite: Objects/Tools/cable-coils.rsi
     state: coillv-30
-  name: wg-surgery-op-wfopwfsurgeryrewirechassis-wfsurgerysteprewirechassis
-  description: wg-surgery-op-wfopwfsurgeryrewirechassis-wfsurgerysteprewirechassis-desc
+  name: wg-surgery-op-wgopwgsurgeryrewirechassis-wgsurgerysteprewirechassis
+  description: wg-surgery-op-wgopwgsurgeryrewirechassis-wgsurgerysteprewirechassis-desc
   surgery: WGSurgeryRewireChassis
   step: WGSurgeryStepRewireChassis
   kind: Default
@@ -1520,8 +1626,8 @@
   icon:
     sprite: Objects/Specific/Medical/medical.rsi
     state: medicated-suture
-  name: wg-surgery-op-wfopwfsurgerystopbleeding-wfsurgerystepsuturebleeding
-  description: wg-surgery-op-wfopwfsurgerystopbleeding-wfsurgerystepsuturebleeding-desc
+  name: wg-surgery-op-wgopwgsurgerystopbleeding-wgsurgerystepsuturebleeding
+  description: wg-surgery-op-wgopwgsurgerystopbleeding-wgsurgerystepsuturebleeding-desc
   surgery: WGSurgeryStopBleeding
   step: WGSurgeryStepSutureBleeding
   kind: Default
@@ -1539,8 +1645,8 @@
   icon:
     sprite: _WG/Surgery/RadialIcons.rsi
     state: base
-  name: wg-surgery-op-wfopwfsurgerystopinternalbleeding-wfsurgerystepstopinternalbleeding
-  description: wg-surgery-op-wfopwfsurgerystopinternalbleeding-wfsurgerystepstopinternalbleeding-desc
+  name: wg-surgery-op-wgopwgsurgerystopinternalbleeding-wgsurgerystepstopinternalbleeding
+  description: wg-surgery-op-wgopwgsurgerystopinternalbleeding-wgsurgerystepstopinternalbleeding-desc
   surgery: WGSurgeryStopInternalBleeding
   step: WGSurgeryStepStopInternalBleeding
   kind: Default
@@ -1559,8 +1665,8 @@
   icon:
     sprite: Objects/Specific/Medical/firstaidkits.rsi
     state: brutekit
-  name: wg-surgery-op-wfopwfsurgerytendwoundsbrutedeep-surgerysteprepairbrutetissue
-  description: wg-surgery-op-wfopwfsurgerytendwoundsbrutedeep-surgerysteprepairbrutetissue-desc
+  name: wg-surgery-op-wgopwgsurgerytendwoundsbrutedeep-surgerysteprepairbrutetissue
+  description: wg-surgery-op-wgopwgsurgerytendwoundsbrutedeep-surgerysteprepairbrutetissue-desc
   surgery: WGSurgeryTendWoundsBruteDeep
   step: SurgeryStepRepairBruteTissue
   kind: Default
@@ -1579,8 +1685,8 @@
   icon:
     sprite: Objects/Specific/Medical/firstaidkits.rsi
     state: burnkit
-  name: wg-surgery-op-wfopwfsurgerytendwoundsburndeep-surgerysteprepairburntissue
-  description: wg-surgery-op-wfopwfsurgerytendwoundsburndeep-surgerysteprepairburntissue-desc
+  name: wg-surgery-op-wgopwgsurgerytendwoundsburndeep-surgerysteprepairburntissue
+  description: wg-surgery-op-wgopwgsurgerytendwoundsburndeep-surgerysteprepairburntissue-desc
   surgery: WGSurgeryTendWoundsBurnDeep
   step: SurgeryStepRepairBurnTissue
   kind: Default
@@ -1599,8 +1705,8 @@
   icon:
     sprite: Objects/Tools/welder.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryweldchassis-wfsurgerystepweldchassis
-  description: wg-surgery-op-wfopwfsurgeryweldchassis-wfsurgerystepweldchassis-desc
+  name: wg-surgery-op-wgopwgsurgeryweldchassis-wgsurgerystepweldchassis
+  description: wg-surgery-op-wgopwgsurgeryweldchassis-wgsurgerystepweldchassis-desc
   surgery: WGSurgeryWeldChassis
   step: WGSurgeryStepWeldChassis
   kind: Default
@@ -1621,8 +1727,8 @@
   icon:
     sprite: Objects/Tools/wrench.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryweldchassisbreach-wfsurgerystepseatchassisplating
-  description: wg-surgery-op-wfopwfsurgeryweldchassisbreach-wfsurgerystepseatchassisplating-desc
+  name: wg-surgery-op-wgopwgsurgeryweldchassisbreach-wgsurgerystepseatchassisplating
+  description: wg-surgery-op-wgopwgsurgeryweldchassisbreach-wgsurgerystepseatchassisplating-desc
   surgery: WGSurgeryWeldChassisBreach
   step: WGSurgeryStepSeatChassisPlating
   kind: Default
@@ -1637,8 +1743,8 @@
   icon:
     sprite: Objects/Tools/welder.rsi
     state: icon
-  name: wg-surgery-op-wfopwfsurgeryweldchassisbreach-wfsurgerystepweldchassisbreach
-  description: wg-surgery-op-wfopwfsurgeryweldchassisbreach-wfsurgerystepweldchassisbreach-desc
+  name: wg-surgery-op-wgopwgsurgeryweldchassisbreach-wgsurgerystepweldchassisbreach
+  description: wg-surgery-op-wgopwgsurgeryweldchassisbreach-wgsurgerystepweldchassisbreach-desc
   surgery: WGSurgeryWeldChassisBreach
   step: WGSurgeryStepWeldChassisBreach
   kind: Default
