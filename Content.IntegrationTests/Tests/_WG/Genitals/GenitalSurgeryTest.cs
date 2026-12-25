@@ -522,7 +522,8 @@ public sealed class GenitalSurgeryTest
 
         EntityUid patient = default;
         EntityUid tool = default;
-        var offered = new List<string>();
+        var offered = new List<SurgicalOperationOption>();
+        var anatomyOffered = 0;
 
         await server.WaitPost(() =>
         {
@@ -540,42 +541,42 @@ public sealed class GenitalSurgeryTest
             sEntMan.System<SurgicalSiteSystem>().Recalculate(torso);
 
             tool = sEntMan.SpawnEntity("Hemostat", coords);
-            offered = OfferedOperations(sEntMan, player.Body, patient, tool);
+            CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered);
         });
 
-        Assert.That(offered, Does.Contain("WGOrganManipulation"), "the plain organ operation must still be offered.");
-        Assert.That(offered.Count(IsAnatomyOperation), Is.Zero,
+        Assert.That(offered.Any(option => option.Operation.ID == "WGOrganManipulation"),
+            Is.True, "the plain organ operation must still be offered.");
+        Assert.That(anatomyOffered, Is.Zero,
             "a surgeon without adult content was offered anatomy operations.");
 
         await GenitalConsentTestHelpers.SetPlayerConsent(pair, MasterToggle, StripToggle, SurgeryToggle);
-        await server.WaitPost(() => offered = OfferedOperations(sEntMan, player.Body, patient, tool));
+        await server.WaitPost(() => CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered));
 
-        Assert.That(offered.Count(IsAnatomyOperation), Is.GreaterThanOrEqualTo(Procedures.Length),
+        Assert.That(anatomyOffered, Is.GreaterThanOrEqualTo(Procedures.Length),
             "a consented surgeon was not offered every anatomy removal.");
-        Assert.That(offered, Does.Contain("WGOrganManipulation"), "the plain operation must survive consent turning on.");
+        Assert.That(offered.Any(option => option.Operation.ID == "WGOrganManipulation"),
+            Is.True, "the plain operation must survive consent turning on.");
 
         await GenitalConsentTestHelpers.SetPlayerConsent(pair);
-        await server.WaitPost(() => offered = OfferedOperations(sEntMan, player.Body, patient, tool));
+        await server.WaitPost(() => CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered));
 
-        Assert.That(offered.Count(IsAnatomyOperation), Is.Zero,
+        Assert.That(anatomyOffered, Is.Zero,
             "turning adult content off did not remove the anatomy operations.");
 
         await pair.CleanReturnAsync();
     }
 
-    private static List<string> OfferedOperations(IEntityManager entMan, EntityUid surgeon, EntityUid patient, EntityUid tool)
+    private static void CountOffered(IEntityManager entMan, EntityUid surgeon, EntityUid patient, EntityUid tool,
+        out List<SurgicalOperationOption> offered, out int anatomyOffered)
     {
-        return entMan.System<Content.Server._WG.Surgery.SurgicalOperationSystem>()
-            .GetAvailableOperations(surgeon, patient, tool)
-            .Select(option => option.Operation.ID)
-            .ToList();
+        offered = entMan.System<Content.Server._WG.Surgery.SurgicalOperationSystem>()
+            .GetAvailableOperations(surgeon, patient, tool);
+        var anatomyOrgans = Procedures
+            .Select(procedure => GenitalOrgan(entMan, patient, procedure.Slot))
+            .OfType<EntityUid>()
+            .ToHashSet();
+        anatomyOffered = offered.Count(option => option.Organ is { } organ && anatomyOrgans.Contains(organ));
     }
-
-    private static bool IsAnatomyOperation(string id) => id.Contains("SurgeryRemovePenis") ||
-                                                         id.Contains("SurgeryRemoveTesticles") ||
-                                                         id.Contains("SurgeryRemoveVagina") ||
-                                                         id.Contains("SurgeryRemoveWomb") ||
-                                                         id.Contains("SurgeryRemoveBreasts");
 
     /// <summary>No procedure-specific popup key exists for the anatomy surgeries, so bystanders only see the generic organ lines.</summary>
     [Test]

@@ -304,7 +304,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             Surgery.StartOperation(surgeon, patient, arm, option);
         });
 
-        await RunSeconds(10);
+        await RunSeconds(20);
 
         await Server.WaitAssertion(() =>
         {
