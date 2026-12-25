@@ -19,6 +19,7 @@ namespace Content.Client._WG.Surgery;
 
 /// <summary>Client half of the surgical radial. The server sends the slices it has validated.</summary>
 [UsedImplicitly]
+[Virtual]
 public partial class SurgicalRadialBui : BoundUserInterface
 {
     private static readonly SpriteSpecifier DefaultIcon =
@@ -86,7 +87,7 @@ public partial class SurgicalRadialBui : BoundUserInterface
 
         if (_organWindow == null)
         {
-            _organWindow = new OrganSelectionWindow();
+            _organWindow = this.CreateDisposableControl<OrganSelectionWindow>();
             _organWindow.OnChosen += OnOrganChosen;
             _organWindow.OnCancelled += OnOrganCancelled;
         }
@@ -135,7 +136,7 @@ public partial class SurgicalRadialBui : BoundUserInterface
         container.InnerRadiusMultiplier = 0.42f;
         container.OuterRadiusMultiplier = 1.28f;
         container.ReserveSpaceForHiddenChildren = false;
-        container.DisposeAllChildren();
+        container.RemoveAllChildren();
 
         var first = _page * perPage;
         var last = Math.Min(options.Count, first + perPage);
@@ -226,13 +227,4 @@ public partial class SurgicalRadialBui : BoundUserInterface
         return rect;
     }
 
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        if (!disposing)
-            return;
-
-        _menu?.Dispose();
-        _organWindow?.Dispose();
-    }
 }

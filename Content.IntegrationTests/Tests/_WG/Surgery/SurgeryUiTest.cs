@@ -33,7 +33,7 @@ public sealed class SurgeryUiTest : GameTest
         {
             var window = new OperatingComputerWindow();
             Assert.That(window.Backdrop, Is.Not.Null);
-            window.Dispose();
+            window.Close();
         });
     }
 
@@ -59,7 +59,7 @@ public sealed class SurgeryUiTest : GameTest
                 "the ring is not centred in the window.");
             Assert.That(ringCenter.Y, Is.EqualTo(menuCenter.Y).Within(1f),
                 "the ring is not centred in the window.");
-            menu.Dispose();
+            menu.Close();
         });
     }
 
@@ -75,8 +75,7 @@ public sealed class SurgeryUiTest : GameTest
             Collect(window.Contents, labels, new List<Button>());
             Assert.That(labels.Any(label => label.Text?.Contains("Alpha") == true), Is.True);
             Assert.That(labels.Any(label => label.Text?.Contains("Beta") == true), Is.True);
-            if (window is IDisposable disposable)
-                disposable.Dispose();
+            window.Close();
         });
     }
 
@@ -107,10 +106,10 @@ public sealed class SurgeryUiTest : GameTest
         EntityUid patient = default;
         await Server.WaitPost(() =>
         {
-            table = Server.EntMan.SpawnEntity("OperatingTable", map.GridCoords);
-            computer = Server.EntMan.SpawnEntity("WGOperatingComputer",
+            table = Server.EntMan.SpawnAttachedTo("OperatingTable", map.GridCoords);
+            computer = Server.EntMan.SpawnAttachedTo("WGOperatingComputer",
                 map.GridCoords.Offset(new Vector2(1, 0)));
-            patient = Server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = Server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             if (ServerSession is { } session)
                 Server.PlayerMan.SetAttachedEntity(session, patient);
             Assert.That(Server.EntMan.System<SharedBuckleSystem>().TryBuckle(patient, null, table), Is.True);
@@ -159,10 +158,10 @@ public sealed class SurgeryUiTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            var table = Server.EntMan.SpawnEntity("OperatingTable", map.GridCoords);
-            computer = Server.EntMan.SpawnEntity("WGOperatingComputer",
+            var table = Server.EntMan.SpawnAttachedTo("OperatingTable", map.GridCoords);
+            computer = Server.EntMan.SpawnAttachedTo("WGOperatingComputer",
                 map.GridCoords.Offset(new Vector2(1, 0)));
-            patient = Server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = Server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             if (ServerSession is { } session)
                 Server.PlayerMan.SetAttachedEntity(session, patient);
             Assert.That(Server.EntMan.System<SharedBuckleSystem>().TryBuckle(patient, null, table), Is.True);
@@ -241,7 +240,7 @@ public sealed class SurgeryUiTest : GameTest
             });
 
             Assert.That(window.Options.ChildCount, Is.EqualTo(2));
-            window.Dispose();
+            window.Close();
         });
     }
 
@@ -254,10 +253,10 @@ public sealed class SurgeryUiTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            var table = Server.EntMan.SpawnEntity("OperatingTable", map.GridCoords);
-            computer = Server.EntMan.SpawnEntity("WGOperatingComputer",
+            var table = Server.EntMan.SpawnAttachedTo("OperatingTable", map.GridCoords);
+            computer = Server.EntMan.SpawnAttachedTo("WGOperatingComputer",
                 map.GridCoords.Offset(new Vector2(1, 0)));
-            patient = Server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = Server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             if (ServerSession is { } session)
                 Server.PlayerMan.SetAttachedEntity(session, patient);
             Assert.That(Server.EntMan.System<SharedBuckleSystem>().TryBuckle(patient, null, table), Is.True);
@@ -309,7 +308,7 @@ public sealed class SurgeryUiTest : GameTest
 
         await Server.WaitPost(() =>
         {
-            patient = Server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = Server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             if (ServerSession is { } session)
                 Server.PlayerMan.SetAttachedEntity(session, patient);
 

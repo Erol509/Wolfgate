@@ -31,6 +31,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
     [Dependency] private SurgicalSiteSystem _sites = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ResearchSystem _research = default!;
 
     private float _updateAccumulator;
@@ -148,6 +149,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
     {
         ent.Comp.Table = null;
         var xform = Transform(ent.Owner);
+        var origin = _transform.GetWorldPosition(xform);
         var query = EntityQueryEnumerator<OperatingTableComponent, TransformComponent>();
         EntityUid? nearest = null;
         var nearestDistance = float.MaxValue;
@@ -157,7 +159,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
             if (tableXform.MapID != xform.MapID)
                 continue;
 
-            var distance = (tableXform.WorldPosition - xform.WorldPosition).Length();
+            var distance = (_transform.GetWorldPosition(tableXform) - origin).Length();
             if (distance > 1.6f || distance >= nearestDistance)
                 continue;
 
@@ -350,12 +352,15 @@ public sealed partial class OperatingComputerSystem : EntitySystem
 
     private void FillOperations(OperatingComputerState state, EntityUid? patient, EntityUid? part)
     {
+        var available = patient is { } patientUid && part is { } partUid
+            ? _surgery.GetStateAvailableOperations(patientUid, partUid, (TargetBodyPart) state.Zone)
+                .ToHashSet()
+            : new HashSet<SurgicalOperationPrototype>();
+
         foreach (var operation in _surgery.AllOperations)
         {
             var entry = MakeOperationState(operation);
-            entry.ShowAsNext = patient is { } patientUid && part is { } partUid &&
-                               _surgery.IsStateAvailable(patientUid, partUid, operation,
-                                   (TargetBodyPart) state.Zone);
+            entry.ShowAsNext = available.Contains(operation);
             state.Operations.Add(entry);
         }
     }

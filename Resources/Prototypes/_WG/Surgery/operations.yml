@@ -376,3 +376,126 @@
   - component: Hemostat
   - quality: Prying
     speed: 1.5
+
+# Research tend-wound upgrades. An unlocked upgrade replaces the basic tend operations of the same
+# group once an operating computer near the patient is connected to a server that researched it.
+
+- type: surgicalOperation
+  id: WGImprovedTendWoundsBrute
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: brutekit
+  name: wg-surgery-op-improved-tend-wounds-brute
+  description: wg-surgery-op-improved-tend-wounds-brute-desc
+  surgery: WGSurgeryImprovedTendWoundsBrute
+  step: WGSurgeryStepImprovedTendBrute
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 4
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGImprovedWoundTending
+  replaces: TendWoundsBrute
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGImprovedTendWoundsBurn
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: burnkit
+  name: wg-surgery-op-improved-tend-wounds-burn
+  description: wg-surgery-op-improved-tend-wounds-burn-desc
+  surgery: WGSurgeryImprovedTendWoundsBurn
+  step: WGSurgeryStepImprovedTendBurn
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 4
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGImprovedWoundTending
+  replaces: TendWoundsBurn
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGAdvancedTendWoundsBrute
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: brutekit
+  name: wg-surgery-op-advanced-tend-wounds-brute
+  description: wg-surgery-op-advanced-tend-wounds-brute-desc
+  surgery: WGSurgeryAdvancedTendWoundsBrute
+  step: WGSurgeryStepAdvancedTendBrute
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 3
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGAdvancedSurgery
+  replaces: TendWoundsBrute
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGAdvancedTendWoundsBurn
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: burnkit
+  name: wg-surgery-op-advanced-tend-wounds-burn
+  description: wg-surgery-op-advanced-tend-wounds-burn-desc
+  surgery: WGSurgeryAdvancedTendWoundsBurn
+  step: WGSurgeryStepAdvancedTendBurn
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 3
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGAdvancedSurgery
+  replaces: TendWoundsBurn
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGExperimentalTendWoundsBrute
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: brutekit
+  name: wg-surgery-op-experimental-tend-wounds-brute
+  description: wg-surgery-op-experimental-tend-wounds-brute-desc
+  surgery: WGSurgeryExperimentalTendWoundsBrute
+  step: WGSurgeryStepExperimentalTendBrute
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 2
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGExperimentalSurgery
+  replaces: TendWoundsBrute
+  finishProcedure: true
+  tools:
+  - component: Tending
+
+- type: surgicalOperation
+  id: WGExperimentalTendWoundsBurn
+  icon:
+    sprite: Objects/Specific/Medical/firstaidkits.rsi
+    state: burnkit
+  name: wg-surgery-op-experimental-tend-wounds-burn
+  description: wg-surgery-op-experimental-tend-wounds-burn-desc
+  surgery: WGSurgeryExperimentalTendWoundsBurn
+  step: WGSurgeryStepExperimentalTendBurn
+  requirePreviousSteps: false
+  anyRequiredStates: [SkinCut, SkinOpen]
+  priority: 2
+  kind: Default
+  flags: [Locked, OperatingComputerUpgrade, Looping]
+  techUnlock: WGExperimentalSurgery
+  replaces: TendWoundsBurn
+  finishProcedure: true
+  tools:
+  - component: Tending

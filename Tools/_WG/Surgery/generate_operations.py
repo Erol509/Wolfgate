@@ -72,6 +72,12 @@ GENERIC_SURGERY_IDS = {
     "WGSurgeryScrewShell",
     "WGSurgeryOrganManipulation",
     "WGSurgeryImplantRemoval",
+    "WGSurgeryImprovedTendWoundsBrute",
+    "WGSurgeryImprovedTendWoundsBurn",
+    "WGSurgeryAdvancedTendWoundsBrute",
+    "WGSurgeryAdvancedTendWoundsBurn",
+    "WGSurgeryExperimentalTendWoundsBrute",
+    "WGSurgeryExperimentalTendWoundsBurn",
 }
 
 # The step's own tool components mapped to ghetto alternatives from /tg/station.
@@ -577,6 +583,10 @@ def main():
                 kind = "OrganManipulation"
             elif step_id == "SurgeryStepInsertOrgan":
                 kind = "OrganManipulation"
+            elif step_id == "SurgeryStepInsertItem":
+                kind = "CavityInsertion"
+            elif step_id == "SurgeryStepRemoveItem":
+                kind = "CavityRemoval"
 
             operation = {
                 "type": "surgicalOperation",
@@ -590,9 +600,13 @@ def main():
                 "surgery": surgery_id,
                 "step": step_id,
                 "kind": kind,
-                "priority": 10 + index,
+                "priority": -10 if step_id == "SurgeryStepInsertItem" else 10 + index,
                 "tools": tools_for(step),
             }
+            if surgery_id in ("SurgeryTendWoundsBrute", "WGSurgeryTendWoundsBruteDeep"):
+                operation["replaces"] = "TendWoundsBrute"
+            elif surgery_id in ("SurgeryTendWoundsBurn", "WGSurgeryTendWoundsBurnDeep"):
+                operation["replaces"] = "TendWoundsBurn"
             if required:
                 operation["requiredStates"] = required
             if any_required:

@@ -149,6 +149,13 @@ public sealed partial class WolfmedSurgeryBoneInjuryEffectComponent : Component
     [DataField] public bool Remove;
 }
 
+/// <summary>Scales the wound-closing strength of a tend-wounds step.</summary>
+[RegisterComponent, NetworkedComponent]
+public sealed partial class WolfmedSurgeryTendBoostComponent : Component
+{
+    [DataField] public float StrengthMultiplier = 1f;
+}
+
 /// <summary>Clamps or closes the incision wounds this operation opened.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class WolfmedSurgeryIncisionTreatmentEffectComponent : Component

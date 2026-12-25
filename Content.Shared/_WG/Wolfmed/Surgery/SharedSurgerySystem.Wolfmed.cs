@@ -140,12 +140,16 @@ public abstract partial class SharedSurgerySystem
     // Damage the step removes reaches a wound only through the routing's HealingMultiplier, a tenth of it, which is
     // too slow for the surgical way to close cuts and bruises. Wounds nothing closes and wounds refusing treatment are
     // untouched, because TreatWound raises the same attempt event a dressing does.
-    private void WolfmedTendWounds(EntityUid body, EntityUid part, string mainGroup)
+    private void WolfmedTendWounds(EntityUid body, EntityUid part, string mainGroup, EntityUid? step = null)
     {
         if (!HasComp<WoundHostComponent>(body))
             return;
 
-        var strength = FixedPoint2.New(MathF.Max(0f, _wolfmedCfg.GetCVar(WolfmedCVars.SurgeryTendStrength)));
+        var multiplier = step is { } stepEnt && TryComp<WolfmedSurgeryTendBoostComponent>(stepEnt, out var boost)
+            ? MathF.Max(0f, boost.StrengthMultiplier)
+            : 1f;
+        var strength = FixedPoint2.New(MathF.Max(0f,
+            _wolfmedCfg.GetCVar(WolfmedCVars.SurgeryTendStrength) * multiplier));
         if (strength <= FixedPoint2.Zero)
             return;
 

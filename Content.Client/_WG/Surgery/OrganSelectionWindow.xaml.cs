@@ -38,7 +38,7 @@ public sealed partial class OrganSelectionWindow : DefaultWindow
     /// <summary>Fills the list; a single organ is preselected so Enter-like confirmation still works.</summary>
     public void SetOptions(SurgicalOrganSelectState state)
     {
-        Options.DisposeAllChildren();
+        Options.RemoveAllChildren();
         _options.Clear();
         _selected = null;
         _chosen = false;

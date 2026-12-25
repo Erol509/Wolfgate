@@ -34,15 +34,15 @@ public sealed class OperatingComputerTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            table = SEntMan.SpawnEntity("OperatingTable", map.GridCoords);
+            table = SEntMan.SpawnAttachedTo("OperatingTable", map.GridCoords);
             var computerCoords = map.GridCoords.Offset(new System.Numerics.Vector2(1, 0));
-            computer = SEntMan.SpawnEntity("WGOperatingComputer", computerCoords);
-            patient = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            computer = SEntMan.SpawnAttachedTo("WGOperatingComputer", computerCoords);
+            patient = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
 
             Assert.That(SEntMan.System<SharedBuckleSystem>().TryBuckle(patient, null, table), Is.True,
                 "The test patient should buckle to the operating table.");
 
-            var scalpel = SEntMan.SpawnEntity("Scalpel", map.GridCoords);
+            var scalpel = SEntMan.SpawnAttachedTo("Scalpel", map.GridCoords);
             var used = new InteractUsingEvent(patient, scalpel, computer,
                 SEntMan.GetComponent<TransformComponent>(computer).Coordinates);
             SEntMan.EventBus.RaiseLocalEvent(computer, used);
@@ -66,7 +66,7 @@ public sealed class OperatingComputerTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            database = SEntMan.SpawnEntity("Wrench", map.GridCoords);
+            database = SEntMan.SpawnAttachedTo("Wrench", map.GridCoords);
             SEntMan.EnsureComponent<TechnologyDatabaseComponent>(database);
             SEntMan.System<ResearchSystem>().AddTechnology(database, "WGAdvancedSurgery");
         });

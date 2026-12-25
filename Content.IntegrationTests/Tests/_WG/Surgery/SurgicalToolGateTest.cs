@@ -29,8 +29,8 @@ public sealed class SurgicalToolGateTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            patient = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
-            surgeon = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            surgeon = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             SEntMan.System<StandingStateSystem>().Down(patient, playSound: false, dropHeldItems: false);
             var torso = SEntMan.System<SharedBodySystem>()
                 .GetBodyChildrenOfType(patient, BodyPartType.Torso).First().Id;
@@ -47,7 +47,7 @@ public sealed class SurgicalToolGateTest : WolfmedGameTest
             Assert.That(SProtoMan.Index<SurgicalOperationPrototype>("WGInciseSkin").Tools.Count, Is.GreaterThan(0),
                 "WGInciseSkin tools did not parse.");
 
-            var screwdriver = SEntMan.SpawnEntity("Screwdriver",
+            var screwdriver = SEntMan.SpawnAttachedTo("Screwdriver",
                 SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
             var options = SEntMan.System<SurgicalOperationSystem>()
                 .GetAvailableOperations(surgeon, patient, screwdriver);
@@ -61,7 +61,7 @@ public sealed class SurgicalToolGateTest : WolfmedGameTest
 
             SEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.IncisionOpenComponent>(torso);
             SEntMan.System<SurgicalSiteSystem>().Recalculate(torso);
-            var retractor = SEntMan.SpawnEntity("Retractor",
+            var retractor = SEntMan.SpawnAttachedTo("Retractor",
                 SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
             var afterCut = SEntMan.System<SurgicalOperationSystem>()
                 .GetAvailableOperations(surgeon, patient, retractor);
@@ -71,7 +71,7 @@ public sealed class SurgicalToolGateTest : WolfmedGameTest
 
             SEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.SkinRetractedComponent>(torso);
             SEntMan.System<SurgicalSiteSystem>().Recalculate(torso);
-            var hemostat = SEntMan.SpawnEntity("Hemostat",
+            var hemostat = SEntMan.SpawnAttachedTo("Hemostat",
                 SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
             var hemostatComponents = string.Join(",",
                 SEntMan.GetComponents(hemostat).Select(component => component.GetType().Name));

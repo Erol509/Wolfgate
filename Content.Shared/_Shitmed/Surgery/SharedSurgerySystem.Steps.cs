@@ -359,7 +359,7 @@ public abstract partial class SharedSurgerySystem
         // WOLFGATE(Surgery) START: an arm tends its hand too, and a leg its foot; wounds with no damage left still close.
         foreach (var part in WolfmedTendGroup(args.Part))
         {
-            if (WolfmedTendUndamaged(args.Body, part, ent.Comp.MainGroup, group))
+            if (WolfmedTendUndamaged(args.Body, part, ent.Comp.MainGroup, group, ent.Owner))
                 continue;
 
             if (!HasDamageGroup(args.Body, group, out var damageable)
@@ -379,7 +379,7 @@ public abstract partial class SharedSurgerySystem
 
             var ev = new SurgeryStepDamageEvent(args.User, args.Body, part, args.Surgery, adjustedDamage, 2.5f); // 0.5 -> 2.5f part damage, buffed wound surgery tending - Mono
             RaiseLocalEvent(args.Body, ref ev);
-            WolfmedTendWounds(args.Body, part, ent.Comp.MainGroup); // WOLFGATE(Wolfmed): AUTODOC4: HOOK 27 - close the part's own wounds too
+            WolfmedTendWounds(args.Body, part, ent.Comp.MainGroup, ent.Owner); // WOLFGATE(Wolfmed): AUTODOC4: HOOK 27 - close the part's own wounds too
         }
         // WOLFGATE END
     }
@@ -424,31 +424,16 @@ public abstract partial class SharedSurgerySystem
 
     private void OnCavityStep(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepEvent args)
     {
-        if (!TryComp(args.Part, out BodyPartComponent? partComp) || partComp.PartType != BodyPartType.Torso)
-            return;
-
-        var activeHandEntity = _hands.EnumerateHeld(args.User).FirstOrDefault();
-        if (activeHandEntity != default
-            && ent.Comp.Action == "Insert"
-            && TryComp(activeHandEntity, out ItemComponent? itemComp)
-            && (itemComp.Size.Id == "Tiny"
-            || itemComp.Size.Id == "Small"))
-            _itemSlotsSystem.TryInsert(ent, partComp.ItemInsertionSlot, activeHandEntity, args.User);
-        else if (ent.Comp.Action == "Remove")
-            _itemSlotsSystem.TryEjectToHands(ent, partComp.ItemInsertionSlot, args.User);
+        // WOLFGATE(Surgery): validate the item and move it out of its hand or tray cleanly.
+        WolfmedCavityStep(ent, ref args);
+        // WOLFGATE END
     }
 
     private void OnCavityCheck(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        // Normally this check would simply be partComp.ItemInsertionSlot.HasItem, but as mentioned before,
-        // For whatever reason it's not instantiating the field on the clientside after the wizmerge.
-        if (!TryComp(args.Part, out BodyPartComponent? partComp)
-            || !TryComp(args.Part, out ItemSlotsComponent? itemComp)
-            || ent.Comp.Action == "Insert"
-            && !itemComp.Slots[partComp.ContainerName].HasItem
-            || ent.Comp.Action == "Remove"
-            && itemComp.Slots[partComp.ContainerName].HasItem)
-            args.Cancelled = true;
+        // WOLFGATE(Surgery): read the part's own item slot without assuming it was duplicated client-side.
+        WolfmedCavityCheck(ent, ref args);
+        // WOLFGATE END
     }
 
     // 2 mono function

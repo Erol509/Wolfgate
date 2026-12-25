@@ -7,28 +7,32 @@ using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Medical.Surgery.Tools;
 using Content.Shared._WG.Surgery;
 using Content.Shared._WG.Wolfmed.Surgery;
+using Content.Server.Research.Systems;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
-using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Buckle.Components;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
-using Content.Shared.Research.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Implants;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Popups;
+using Content.Shared.Research.Components;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Tools;
+using Content.Shared.Verbs;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
-using Robust.Server.GameObjects;
 
 namespace Content.Server._WG.Surgery;
 
@@ -37,6 +41,8 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
 {
     private const float FailureThreshold = 2.5f;
     private const float FailureChancePerSecond = 10f;
+    private static readonly ProtoId<DamageTypePrototype> BluntDamageType = "Blunt";
+    private static readonly ProtoId<DamageTypePrototype> BloodlossDamageType = "Bloodloss";
 
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -47,8 +53,8 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private SharedSubdermalImplantSystem _implants = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private ResearchSystem _research = default!;
     [Dependency] private WolfmedSurgeryConditionSystem _wolfmedConditions = default!;
-    [Dependency] private Content.Shared._WG.Genitals.Systems.GenitalConsentSystem _genitalConsent = default!;
 
     private readonly HashSet<string> _unlocked = new();
 
@@ -59,6 +65,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         SubscribeLocalEvent<SurgeryTargetComponent, InteractUsingEvent>(OnBodyInteractUsing);
         SubscribeLocalEvent<BodyPartComponent, InteractUsingEvent>(OnPartInteractUsing);
         SubscribeLocalEvent<SurgeryTargetComponent, InteractHandEvent>(OnBodyInteractHand);
+        SubscribeLocalEvent<SurgeryTargetComponent, GetVerbsEvent<AlternativeVerb>>(OnBodyVerbs);
 
         Subs.BuiEvents<SurgeryTargetComponent>(SurgeryUIKey.Key, subs =>
         {
@@ -77,6 +84,52 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
 
     protected override bool IsOperationUnlocked(SurgicalOperationPrototype operation) =>
         !operation.Flags.HasFlag(SurgicalOperationFlags.Locked) || _unlocked.Contains(operation.ID);
+
+    protected override bool IsOperationUnlocked(SurgicalOperationPrototype operation, EntityUid user, EntityUid target)
+    {
+        if (!operation.Flags.HasFlag(SurgicalOperationFlags.OperatingComputerUpgrade))
+            return IsOperationUnlocked(operation);
+
+        return operation.TechUnlock is { } tech && HasOperatingComputerResearch(target, tech);
+    }
+
+    /// <summary>Whether an operating computer near the patient is linked to a server that knows this technology.</summary>
+    private bool HasOperatingComputerResearch(EntityUid patient, string technology)
+    {
+        var patientCoords = _transform.GetMapCoordinates(patient);
+        var query = EntityQueryEnumerator<OperatingComputerComponent, ResearchClientComponent, TransformComponent>();
+        while (query.MoveNext(out _, out var computer, out var client, out var xform))
+        {
+            if (!ComputerCoversPatient(computer, client, patient, xform, patientCoords))
+                continue;
+
+            if (client.Server is not { } server || !_research.IsTechnologyUnlocked(server, technology))
+                continue;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool ComputerCoversPatient(
+        OperatingComputerComponent computer,
+        ResearchClientComponent client,
+        EntityUid patient,
+        TransformComponent computerXform,
+        Robust.Shared.Map.MapCoordinates patientCoords)
+    {
+        if (!client.ConnectedToServer)
+            return false;
+
+        if (computer.Patient == patient)
+            return true;
+
+        if (computerXform.MapID != patientCoords.MapId)
+            return false;
+
+        return (_transform.GetWorldPosition(computerXform) - patientCoords.Position).Length() <= 2.5f;
+    }
 
     private void OnRoundRestart(RoundRestartCleanupEvent args) => _unlocked.Clear();
 
@@ -254,6 +307,26 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             args.Handled = true;
     }
 
+    private void OnBodyVerbs(Entity<SurgeryTargetComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || args.Using is not { } used)
+            return;
+
+        var option = GetAvailableOperations(args.User, ent.Owner, used)
+            .FirstOrDefault(candidate => candidate.Operation.Kind == SurgicalOperationKind.CavityInsertion);
+        if (option == null)
+            return;
+
+        var user = args.User;
+        var target = ent.Owner;
+        args.Verbs.Add(new AlternativeVerb
+        {
+            Text = Loc.GetString("surgery-verb-insert-cavity", ("item", Name(used))),
+            Priority = 1,
+            Act = () => StartOperation(user, target, used, option),
+        });
+    }
+
     private bool TryBeginFromInteraction(EntityUid user, EntityUid target, EntityUid? tool)
     {
         if (!_netManager.IsServer)
@@ -279,6 +352,22 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             return true;
         }
 
+        // Cavity insertion is opt-in: ordinary items must keep their own interactions (health analyzer, etc.),
+        // and even a surgical tool opens the radial so an item is never put inside someone by a single click.
+        if (options.Count == 1 && options[0].Operation.Kind == SurgicalOperationKind.CavityInsertion)
+        {
+            if (tool is not { } used || !HasComp<SurgeryToolComponent>(used))
+                return false;
+
+            if (!_ui.TryOpenUi(target, SurgeryUIKey.Key, user))
+                return false;
+
+            _ui.SetUiState(target, SurgeryUIKey.Key,
+                new SurgicalRadialState(GetNetEntity(target), GetNetEntity(options[0].Part),
+                    new List<SurgicalRadialOption> { new(0, options[0]) }));
+            return true;
+        }
+
         if (options.Count == 1)
         {
             StartOperation(user, target, tool, options[0]);
@@ -293,6 +382,9 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         // choice instead of swallowing the interaction.
         if (!_ui.TryOpenUi(target, SurgeryUIKey.Key, user))
         {
+            if (options[0].Operation.Kind == SurgicalOperationKind.CavityInsertion)
+                return false;
+
             StartOperation(user, target, tool, options[0]);
             return true;
         }
@@ -607,7 +699,12 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
                 ApplyOrganManipulation(option, user, target);
                 break;
             case SurgicalOperationKind.CavityRemoval:
-                ApplyCavityRemoval(option, user, target);
+                if (!ApplyCavityRemoval(option, user, target))
+                    return;
+                break;
+            case SurgicalOperationKind.CavityInsertion:
+                if (!ApplyCavityInsertion(option, user, target))
+                    return;
                 break;
             case SurgicalOperationKind.ImplantRemoval:
                 ApplyImplantRemoval(option, user, target);
@@ -702,16 +799,61 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             _transform.SetCoordinates(implant, Transform(target).Coordinates);
     }
 
-    private void ApplyCavityRemoval(SurgicalOperationOption option, EntityUid user, EntityUid target)
+    private bool ApplyCavityRemoval(SurgicalOperationOption option, EntityUid user, EntityUid target)
     {
-        if (!TryComp<BodyPartComponent>(option.Part, out var partComp))
-            return;
+        if (!TryComp<BodyPartComponent>(option.Part, out var partComp) ||
+            !_itemSlots.TryGetSlot(option.Part, partComp.ContainerName, out var slot) ||
+            !slot.HasItem)
+        {
+            return false;
+        }
 
-        if (!_itemSlots.TryGetSlot(option.Part, partComp.ContainerName, out var slot))
-            return;
+        if (slot.Item is { } item && HasComp<WGGhostCavityItemComponent>(item))
+        {
+            if (!_itemSlots.TryEject(option.Part, slot, null, out var ghost))
+                return false;
 
-        _itemSlots.TryEjectToHands(option.Part, slot, user);
-        _sites.SetState(option.Part, SurgeryState.CavityWidened, false);
+            QueueDel(ghost.Value);
+            return true;
+        }
+
+        return _itemSlots.TryEjectToHands(option.Part, slot, user);
+    }
+
+    private bool ApplyCavityInsertion(SurgicalOperationOption option, EntityUid user, EntityUid target)
+    {
+        if (!TryComp<BodyPartComponent>(option.Part, out var partComp) ||
+            !_itemSlots.TryGetSlot(option.Part, partComp.ContainerName, out var slot) ||
+            slot.HasItem)
+        {
+            return false;
+        }
+
+        var held = option.Tool ?? _handsSystem.GetActiveItem(user);
+        if (held is not { } item)
+            return false;
+
+        var prepared = SurgicalCavityHelper.PrepareForCavity(EntityManager, user, item,
+            _transform.GetMapCoordinates(option.Part));
+        if (prepared is not { } insert)
+            return false;
+
+        if (!_itemSlots.CanInsert(option.Part, insert, user, slot))
+        {
+            if (insert != item)
+                QueueDel(insert);
+            return false;
+        }
+
+        if (insert == item && _handsSystem.IsHolding(user, item) && !_handsSystem.TryDrop(user, item))
+            return false;
+
+        if (_itemSlots.TryInsert(option.Part, slot, insert, user))
+            return true;
+
+        if (insert != item)
+            QueueDel(insert);
+        return false;
     }
 
     private void ApplyFailure(SurgicalOperationOption option, EntityUid user, EntityUid target)
@@ -719,13 +861,13 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         var part = option.Part;
         if (TryComp(part, out BodyPartComponent? partComp) && HasComp<DamageableComponent>(target))
         {
-            var damage = new DamageSpecifier(_prototypes.Index<DamageTypePrototype>("Blunt"), option.Operation.FailureDamage);
+            var damage = new DamageSpecifier(_prototypes.Index(BluntDamageType), option.Operation.FailureDamage);
             _damageable.TryChangeDamage(target, damage, true, origin: user, canSever: false,
                 targetPart: _body.GetTargetBodyPart(partComp));
 
             if (option.Operation.FailureBloodloss > 0f)
             {
-                var blood = new DamageSpecifier(_prototypes.Index<DamageTypePrototype>("Bloodloss"),
+                var blood = new DamageSpecifier(_prototypes.Index(BloodlossDamageType),
                     option.Operation.FailureBloodloss);
                 _damageable.TryChangeDamage(target, blood, true, origin: user, canSever: false);
             }

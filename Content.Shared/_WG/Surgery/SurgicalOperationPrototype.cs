@@ -50,6 +50,11 @@ public enum SurgicalOperationFlags : ushort
 
     /// <summary>Only a robotic surgeon (a chassis) may perform this.</summary>
     Mechanic = 1 << 12,
+
+    /// <summary>
+    /// Requires an operating computer connected nearby to a research server with the operation's technology.
+    /// </summary>
+    OperatingComputerUpgrade = 1 << 13,
 }
 
 /// <summary>How an operation gathers its choices and applies its effects.</summary>
@@ -69,6 +74,9 @@ public enum SurgicalOperationKind : byte
 
     /// <summary>Remove the item lodged in the chest cavity.</summary>
     CavityRemoval,
+
+    /// <summary>Put the held item into the chest cavity.</summary>
+    CavityInsertion,
 
     /// <summary>Search the patient for a subdermal implant and take it out.</summary>
     ImplantRemoval,
@@ -110,7 +118,7 @@ public partial struct SurgicalToolEntry
 /// <summary>
 /// A state-gated surgical operation, the equivalent of /tg/station's <c>datum/surgery_operation</c>.
 /// </summary>
-[Prototype("surgicalOperation")]
+[Prototype]
 public sealed partial class SurgicalOperationPrototype : IPrototype
 {
     /// <inheritdoc/>
@@ -232,7 +240,10 @@ public sealed partial class SurgicalOperationPrototype : IPrototype
     [DataField]
     public int Priority;
 
-    /// <summary>When set, an operation with the same group supersedes this one once available.</summary>
+    /// <summary>
+    /// Replacement group or operation id this operation supersedes. Operations sharing a group keep only
+    /// the available one with the lowest priority; a matching id also supersedes that specific operation.
+    /// </summary>
     [DataField]
     public string? Replaces;
 

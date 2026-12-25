@@ -540,7 +540,7 @@ public sealed class GenitalSurgeryTest
             sEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.InternalBleedersClampedComponent>(torso);
             sEntMan.System<SurgicalSiteSystem>().Recalculate(torso);
 
-            tool = sEntMan.SpawnEntity("Hemostat", coords);
+            tool = sEntMan.Spawn("Hemostat", coords);
             CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered);
         });
 

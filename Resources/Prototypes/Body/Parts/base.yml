@@ -44,6 +44,12 @@
     # Shitmed Change Start
     toolName: "a torso"
     containerName: "torso_slot"
+    # WOLFGATE(Surgery): the cavity is surgery-only; clicking an item on a torso never inserts it.
+    itemInsertionSlot:
+      insertOnInteract: false
+      ejectOnInteract: false
+      disableEject: true
+      swap: false
     children:
       right arm:
         id: right arm

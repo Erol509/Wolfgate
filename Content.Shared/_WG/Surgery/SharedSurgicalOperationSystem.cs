@@ -84,7 +84,16 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
 
     /// <summary>Whether an operation has been unlocked by research. Always true for unlocked operations.</summary>
     protected virtual bool IsOperationUnlocked(SurgicalOperationPrototype operation) =>
-        !operation.Flags.HasFlag(SurgicalOperationFlags.Locked);
+        !operation.Flags.HasFlag(SurgicalOperationFlags.Locked) &&
+        !operation.Flags.HasFlag(SurgicalOperationFlags.OperatingComputerUpgrade);
+
+    /// <summary>Whether the operation is unlocked in the context of this patient and surgeon.</summary>
+    protected virtual bool IsOperationUnlocked(SurgicalOperationPrototype operation, EntityUid user, EntityUid target) =>
+        !operation.Flags.HasFlag(SurgicalOperationFlags.OperatingComputerUpgrade) && IsOperationUnlocked(operation);
+
+    private static bool IsResearchGated(SurgicalOperationPrototype operation) =>
+        operation.Flags.HasFlag(SurgicalOperationFlags.Locked) ||
+        operation.Flags.HasFlag(SurgicalOperationFlags.OperatingComputerUpgrade);
 
     /// <summary>All operations currently offered by the surgeon's tool and the target's state.</summary>
     /// <param name="collapseOrganOptions">
@@ -114,7 +123,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
 
         foreach (var operation in _operations)
         {
-            if (operation.Flags.HasFlag(SurgicalOperationFlags.Locked) && !IsOperationUnlocked(operation))
+            if (IsResearchGated(operation) && !IsOperationUnlocked(operation, user, target))
                 continue;
 
             if (!TryGetTargetPart(user, target, operation, zone, out var part))
@@ -135,7 +144,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             results.AddRange(options);
         }
 
-        return results;
+        return WithoutSupersededOptions(results);
     }
 
     /// <summary>Revalidates one specific choice; this is what the server runs before starting a do-after.</summary>
@@ -372,6 +381,8 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
                 return TryGetTendOptions(operation, part, options);
             case SurgicalOperationKind.CavityRemoval:
                 return TryGetCavityOptions(operation, part, options);
+            case SurgicalOperationKind.CavityInsertion:
+                return TryGetCavityInsertionOptions(operation, user, part, tool, options);
             default:
                 options.Add(MakeOption(operation, part, tool));
                 return true;
@@ -504,6 +515,95 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             name: Loc.GetString("surgery-option-remove-cavity-item", ("item", Name(item))),
             description: Loc.GetString("surgery-option-remove-cavity-item-desc", ("item", Name(item)))));
         return true;
+    }
+
+    private bool TryGetCavityInsertionOptions(
+        SurgicalOperationPrototype operation,
+        EntityUid user,
+        EntityUid part,
+        EntityUid? tool,
+        List<SurgicalOperationOption> options)
+    {
+        if (tool is not { } held ||
+            !TryComp<BodyPartComponent>(part, out var bodyPart) ||
+            !_itemSlots.TryGetSlot(part, bodyPart.ContainerName, out var slot) ||
+            slot.HasItem ||
+            !SurgicalCavityHelper.IsInsertable(EntityManager, user, held))
+        {
+            return false;
+        }
+
+        options.Add(MakeOption(operation, part, tool,
+            name: Loc.GetString("surgery-option-insert-cavity-item", ("item", Name(held))),
+            description: Loc.GetString("surgery-option-insert-cavity-item-desc", ("item", Name(held)))));
+        return true;
+    }
+
+    private static bool Replaces(SurgicalOperationPrototype replacement, SurgicalOperationPrototype existing)
+    {
+        if (string.IsNullOrEmpty(replacement.Replaces))
+            return false;
+
+        if (replacement.Replaces == existing.ID)
+            return true;
+
+        if (string.IsNullOrEmpty(existing.Replaces) || replacement.Replaces != existing.Replaces)
+            return false;
+
+        if (replacement.Priority != existing.Priority)
+            return replacement.Priority < existing.Priority;
+
+        return string.CompareOrdinal(replacement.ID, existing.ID) < 0;
+    }
+
+    private static List<SurgicalOperationOption> WithoutSupersededOptions(List<SurgicalOperationOption> options)
+    {
+        if (options.Count < 2)
+            return options;
+
+        var kept = new List<SurgicalOperationOption>(options.Count);
+        foreach (var option in options)
+        {
+            var replaced = false;
+            foreach (var other in options)
+            {
+                if (!ReferenceEquals(other, option) && Replaces(other.Operation, option.Operation))
+                {
+                    replaced = true;
+                    break;
+                }
+            }
+
+            if (!replaced)
+                kept.Add(option);
+        }
+
+        return kept;
+    }
+
+    private static List<SurgicalOperationPrototype> WithoutSupersededOperations(List<SurgicalOperationPrototype> operations)
+    {
+        if (operations.Count < 2)
+            return operations;
+
+        var kept = new List<SurgicalOperationPrototype>(operations.Count);
+        foreach (var operation in operations)
+        {
+            var replaced = false;
+            foreach (var other in operations)
+            {
+                if (!ReferenceEquals(other, operation) && Replaces(other, operation))
+                {
+                    replaced = true;
+                    break;
+                }
+            }
+
+            if (!replaced)
+                kept.Add(operation);
+        }
+
+        return kept;
     }
 
     private bool MatchesOrganFilter(SurgicalOperationPrototype operation, EntityUid organ)
@@ -639,7 +739,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
 
     private string? GetEntryToolName(SurgicalToolEntry entry, EntityUid tool)
     {
-        foreach (var component in EntityManager.GetComponents(tool))
+        foreach (var component in AllComps(tool))
         {
             if (component is Content.Shared._Shitmed.Medical.Surgery.Tools.ISurgeryToolComponent surgeryTool)
                 return Loc.GetString(surgeryTool.ToolName);
@@ -707,7 +807,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         var zone = GetSelectedZone(user);
         foreach (var operation in _operations)
         {
-            if (operation.Flags.HasFlag(SurgicalOperationFlags.Locked) && !IsOperationUnlocked(operation))
+            if (IsResearchGated(operation) && !IsOperationUnlocked(operation, user, target))
                 continue;
 
             if (!TryGetTargetPart(user, target, operation, zone, out var part))
@@ -722,7 +822,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             results.AddRange(options);
         }
 
-        return results;
+        return WithoutSupersededOptions(results);
     }
 
     /// <summary>
@@ -736,7 +836,44 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         SurgicalOperationPrototype operation,
         TargetBodyPart? zone = null)
     {
-        if (!TryComp<SurgicalSiteComponent>(part, out _))
+        if (!IsStateAvailableRaw(patient, part, operation, zone))
+            return false;
+
+        foreach (var other in _operations)
+        {
+            if (ReferenceEquals(other, operation) || !Replaces(other, operation))
+                continue;
+
+            if (IsStateAvailableRaw(patient, part, other, zone))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>State-available operations after removing operations replaced by a better unlocked one.</summary>
+    public List<SurgicalOperationPrototype> GetStateAvailableOperations(
+        EntityUid patient,
+        EntityUid part,
+        TargetBodyPart? zone = null)
+    {
+        var available = new List<SurgicalOperationPrototype>();
+        foreach (var operation in _operations)
+        {
+            if (IsStateAvailableRaw(patient, part, operation, zone))
+                available.Add(operation);
+        }
+
+        return WithoutSupersededOperations(available);
+    }
+
+    private bool IsStateAvailableRaw(
+        EntityUid patient,
+        EntityUid part,
+        SurgicalOperationPrototype operation,
+        TargetBodyPart? zone = null)
+    {
+        if (!HasComp<BodyPartComponent>(part))
             return false;
 
         if (operation.Zones is { } zones && zone is { } current && (zones & current) == 0)
@@ -750,7 +887,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
                 return false;
         }
 
-        if (operation.Flags.HasFlag(SurgicalOperationFlags.Locked) && !IsOperationUnlocked(operation))
+        if (IsResearchGated(operation) && !IsOperationUnlocked(operation, patient, patient))
             return false;
 
         var state = operation.StoredStateOnly ? _sites.GetState(part) : GetEffectiveStateSafe(part);

@@ -261,8 +261,8 @@
   description: wg-surgery-op-wgopsurgeryinsertitem-surgerystepinsertitem-desc
   surgery: SurgeryInsertItem
   step: SurgeryStepInsertItem
-  kind: Default
-  priority: 10
+  kind: CavityInsertion
+  priority: -10
   tools:
   - anyItem: true
     speed: 1.0
@@ -282,7 +282,7 @@
   description: wg-surgery-op-wgopsurgeryinsertitem-surgerystepremoveitem-desc
   surgery: SurgeryInsertItem
   step: SurgeryStepRemoveItem
-  kind: Default
+  kind: CavityRemoval
   priority: 11
   tools:
   - anyItem: true
@@ -395,6 +395,7 @@
   tools:
   - component: Tending
     speed: 1.0
+  replaces: TendWoundsBrute
   anyRequiredStates:
   - SkinCut
   - SkinOpen
@@ -415,6 +416,7 @@
   tools:
   - component: Tending
     speed: 1.0
+  replaces: TendWoundsBurn
   anyRequiredStates:
   - SkinCut
   - SkinOpen
@@ -1684,6 +1686,7 @@
   tools:
   - component: Tending
     speed: 1.0
+  replaces: TendWoundsBrute
   anyRequiredStates:
   - SkinCut
   - SkinOpen
@@ -1704,6 +1707,7 @@
   tools:
   - component: Tending
     speed: 1.0
+  replaces: TendWoundsBurn
   anyRequiredStates:
   - SkinCut
   - SkinOpen

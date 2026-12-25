@@ -6,7 +6,7 @@ namespace Content.Shared._WG.Surgery;
 /// Species anatomy as surgery sees it. Keyed by the body part's species id; species without an entry are
 /// treated as having skin, bones and blood vessels.
 /// </summary>
-[Prototype("surgicalAnatomy")]
+[Prototype]
 public sealed partial class SurgicalAnatomyPrototype : IPrototype
 {
     /// <inheritdoc/>

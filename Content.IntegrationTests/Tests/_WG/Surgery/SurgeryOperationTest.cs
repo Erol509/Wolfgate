@@ -46,7 +46,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            patient = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             torso = Body.GetBodyChildrenOfType(patient, BodyPartType.Torso).First().Id;
             Standing.Down(patient, playSound: false, dropHeldItems: false);
         });
@@ -61,7 +61,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            surgeon = SEntMan.SpawnEntity("MobHuman", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
+            surgeon = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
             if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
                 targeting.Target = TargetBodyPart.Torso;
         });
@@ -106,8 +106,8 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            scalpel = SEntMan.SpawnEntity("Scalpel", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
-            retractor = SEntMan.SpawnEntity("Retractor", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
+            scalpel = SEntMan.SpawnAttachedTo("Scalpel", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
+            retractor = SEntMan.SpawnAttachedTo("Retractor", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
 
             var options = Surgery.GetAvailableOperations(surgeon, patient, scalpel);
             Assert.That(options.Any(option => option.Operation.ID == "WGInciseSkin"), Is.True,
@@ -129,8 +129,8 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
-            scalpel = SEntMan.SpawnEntity("Scalpel", coords);
-            retractor = SEntMan.SpawnEntity("Retractor", coords);
+            scalpel = SEntMan.SpawnAttachedTo("Scalpel", coords);
+            retractor = SEntMan.SpawnAttachedTo("Retractor", coords);
             Hands.TryPickupAnyHand(surgeon, scalpel);
 
             var option = Surgery.GetAvailableOperations(surgeon, patient, scalpel)
@@ -164,7 +164,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
-            cautery = SEntMan.SpawnEntity("Cautery", coords);
+            cautery = SEntMan.SpawnAttachedTo("Cautery", coords);
             Hands.TryPickupAnyHand(surgeon, cautery);
 
             SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
@@ -196,7 +196,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
-            boneGel = SEntMan.SpawnEntity("BoneGel", coords);
+            boneGel = SEntMan.SpawnAttachedTo("BoneGel", coords);
             Hands.TryPickupAnyHand(surgeon, boneGel);
 
             SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
@@ -238,7 +238,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
-            hemostat = SEntMan.SpawnEntity("Hemostat", coords);
+            hemostat = SEntMan.SpawnAttachedTo("Hemostat", coords);
             Hands.TryPickupAnyHand(surgeon, hemostat);
 
             SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
@@ -319,7 +319,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
                 Is.False, "a reattached arm should stop being offered for attachment.");
 
             var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
-            var scalpel = SEntMan.SpawnEntity("Scalpel", coords);
+            var scalpel = SEntMan.SpawnAttachedTo("Scalpel", coords);
             Hands.TryPickupAnyHand(surgeon, scalpel);
             if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
                 targeting.Target = TargetBodyPart.LeftArm;
@@ -362,8 +362,8 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
         {
             var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
             arm = Body.GetBodyChildrenOfType(patient, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).First().Id;
-            saw = SEntMan.SpawnEntity("Saw", coords);
-            hemostat = SEntMan.SpawnEntity("Hemostat", coords);
+            saw = SEntMan.SpawnAttachedTo("Saw", coords);
+            hemostat = SEntMan.SpawnAttachedTo("Hemostat", coords);
             Assert.That(Hands.TryPickupAnyHand(surgeon, saw), Is.True);
             Assert.That(Hands.TryPickupAnyHand(surgeon, hemostat), Is.True);
             SetActive(saw);
@@ -435,7 +435,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            skeleton = SEntMan.SpawnEntity("MobSkeletonPerson", map.GridCoords);
+            skeleton = SEntMan.SpawnAttachedTo("MobSkeletonPerson", map.GridCoords);
             torso = Body.GetBodyChildrenOfType(skeleton, BodyPartType.Torso).First().Id;
             arm = Body.GetBodyChildrenOfType(skeleton, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).First().Id;
             Standing.Down(skeleton, playSound: false, dropHeldItems: false);
@@ -443,7 +443,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             Assert.That(Body.DetachPart(torso, "left arm", arm), Is.True);
             Assert.That(Sites.HasSkin(torso), Is.False, "the skeleton's torso should not require a skin incision.");
 
-            surgeon = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            surgeon = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
                 targeting.Target = TargetBodyPart.Torso;
             Assert.That(Hands.TryPickupAnyHand(surgeon, arm), Is.True);
@@ -465,7 +465,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
         {
             arm = Body.GetBodyChildrenOfType(patient, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).First().Id;
             Assert.That(Body.DetachPart(torso, "left arm", arm), Is.True);
-            scalpel = SEntMan.SpawnEntity("Scalpel", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
+            scalpel = SEntMan.SpawnAttachedTo("Scalpel", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
             Hands.TryPickupAnyHand(surgeon, scalpel);
 
             Assert.DoesNotThrow(() => Surgery.GetAvailableOperations(surgeon, arm, scalpel),
@@ -486,7 +486,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
                 targeting.Target = TargetBodyPart.LeftArm;
 
-            var scalpel = SEntMan.SpawnEntity("Scalpel", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
+            var scalpel = SEntMan.SpawnAttachedTo("Scalpel", SEntMan.GetComponent<TransformComponent>(patient).Coordinates);
             Assert.That(Surgery.GetAvailableOperations(surgeon, patient, scalpel)
                     .Any(option => option.Operation.ID == "WGInciseOrgans"),
                 Is.False, "organ incision belongs on the head or torso, not on a limb.");

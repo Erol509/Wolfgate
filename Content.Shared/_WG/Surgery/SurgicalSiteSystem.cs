@@ -93,8 +93,8 @@ public sealed partial class SurgicalSiteSystem : EntitySystem
 
     private void OnPartStartup(Entity<BodyPartComponent> ent, ref ComponentStartup args)
     {
-        EnsureComp<SurgicalSiteComponent>(ent);
-        Recalculate(ent);
+        // Parts need no cached site until a marker makes their state non-default; adding one on startup
+        // would mutate every body part prototype during spawn.
     }
 
     private void OnPartAdded(Entity<BodyPartComponent> ent, ref BodyPartAddedEvent args)
@@ -110,9 +110,6 @@ public sealed partial class SurgicalSiteSystem : EntitySystem
     /// <summary>Recomputes the cached state of a part from its marker components.</summary>
     public void Recalculate(EntityUid part)
     {
-        if (!TryComp<SurgicalSiteComponent>(part, out var site))
-            return;
-
         var state = SurgeryState.None;
 
         if (HasComp<IncisionOpenComponent>(part))
@@ -141,6 +138,14 @@ public sealed partial class SurgicalSiteSystem : EntitySystem
         // Pulled-back skin supersedes a mere cut.
         if (state.HasAny(SurgeryState.SkinOpen))
             state &= ~SurgeryState.SkinCut;
+
+        if (!TryComp<SurgicalSiteComponent>(part, out var site))
+        {
+            if (state == SurgeryState.None)
+                return;
+
+            site = EnsureComp<SurgicalSiteComponent>(part);
+        }
 
         if (site.State == state)
             return;
@@ -244,6 +249,15 @@ public sealed partial class SurgicalSiteSystem : EntitySystem
     /// <summary>Adds or removes one state on a part by toggling its marker component.</summary>
     public void SetState(EntityUid part, SurgeryState state, bool value)
     {
+        // Setting an already-default state on an unmarked part must not create a component.
+        if (!value && !HasComp<SurgicalSiteComponent>(part))
+            return;
+
+        SetStateCore(part, state, value);
+    }
+
+    private void SetStateCore(EntityUid part, SurgeryState state, bool value)
+    {
         switch (state)
         {
             case SurgeryState.SkinCut:
@@ -321,9 +335,14 @@ public sealed partial class SurgicalSiteSystem : EntitySystem
     private void SetMarker<T>(EntityUid part, bool value) where T : IComponent, new()
     {
         if (value)
+        {
+            EnsureComp<SurgicalSiteComponent>(part);
             EnsureComp<T>(part);
+        }
         else if (HasComp<T>(part))
+        {
             RemComp<T>(part);
+        }
     }
 
     /// <summary>Human readable state lines for the operating computer.</summary>

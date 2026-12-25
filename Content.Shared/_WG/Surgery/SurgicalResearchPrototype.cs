@@ -5,7 +5,7 @@ namespace Content.Shared._WG.Surgery;
 /// <summary>
 /// Maps a research technology to the surgical operations it unlocks. Keyed by the technology's id.
 /// </summary>
-[Prototype("surgicalResearch")]
+[Prototype]
 public sealed partial class SurgicalResearchPrototype : IPrototype
 {
     /// <inheritdoc/>

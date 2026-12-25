@@ -17,3 +17,9 @@ public sealed partial class ProstheticUnsecuredComponent : Component;
 /// <summary>The part's chest cavity has been widened to accept items.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class CavityWidenedComponent : Component;
+
+/// <summary>
+/// A copy of an unremoveable item, such as a cyborg module tool, inserted into a patient's cavity.
+/// </summary>
+[RegisterComponent, NetworkedComponent]
+public sealed partial class WGGhostCavityItemComponent : Component;

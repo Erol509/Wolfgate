@@ -20,7 +20,7 @@ namespace Content.Client._WG.Surgery;
 public sealed class BodyZoneSelectorControl : Control
 {
     private const int Scale = 3;
-    private const int Size = 32 * Scale;
+    private const int ControlSize = 32 * Scale;
 
     private static readonly ResPath BasePath = new("/Textures/_WG/Surgery/BodyZones/base.png");
 
@@ -35,8 +35,8 @@ public sealed class BodyZoneSelectorControl : Control
 
     public BodyZoneSelectorControl()
     {
-        MinSize = new Vector2(Size, Size);
-        SetSize = new Vector2(Size, Size);
+        MinSize = new Vector2(ControlSize, ControlSize);
+        SetSize = new Vector2(ControlSize, ControlSize);
         MouseFilter = Control.MouseFilterMode.Stop;
 
         _base = MakeTexture(BasePath);
@@ -63,7 +63,7 @@ public sealed class BodyZoneSelectorControl : Control
         return new TextureRect
         {
             Texture = path is { } p ? IoCManager.Resolve<IResourceCache>().GetTexture(p) : null,
-            SetSize = new Vector2(Size, Size),
+            SetSize = new Vector2(ControlSize, ControlSize),
             Stretch = TextureRect.StretchMode.Scale,
             MouseFilter = Control.MouseFilterMode.Ignore,
             Visible = path != null,
@@ -126,7 +126,7 @@ public sealed class BodyZoneSelectorControl : Control
     private static TargetBodyPart? ZoneAt(Vector2 position)
     {
         var x = position.X / Scale;
-        var y = (Size - position.Y) / Scale;
+        var y = (ControlSize - position.Y) / Scale;
 
         if (y < 1f)
             return null;
