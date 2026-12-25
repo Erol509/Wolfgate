@@ -255,6 +255,9 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             return false;
         if (operation.AnyRequiredStates != SurgeryState.None && !state.HasAny(operation.AnyRequiredStates))
             return false;
+        if (operation.StoredAnyRequiredStates != SurgeryState.None &&
+            !_sites.GetState(part).HasAny(operation.StoredAnyRequiredStates))
+            return false;
         if (state.HasAny(operation.BlockedStates))
             return false;
 
@@ -397,6 +400,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         bool inserting = false,
         SurgicalHealMode healMode = SurgicalHealMode.Combo,
         string? name = null,
+        string? menuName = null,
         string? description = null)
     {
         TryMatchTool(operation, tool, out _, out _);
@@ -410,6 +414,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             HealMode = healMode,
             Tool = tool,
             Name = name ?? Loc.GetString(operation.Name),
+            MenuName = menuName ?? Loc.GetString($"{operation.Name.Id}.menu"),
             Description = description ?? Loc.GetString(operation.Description),
             ToolName = operation.RecommendedTool is { } rec ? Loc.GetString(rec) : GetRecommendedToolName(operation),
             Icon = operation.Icon ?? GetStepIcon(operation),
@@ -449,8 +454,9 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
                 continue;
 
             var name = Loc.GetString("surgery-option-remove-organ", ("organ", Name(organId)));
+            var menuName = Loc.GetString("surgery-option-remove-organ.menu", ("organ", Name(organId)));
             var desc = Loc.GetString("surgery-option-remove-organ-desc", ("organ", Name(organId)));
-            options.Add(MakeOption(operation, part, tool, organId, name: name, description: desc));
+            options.Add(MakeOption(operation, part, tool, organId, name: name, menuName: menuName, description: desc));
             found = true;
         }
 
@@ -466,8 +472,10 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             (!operation.BonesLockChestOrgans || !IsChestOrgan(held, heldOrgan) || CanReachChestOrgans(part)))
         {
             var name = Loc.GetString("surgery-option-insert-organ", ("organ", Name(held)));
+            var menuName = Loc.GetString("surgery-option-insert-organ.menu", ("organ", Name(held)));
             var desc = Loc.GetString("surgery-option-insert-organ-desc", ("organ", Name(held)));
-            options.Add(MakeOption(operation, part, tool, inserting: true, name: name, description: desc));
+            options.Add(MakeOption(operation, part, tool, organ: held, inserting: true,
+                name: name, menuName: menuName, description: desc));
             found = true;
         }
 
@@ -481,6 +489,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         {
             options.Add(MakeOption(operation, part, null, healMode: SurgicalHealMode.Combo,
                 name: Loc.GetString("surgery-option-tend-both"),
+                menuName: Loc.GetString("surgery-option-tend-both.menu"),
                 description: Loc.GetString("surgery-option-tend-both-desc")));
         }
 
@@ -488,6 +497,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         {
             options.Add(MakeOption(operation, part, null, healMode: SurgicalHealMode.Brute,
                 name: Loc.GetString("surgery-option-tend-brute"),
+                menuName: Loc.GetString("surgery-option-tend-brute.menu"),
                 description: Loc.GetString("surgery-option-tend-brute-desc")));
         }
 
@@ -495,6 +505,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         {
             options.Add(MakeOption(operation, part, null, healMode: SurgicalHealMode.Burn,
                 name: Loc.GetString("surgery-option-tend-burn"),
+                menuName: Loc.GetString("surgery-option-tend-burn.menu"),
                 description: Loc.GetString("surgery-option-tend-burn-desc")));
         }
 
@@ -513,6 +524,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         var item = slot.Item!.Value;
         options.Add(MakeOption(operation, part, null,
             name: Loc.GetString("surgery-option-remove-cavity-item", ("item", Name(item))),
+            menuName: Loc.GetString("surgery-option-remove-cavity-item.menu", ("item", Name(item))),
             description: Loc.GetString("surgery-option-remove-cavity-item-desc", ("item", Name(item)))));
         return true;
     }
@@ -535,6 +547,7 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
 
         options.Add(MakeOption(operation, part, tool,
             name: Loc.GetString("surgery-option-insert-cavity-item", ("item", Name(held))),
+            menuName: Loc.GetString("surgery-option-insert-cavity-item.menu", ("item", Name(held))),
             description: Loc.GetString("surgery-option-insert-cavity-item-desc", ("item", Name(held)))));
         return true;
     }
@@ -894,6 +907,9 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         if (!state.HasAll(operation.RequiredStates))
             return false;
         if (operation.AnyRequiredStates != SurgeryState.None && !state.HasAny(operation.AnyRequiredStates))
+            return false;
+        if (operation.StoredAnyRequiredStates != SurgeryState.None &&
+            !_sites.GetState(part).HasAny(operation.StoredAnyRequiredStates))
             return false;
         if (state.HasAny(operation.BlockedStates))
             return false;

@@ -188,6 +188,10 @@ public sealed partial class SurgicalOperationPrototype : IPrototype
     [DataField]
     public SurgeryState AnyRequiredStates;
 
+    /// <summary>At least one of these stored states must be present, ignoring states implied by anatomy.</summary>
+    [DataField]
+    public SurgeryState StoredAnyRequiredStates;
+
     /// <summary>None of these states may be present.</summary>
     [DataField]
     public SurgeryState BlockedStates;

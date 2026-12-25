@@ -79,8 +79,9 @@ public sealed class WGSurgeryTheme
 
     public Font Display(int size) => Cache.GetFont(Skin.DisplayFonts, size);
     public Font Mono(int size) => Cache.GetFont(Skin.MonoFonts, size);
-    public Font Sans(int size) => Cache.NotoStack(size: size);
-    public Font Bold(int size) => Cache.NotoStack(variation: "Bold", size: size);
+    public Font Sans(int size) => Cache.GetFont(Skin.MenuFonts, size);
+    public Font Bold(int size) => new StackedFont(Cache.GetFont(Skin.MenuFonts, size),
+        Cache.NotoStack(variation: "Bold", size: size));
 
     public Texture Texture(string name) => Cache.GetTexture(Skin.TexturePath + name);
 

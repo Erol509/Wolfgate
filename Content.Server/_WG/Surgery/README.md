@@ -77,10 +77,12 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 ### Shared
 
 - [`Content.Shared/_WG/Surgery/OperatingComputerComponent.cs`](../../../Content.Shared/_WG/Surgery/OperatingComputerComponent.cs)
+- [`Content.Shared/_WG/Surgery/SharedSurgerySystem.Cavity.cs`](../../../Content.Shared/_WG/Surgery/SharedSurgerySystem.Cavity.cs)
 - [`Content.Shared/_WG/Surgery/SharedSurgicalOperationSystem.cs`](../../../Content.Shared/_WG/Surgery/SharedSurgicalOperationSystem.cs)
 - [`Content.Shared/_WG/Surgery/SurgeryMarkers.cs`](../../../Content.Shared/_WG/Surgery/SurgeryMarkers.cs)
 - [`Content.Shared/_WG/Surgery/SurgeryState.cs`](../../../Content.Shared/_WG/Surgery/SurgeryState.cs)
 - [`Content.Shared/_WG/Surgery/SurgicalAnatomyPrototype.cs`](../../../Content.Shared/_WG/Surgery/SurgicalAnatomyPrototype.cs)
+- [`Content.Shared/_WG/Surgery/SurgicalCavityHelper.cs`](../../../Content.Shared/_WG/Surgery/SurgicalCavityHelper.cs)
 - [`Content.Shared/_WG/Surgery/SurgicalOperationDoAfterEvent.cs`](../../../Content.Shared/_WG/Surgery/SurgicalOperationDoAfterEvent.cs)
 - [`Content.Shared/_WG/Surgery/SurgicalOperationEvents.cs`](../../../Content.Shared/_WG/Surgery/SurgicalOperationEvents.cs)
 - [`Content.Shared/_WG/Surgery/SurgicalOperationPrototype.cs`](../../../Content.Shared/_WG/Surgery/SurgicalOperationPrototype.cs)
@@ -131,6 +133,7 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 ### Textures
 
 - [`Resources/Textures/_WG/Surgery/BodyZones/ATTRIBUTION.md`](../../../Resources/Textures/_WG/Surgery/BodyZones/ATTRIBUTION.md)
+- [`Resources/Textures/_WG/Surgery/BodyZones/attributions.yml`](../../../Resources/Textures/_WG/Surgery/BodyZones/attributions.yml)
 - [`Resources/Textures/_WG/Surgery/BodyZones/base.png`](../../../Resources/Textures/_WG/Surgery/BodyZones/base.png)
 - [`Resources/Textures/_WG/Surgery/BodyZones/chest.png`](../../../Resources/Textures/_WG/Surgery/BodyZones/chest.png)
 - [`Resources/Textures/_WG/Surgery/BodyZones/eyes.png`](../../../Resources/Textures/_WG/Surgery/BodyZones/eyes.png)
@@ -161,7 +164,10 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.Steps.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.Steps.cs)
   - replaces the step-selection UI
   - caller-validated tools skip the step's list
+  - a caller-validated quality substitute still gets the used tool's end sound.
   - an arm tends its hand too, and a leg its foot; wounds with no damage left still close.
+  - validate the item and move it out of its hand or tray cleanly.
+  - read the part's own item slot without assuming it was duplicated client-side.
 - [`Content.Shared/_Shitmed/Surgery/Steps/SurgeryCanPerformStepEvent.cs`](../../../Content.Shared/_Shitmed/Surgery/Steps/SurgeryCanPerformStepEvent.cs): caller-validated tools
 - [`Content.Shared/_Shitmed/Surgery/SurgeryStepEvent.cs`](../../../Content.Shared/_Shitmed/Surgery/SurgeryStepEvent.cs): caller-validated tools
 - [`Resources/Prototypes/_Onyx/Wounds/wounds.yml`](../../../Resources/Prototypes/_Onyx/Wounds/wounds.yml): a bone sawed open during surgery, removed only by mending it.
@@ -170,5 +176,6 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   - prying the ribs open is still a sawed-bone injury
   - mending the bone clears the sawed-bone injury
   - a reattached limb is secured immediately; closing the skin only seals the incision.
+- [`Resources/Prototypes/Body/Parts/base.yml`](../../../Resources/Prototypes/Body/Parts/base.yml): the cavity is surgery-only; clicking an item on a torso never inserts it.
 
 <!-- WOLFGATE-GENERATED END -->

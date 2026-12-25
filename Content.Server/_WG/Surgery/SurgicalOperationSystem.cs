@@ -6,6 +6,7 @@ using Content.Shared._Shitmed.Targeting;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Medical.Surgery.Tools;
 using Content.Shared._WG.Surgery;
+using Content.Shared._WG.RaceDiona;
 using Content.Shared._WG.Wolfmed.Surgery;
 using Content.Server.Research.Systems;
 using Content.Shared.Body.Components;
@@ -431,7 +432,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             {
                 Organ = option.Organ is { } organ ? GetNetEntity(organ) : null,
                 Inserting = option.Inserting,
-                Name = option.Name,
+                Name = option.MenuName.Length > 0 ? option.MenuName : option.Name,
             });
         }
 
@@ -512,7 +513,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         if (_net.IsClient)
             return;
 
-        if (!CanRevalidate(user, target, tool, option))
+        if (!CanRevalidate(user, target, tool, option) || !CanAttemptOperation(user, target, option))
             return;
 
         var time = legacyTiming ? GetBaseTime(option) : GetOperationTime(option, user, target);
@@ -562,6 +563,20 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         }
 
         return false;
+    }
+
+    /// <summary>Raises the shared surgery-attempt veto on the patient before starting or completing an operation.</summary>
+    private bool CanAttemptOperation(EntityUid user, EntityUid target, SurgicalOperationOption option)
+    {
+        var body = HasComp<BodyComponent>(target)
+            ? target
+            : TryComp<BodyPartComponent>(option.Part, out var part) && part.Body is { } bodyUid
+                ? bodyUid
+                : target;
+        EntityUid? step = option.Operation.Step is { } stepId ? GetSingleton(stepId) : null;
+        var attempt = new WGOperationAttemptEvent(user, option.Part, step);
+        RaiseLocalEvent(body, ref attempt);
+        return !attempt.Cancelled;
     }
 
     private float GetOperationTime(SurgicalOperationOption option, EntityUid user, EntityUid target)
@@ -655,6 +670,9 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         }
 
         option.Tool = tool;
+
+        if (!CanAttemptOperation(args.User, target, option))
+            return;
 
         var speed = GetSpeedModifier(option, args.User, target);
 

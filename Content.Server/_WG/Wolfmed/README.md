@@ -1090,7 +1090,7 @@ Skipped ("dirty-disposed").
   - revival pass
   - 50 comes from the fixture TORSO's amputationConsequenceSeverity, i.e. the
   - DismembermentSeverities[Head] = 200; also lands on the parent.
-  - Onyx asserts `TryAttachPart Is.False` here. P4-D18 moves the block to the surgery
+  - the attach surgery stays listable on a traumatic stump; attaching it clears
 - [`Content.IntegrationTests/Tests/_Onyx/Wounds/WoundBleedingTest.cs`](../../../Content.IntegrationTests/Tests/_Onyx/Wounds/WoundBleedingTest.cs)
   - D13 moves WoundBleedingSystem to Content.Server but keeps its Onyx namespace, so no extra using.
   - BloodstreamComponent is server-only here.

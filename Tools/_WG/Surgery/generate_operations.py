@@ -375,15 +375,10 @@ def tools_for(step):
     """YAML tool entries: the step's own components first, then quality substitutes."""
     entries = []
     for tool in step["tool"]:
-        if tool in ("BodyPart", "Organ"):
-            continue
         entries.append({"component": tool, "speed": 1.0})
         if tool in TOOL_QUALITY:
             quality, speed = TOOL_QUALITY[tool]
             entries.append({"quality": quality, "speed": speed})
-
-    if step["id"] in ("SurgeryStepInsertFeature", "SurgeryStepInsertOrgan", "SurgeryStepInsertPump"):
-        entries.insert(0, {"component": "BodyPart" if "Feature" in step["id"] else "Organ", "speed": 1.0})
 
     if not entries:
         entries.append({"anyItem": True, "speed": 1.0})
@@ -511,6 +506,28 @@ def humanize_id(ident):
     text = re.sub(r"^(WG)?Surgery", "", ident)
     text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
     return text.strip() or ident
+
+
+TITLE_MINOR_WORDS = {
+    "a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "of",
+    "on", "or", "the", "to", "with",
+}
+
+
+def title_case(text):
+    """Title-case an operation name for menu entries."""
+    words = text.split(" ")
+    for i, word in enumerate(words):
+        if not word:
+            continue
+        if i > 0 and word.lower() in TITLE_MINOR_WORDS:
+            words[i] = word.lower()
+            continue
+        for j, char in enumerate(word):
+            if char.isalpha():
+                words[i] = word[:j] + char.upper() + word[j + 1:]
+                break
+    return " ".join(words)
 
 
 def main():
@@ -650,6 +667,7 @@ def main():
 
             operations.append(operation)
             locale.append(f"wg-surgery-op-{location_id(op_id)} = {name}")
+            locale.append(f"    .menu = {title_case(name)}")
             desc = f"Perform {name.lower()} as part of {surgery['name'].lower()}."
             locale.append(f"wg-surgery-op-{location_id(op_id)}-desc = {desc}")
 

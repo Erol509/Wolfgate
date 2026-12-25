@@ -161,7 +161,7 @@ public sealed partial class WolfmedSurgeryTendBoostComponent : Component
 public sealed partial class WolfmedSurgeryIncisionTreatmentEffectComponent : Component
 {
     [DataField] public ProtoId<WoundPrototype> Wound = "SurgicalIncisionWound";
-    /// <summary>Clamp (the bleeders step) or Close (the close-incision step, which also rolls for a scar).</summary>
+    /// <summary>Clamp (the bleeders step), Unclamp (its reverse), or Close (which also rolls for a scar).</summary>
     [DataField] public WolfmedIncisionTreatment Treatment = WolfmedIncisionTreatment.Clamp;
 }
 
@@ -176,10 +176,11 @@ public sealed partial class WolfmedSurgeryCloseEviscerationEffectComponent : Com
     [DataField] public ProtoId<WoundPrototype> WoundPrototype = "WGWolfmedEviscerationWound";
 }
 
-/// <summary>Which half of the incision chain an incision treatment step runs.</summary>
+/// <summary>Which part of the incision chain an incision treatment step runs.</summary>
 public enum WolfmedIncisionTreatment : byte
 {
     Clamp,
+    Unclamp,
     Close,
 }
 

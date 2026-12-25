@@ -143,9 +143,10 @@ public partial class SurgicalRadialBui : BoundUserInterface
         for (var i = first; i < last; i++)
         {
             var option = options[i];
+            var optionName = option.MenuName.Length > 0 ? option.MenuName : option.Name;
             var tooltip = option.Tool.Length > 0
-                ? $"{option.Name}\n{option.Description}\n{Loc.GetString("surgery-radial-tool", ("tool", option.Tool))}"
-                : $"{option.Name}\n{option.Description}";
+                ? $"{optionName}\n{option.Description}\n{Loc.GetString("surgery-radial-tool", ("tool", option.Tool))}"
+                : $"{optionName}\n{option.Description}";
             if (option.Priority)
                 tooltip += "\n" + Loc.GetString("operating-computer-priority");
 

@@ -29,8 +29,11 @@ public sealed class SurgicalOperationOption
 
     public SurgicalHealMode HealMode;
 
-    /// <summary>Localised option name.</summary>
+    /// <summary>Localised option name for sentences and popups.</summary>
     public string Name = string.Empty;
+
+    /// <summary>Localised option name for menus and labels.</summary>
+    public string MenuName = string.Empty;
 
     /// <summary>Localised option description.</summary>
     public string Description = string.Empty;
@@ -64,6 +67,7 @@ public sealed class SurgicalRadialOption
     public int Index;
     public string Key = string.Empty;
     public string Name = string.Empty;
+    public string MenuName = string.Empty;
     public string Description = string.Empty;
     public string Tool = string.Empty;
     public SpriteSpecifier? Icon;
@@ -79,6 +83,7 @@ public sealed class SurgicalRadialOption
         Index = index;
         Key = option.Key;
         Name = option.Name;
+        MenuName = option.MenuName;
         Description = option.Description;
         Tool = option.ToolName;
         Icon = option.Icon;

@@ -170,6 +170,20 @@ public sealed partial class WolfmedWoundSurgerySystem : EntitySystem
         if (!TryComp(args.Part, out WoundableComponent? woundable))
             return;
 
+        if (ent.Comp.Treatment == WolfmedIncisionTreatment.Unclamp)
+        {
+            foreach (var wound in _wounds.GetWounds((args.Part, woundable)).ToArray())
+            {
+                if (wound.Comp.Prototype == ent.Comp.Wound &&
+                    TryComp(wound, out WoundBleedingComponent? bleeding) &&
+                    bleeding.Treatment == BleedingTreatment.Clamped)
+                {
+                    _bleeding.SetTreatment(wound.Owner, BleedingTreatment.None);
+                }
+            }
+            return;
+        }
+
         var chance = Math.Clamp(_cfg.GetCVar(CCVars.SurgeryScarChance), 0f, 1f);
         foreach (var wound in _wounds.GetWounds((args.Part, woundable)).ToArray())
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 using Content.Server.Body.Components;
 using Content.Server.Research.Systems;
@@ -266,15 +267,21 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         builder.Append(patient?.ToString() ?? "-");
         builder.Append('|').Append(state.HasTable).Append('|').Append(state.HasPatient).Append('|').Append(state.Zone);
         builder.Append('|').Append(state.PatientState).Append('|').Append(state.PatientStateColor);
-        builder.Append('|').Append((int) state.Health).Append('|').Append((int) state.MaxHealth);
-        builder.Append('|').Append((int) state.MinHealth).Append('|').Append(state.BloodType);
+        builder.Append('|').Append(state.Health.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.MaxHealth.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.MinHealth.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.BloodType);
         builder.Append('|').Append(state.PatientMechanical);
-        builder.Append('|').Append((int) state.BloodLevel).Append('|').Append((int) state.StandardBloodLevel);
-        builder.Append('|').Append((int) state.Brute).Append('|').Append((int) state.Burn);
-        builder.Append('|').Append((int) state.Toxin).Append('|').Append((int) state.Oxy);
+        builder.Append('|').Append(state.BloodLevel.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.StandardBloodLevel.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.Brute.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.Burn.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.Toxin.ToString("R", CultureInfo.InvariantCulture));
+        builder.Append('|').Append(state.Oxy.ToString("R", CultureInfo.InvariantCulture));
         builder.Append('|').Append(string.Join(',', state.SurgeryState));
         builder.Append('|').Append(state.SelectedServerId);
         builder.Append('|').Append(string.Join(',', state.ServerIds));
+        builder.Append('|').Append(string.Join(',', state.ServerNames));
 
         foreach (var operation in state.Operations)
         {
@@ -368,7 +375,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
     private OperatingComputerOperationState MakeOperationState(SurgicalOperationPrototype operation) => new()
     {
         Id = operation.ID,
-        Name = Loc.GetString(operation.RndName is { } rnd ? rnd : operation.Name),
+        Name = Loc.GetString($"{(operation.RndName is { } rnd ? rnd.Id : operation.Name.Id)}.menu"),
         Description = Loc.GetString(operation.RndDescription is { } rndDesc ? rndDesc : operation.Description),
         Tool = _surgery.GetRecommendedToolName(operation),
         Priority = operation.Flags.HasFlag(SurgicalOperationFlags.PriorityNextStep),
@@ -405,10 +412,11 @@ public sealed partial class OperatingComputerSystem : EntitySystem
             lines.AddRange(allRequired);
         }
 
-        if (operation.AnyRequiredStates != SurgeryState.None)
+        var anyStates = operation.AnyRequiredStates | operation.StoredAnyRequiredStates;
+        if (anyStates != SurgeryState.None)
         {
             lines.Add("!" + Loc.GetString("operating-computer-requirement-any"));
-            lines.AddRange(AnyRequirementStrings(operation.AnyRequiredStates));
+            lines.AddRange(AnyRequirementStrings(anyStates));
         }
 
         if (operation.Flags.HasFlag(SurgicalOperationFlags.SelfOperable))

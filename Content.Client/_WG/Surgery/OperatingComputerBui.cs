@@ -986,6 +986,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             $"{operation.Name}   ·   {operation.Tool}",
             accent: operation.Priority || pinned)
         {
+            EnableAllKeybinds = true,
             LeftAligned = true,
             HorizontalExpand = true,
             MinSize = new Vector2(0, 32),

@@ -323,6 +323,8 @@ public sealed partial class WolfmedSurgeryConditionSystem : EntitySystem
             {
                 WolfmedIncisionTreatment.Clamp => TryComp(wound, out WoundBleedingComponent? bleeding) &&
                                                   bleeding.Treatment < BleedingTreatment.Clamped,
+                WolfmedIncisionTreatment.Unclamp => TryComp(wound, out WoundBleedingComponent? bleeding) &&
+                                                    bleeding.Treatment == BleedingTreatment.Clamped,
                 _ => wound.Comp.State is WoundState.Open or WoundState.Stabilized,
             };
 

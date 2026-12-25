@@ -1023,7 +1023,7 @@
   kind: Default
   priority: 11
   tools:
-  - anyItem: true
+  - component: Organ
     speed: 1.0
   requiredStates:
   - SkinOpen
@@ -1085,7 +1085,7 @@
   kind: Default
   priority: 10
   tools:
-  - anyItem: true
+  - component: BodyPart
     speed: 1.0
   requiredStates:
   - SkinOpen

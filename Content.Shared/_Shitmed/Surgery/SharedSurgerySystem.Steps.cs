@@ -73,20 +73,44 @@ public abstract partial class SharedSurgerySystem
         SubscribeLocalEvent(onComplete);
     }
 
+    private void PlayToolEndSound(EntityUid user, EntityUid tool)
+    {
+        if (_net.IsServer &&
+            TryComp(tool, out SurgeryToolComponent? toolComp) &&
+            toolComp.EndSound != null)
+        {
+            _audio.PlayEntity(toolComp.EndSound, user, tool);
+        }
+    }
+
     private void OnToolStep(Entity<SurgeryStepComponent> ent, ref SurgeryStepEvent args)
     {
-        if (ent.Comp.Tool != null && !args.ToolValidated) // WOLFGATE(Surgery): caller-validated tools skip the step's list
+        if (ent.Comp.Tool != null)
         {
+            var playedEndSound = false;
             foreach (var reg in ent.Comp.Tool.Values)
             {
                 if (!AnyHaveComp(args.Tools, reg.Component, out var tool, out _))
-                    return;
-
-                if (_net.IsServer &&
-                    TryComp(tool, out SurgeryToolComponent? toolComp) &&
-                    toolComp.EndSound != null)
                 {
-                    _audio.PlayEntity(toolComp.EndSound, args.User, tool);
+                    if (!args.ToolValidated) // WOLFGATE(Surgery): caller-validated tools skip the step's list
+                        return;
+                    continue;
+                }
+
+                PlayToolEndSound(args.User, tool);
+                playedEndSound = true;
+            }
+
+            // WOLFGATE(Surgery): a caller-validated quality substitute still gets the used tool's end sound.
+            if (args.ToolValidated && !playedEndSound)
+            {
+                foreach (var tool in args.Tools)
+                {
+                    if (!TryComp(tool, out SurgeryToolComponent? toolComp) || toolComp.EndSound == null)
+                        continue;
+
+                    PlayToolEndSound(args.User, tool);
+                    break;
                 }
             }
         }
@@ -426,14 +450,12 @@ public abstract partial class SharedSurgerySystem
     {
         // WOLFGATE(Surgery): validate the item and move it out of its hand or tray cleanly.
         WolfmedCavityStep(ent, ref args);
-        // WOLFGATE END
     }
 
     private void OnCavityCheck(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
         // WOLFGATE(Surgery): read the part's own item slot without assuming it was duplicated client-side.
         WolfmedCavityCheck(ent, ref args);
-        // WOLFGATE END
     }
 
     // 2 mono function

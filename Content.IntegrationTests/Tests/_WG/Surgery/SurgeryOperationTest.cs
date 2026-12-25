@@ -7,14 +7,22 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server.Medical;
 using Content.Server._WG.Surgery;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Surgery;
+using Content.Shared._WG.Wolfmed.Surgery;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Interaction.Components;
+using Content.Shared.Research.Components;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Standing;
+using Content.Server.Research.Systems;
 using NUnit.Framework;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -718,6 +726,176 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
 
         Assert.That(Hands.TryPickupAnyHand(surgeon, item, checkActionBlocker: false), Is.True,
             "the surgeon could not hold the tool.");
+    }
+
+    private void OpenChest(EntityUid torso)
+    {
+        SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
+        SEntMan.EnsureComponent<SkinRetractedComponent>(torso);
+        SEntMan.EnsureComponent<BleedersClampedComponent>(torso);
+        SEntMan.EnsureComponent<RibcageSawedComponent>(torso);
+        SEntMan.EnsureComponent<RibcageOpenComponent>(torso);
+        Sites.Recalculate(torso);
+    }
+
+    [Test]
+    public async Task CavityInsertionIsExplicitAndDoesNotHijackItemUse()
+    {
+        var (surgeon, patient, torso) = await SpawnPair();
+        EntityUid analyzer = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            OpenChest(torso);
+            var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
+            analyzer = SEntMan.SpawnAttachedTo("HandheldHealthAnalyzer", coords);
+            Assert.That(Hands.TryPickupAnyHand(surgeon, analyzer, checkActionBlocker: false), Is.True);
+
+            var interact = new InteractUsingEvent(surgeon, analyzer, patient, coords);
+            SEntMan.EventBus.RaiseLocalEvent(patient, interact);
+            Assert.That(interact.Handled, Is.False,
+                "a health analyzer click must not be taken over by cavity insertion.");
+
+            var option = Surgery.GetAvailableOperations(surgeon, patient, analyzer)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.CavityInsertion);
+            Assert.That(option, Is.Not.Null, "the cavity insertion option should still be offered.");
+            Surgery.StartOperation(surgeon, patient, analyzer, option!);
+        });
+
+        await RunSeconds(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            var slotName = SEntMan.GetComponent<BodyPartComponent>(torso).ContainerName;
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            Assert.That(slots.TryGetSlot(torso, slotName, out var slot), Is.True);
+            Assert.That(slot!.Item, Is.EqualTo(analyzer), "the explicitly inserted item did not enter the cavity.");
+        });
+    }
+
+    [Test]
+    public async Task CyborgModuleCavityInsertionLeavesGhostCopy()
+    {
+        var (surgeon, patient, torso) = await SpawnPair();
+        EntityUid moduleItem = default;
+        EntityUid ghost = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            OpenChest(torso);
+            SEntMan.EnsureComponent<BorgChassisComponent>(surgeon);
+            var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
+            moduleItem = SEntMan.SpawnAttachedTo("HandheldHealthAnalyzer", coords);
+            SEntMan.EnsureComponent<UnremoveableComponent>(moduleItem);
+            Assert.That(Hands.TryPickupAnyHand(surgeon, moduleItem, checkActionBlocker: false), Is.True);
+
+            var option = Surgery.GetAvailableOperations(surgeon, patient, moduleItem)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.CavityInsertion);
+            Assert.That(option, Is.Not.Null, "a cyborg module item should offer cavity insertion.");
+            Surgery.StartOperation(surgeon, patient, moduleItem, option!);
+        });
+
+        await RunSeconds(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            var slotName = SEntMan.GetComponent<BodyPartComponent>(torso).ContainerName;
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            Assert.That(slots.TryGetSlot(torso, slotName, out var slot), Is.True);
+            Assert.That(slot!.Item, Is.Not.Null, "the cyborg's cavity item was not inserted.");
+            ghost = slot.Item!.Value;
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(ghost, Is.Not.EqualTo(moduleItem), "the module item itself must stay in the cyborg's hand.");
+                Assert.That(Hands.IsHolding(surgeon, moduleItem), Is.True);
+                Assert.That(SEntMan.HasComponent<WGGhostCavityItemComponent>(ghost), Is.True);
+                Assert.That(SEntMan.HasComponent<UnremoveableComponent>(ghost), Is.False);
+            });
+
+            var remove = Surgery.GetAvailableOperations(surgeon, patient, moduleItem)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.CavityRemoval);
+            Assert.That(remove, Is.Not.Null, "the cavity item should still be removable.");
+            Surgery.StartOperation(surgeon, patient, moduleItem, remove!);
+        });
+
+        await RunSeconds(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            var slotName = SEntMan.GetComponent<BodyPartComponent>(torso).ContainerName;
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            Assert.That(slots.TryGetSlot(torso, slotName, out var slot), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(slot!.HasItem, Is.False, "the ghost copy did not leave the cavity.");
+                Assert.That(SEntMan.EntityExists(ghost), Is.False, "the ghost copy was not deleted.");
+                Assert.That(Hands.IsHolding(surgeon, moduleItem), Is.True, "the module item left the cyborg's hand.");
+            });
+        });
+    }
+
+    [Test]
+    public async Task AdvancedTendWoundsRequiresOperatingComputerResearchAndReplacesBase()
+    {
+        var (surgeon, patient, torso) = await SpawnPair();
+        const string baseOperation = "WGOpSurgeryTendWoundsBrute_SurgeryStepRepairBruteTissue";
+        const string advancedOperation = "WGAdvancedTendWoundsBrute";
+        EntityUid hemostat = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            OpenChest(torso);
+            var wounds = SEntMan.System<WoundSystem>();
+            Assert.That(wounds.CreateOrMergeWound(torso, "SlashWound", 20), Is.Not.Null);
+
+            var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
+            hemostat = SEntMan.SpawnAttachedTo("Hemostat", coords);
+            Hold(surgeon, hemostat);
+
+            var before = Surgery.GetAvailableOperations(surgeon, patient, hemostat)
+                .Select(option => option.Operation.ID).ToList();
+            Assert.That(before, Does.Contain(baseOperation));
+            Assert.That(before, Does.Not.Contain(advancedOperation),
+                "an unresearched advanced tend operation must stay locked.");
+
+            var server = SEntMan.SpawnAttachedTo("ResearchAndDevelopmentServer", coords.Offset(new System.Numerics.Vector2(2, 0)));
+            var computer = SEntMan.SpawnAttachedTo("WGOperatingComputer", coords.Offset(new System.Numerics.Vector2(1, 0)));
+            var research = SEntMan.System<ResearchSystem>();
+            Assert.That(SEntMan.TryGetComponent<ResearchClientComponent>(computer, out var client), Is.True);
+            Assert.That(SEntMan.TryGetComponent<ResearchServerComponent>(server, out var serverComp), Is.True);
+            research.RegisterClient(computer, server, client, serverComp);
+            research.AddTechnology(server, "WGAdvancedSurgery");
+
+            var after = Surgery.GetAvailableOperations(surgeon, patient, hemostat)
+                .Select(option => option.Operation.ID).ToList();
+            Assert.That(after, Does.Contain(advancedOperation));
+            Assert.That(after, Does.Not.Contain(baseOperation),
+                "the researched advanced tend operation should replace the basic one.");
+
+            var baseStep = SEntMan.GetComponent<SurgeryStepComponent>(Surgery.GetSingleton("SurgeryStepRepairBruteTissue")!.Value);
+            var advancedStepEnt = Surgery.GetSingleton("WGSurgeryStepAdvancedTendBrute")!.Value;
+            var advancedStep = SEntMan.GetComponent<SurgeryStepComponent>(advancedStepEnt);
+            var boost = SEntMan.GetComponent<WolfmedSurgeryTendBoostComponent>(advancedStepEnt);
+            Assert.Multiple(() =>
+            {
+                Assert.That(advancedStep.Duration, Is.LessThan(baseStep.Duration), "advanced tending should be faster.");
+                Assert.That(boost.StrengthMultiplier, Is.GreaterThan(1f), "advanced tending should close more wound.");
+            });
+
+            var option = Surgery.GetAvailableOperations(surgeon, patient, hemostat)
+                .First(option => option.Operation.ID == advancedOperation);
+            Surgery.StartOperation(surgeon, patient, hemostat, option);
+        });
+
+        await RunSeconds(4);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<WoundSystem>().GetWounds(torso)
+                    .Any(wound => wound.Comp.Prototype == "SlashWound"),
+                Is.False, "the advanced tend operation did not close the wound.");
+        });
     }
 
     [Test]

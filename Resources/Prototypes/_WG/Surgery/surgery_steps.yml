@@ -79,6 +79,8 @@
     duration: 2.4
   - type: WolfmedSurgeryPainEffect
     amount: 5
+  - type: WolfmedSurgeryIncisionTreatmentEffect
+    treatment: Unclamp
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi
     state: hemostat
@@ -262,8 +264,6 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: SurgeryStep
-    remove:
-    - type: IncisionOpen
     add:
     - type: SkinRetracted
     - type: BleedersClamped

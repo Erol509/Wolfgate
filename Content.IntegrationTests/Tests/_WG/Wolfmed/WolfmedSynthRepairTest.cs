@@ -200,7 +200,7 @@ public sealed class WolfmedSynthRepairTest : WolfmedGameTest
                 Assert.That(surgery.WolfmedSurgeryValid(body, leg, "WGSurgeryReplaceServo"), Is.True);
             });
 
-            var coil = SEntMan.SpawnAttachedTo("Screwdriver", map.GridCoords);
+            var coil = SEntMan.SpawnAttachedTo("CableApcStack", map.GridCoords);
             RunStep(surgery, user, body, leg, new List<EntityUid> { coil }, "WGSurgeryStepReplaceServo");
             Assert.That(wounds.GetWounds(leg).Select(w => w.Comp.Prototype.Id), Has.None.EqualTo("WGWolfmedServoDamageWound"),
                 "the servo is still damaged.");
