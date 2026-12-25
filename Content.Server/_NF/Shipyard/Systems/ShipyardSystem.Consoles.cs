@@ -308,7 +308,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             shipCompany.CompanyName = companyName;
             Dirty(shuttleUid, shipCompany);
         }
-        EntityManager.System<Content.Server._WF.Companies.WFCompanySystem>().MarkBoughtShip(shuttleUid, targetId); // WOLFGATE(Companies): a member's ship flies under their company
+        EntityManager.System<Content.Server._WG.Companies.WGCompanySystem>().MarkBoughtShip(shuttleUid, targetId); // WOLFGATE(Companies): a member's ship flies under their company
 
         EntityUid? shuttleStation = null;
         // setting up any stations if we have a matching game map prototype to allow late joins directly onto the vessel
@@ -375,7 +375,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         if (!voucherUsed)
         {
-            if (!string.IsNullOrEmpty(component.NewJobTitle) && !EntityManager.System<Content.Server._WF.Roles.CustomJobTitleSystem>().HasCustomTitle(player)) // WOLFGATE(Roles): a company rank or custom title stays on the ID
+            if (!string.IsNullOrEmpty(component.NewJobTitle) && !EntityManager.System<Content.Server._WG.Roles.CustomJobTitleSystem>().HasCustomTitle(player)) // WOLFGATE(Roles): a company rank or custom title stays on the ID
                 _idSystem.TryChangeJobTitle(targetId, component.NewJobTitle, idCard, player);
         }
 
@@ -504,7 +504,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return;
 
         // WOLFGATE(Traders) START: a trader hosting this console may refuse to buy ships back.
-        var attemptEv = new _WF.Shipyard.ShipyardConsoleActionAttemptEvent(player, _WF.Shipyard.ShipyardConsoleAction.Sell);
+        var attemptEv = new _WG.Shipyard.ShipyardConsoleActionAttemptEvent(player, _WG.Shipyard.ShipyardConsoleAction.Sell);
         RaiseLocalEvent(uid, ref attemptEv);
         if (attemptEv.Cancelled)
             return;
@@ -617,7 +617,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 _adminLogger.Add(LogType.ShipYardUsage, LogImpact.Low, $"{ToPrettyString(player):actor} withdrew {bill} from {ToPrettyString(uid)}");
                 var stackPrototype = _prototypeManager.Index<StackPrototype>(CreditPrototype);
                 // WOLFGATE(Traders) START: a trader hosting this console pays the cash out on its counter
-                var payoutEv = new Content.Server._WF.Shipyard.ShipyardCashPayoutEvent(player, bill);
+                var payoutEv = new Content.Server._WG.Shipyard.ShipyardCashPayoutEvent(player, bill);
                 RaiseLocalEvent(uid, ref payoutEv);
                 // _stackSystem.Spawn(bill, stackPrototype, uid.ToCoordinates());
                 if (!payoutEv.Handled)
@@ -894,7 +894,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                     return charName;
 
                 // WOLFGATE(Vehicles) START: people inside a parked vehicle stand on its interior map, not under the hull.
-                var interiorSearch = new Content.Server._WF.Vehicles.Safety.ShipyardOrganicsSearchEvent();
+                var interiorSearch = new Content.Server._WG.Vehicles.Safety.ShipyardOrganicsSearchEvent();
                 RaiseLocalEvent(child, ref interiorSearch);
                 if (interiorSearch.Name != null)
                     return interiorSearch.Name;
@@ -1214,7 +1214,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return;
 
         // WOLFGATE(Traders) START: a trader hosting this console may refuse to touch an existing deed.
-        var attemptEv = new _WF.Shipyard.ShipyardConsoleActionAttemptEvent(player, _WF.Shipyard.ShipyardConsoleAction.UnassignDeed);
+        var attemptEv = new _WG.Shipyard.ShipyardConsoleActionAttemptEvent(player, _WG.Shipyard.ShipyardConsoleAction.UnassignDeed);
         RaiseLocalEvent(uid, ref attemptEv);
         if (attemptEv.Cancelled)
             return;

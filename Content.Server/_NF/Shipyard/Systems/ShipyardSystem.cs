@@ -193,7 +193,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         bill = 0;
 
         // WOLFGATE(Companies) START: company hangar ships belong to the company and can't be sold
-        if (HasComp<Content.Server._WF.Companies.WFCompanyHangarShipComponent>(shuttleUid))
+        if (HasComp<Content.Server._WG.Companies.WGCompanyHangarShipComponent>(shuttleUid))
         {
             result.Error = ShipyardSaleError.InvalidShip;
             return result;
@@ -268,14 +268,14 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         bill = (int)_pricing.AppraiseGrid(shuttleUid, LacksPreserveOnSaleComp);
 
-        // WOLFGATE(Shipyard) START: last look at the grid, with its deed, before it goes. See _WF/Shipyard.
-        var soldEv = new _WF.Shipyard.ShipSoldEvent(shuttleUid, consoleUid, stationUid, bill);
+        // WOLFGATE(Shipyard) START: last look at the grid, with its deed, before it goes. See _WG/Shipyard.
+        var soldEv = new _WG.Shipyard.ShipSoldEvent(shuttleUid, consoleUid, stationUid, bill);
         RaiseLocalEvent(ref soldEv);
         // WOLFGATE END
 
         // WOLFGATE(Shipyard) START: the hull is parked and taken apart over many ticks; this stalled the server
         // QueueDel(shuttleUid);
-        _wfHullRetire.Retire(shuttleUid);
+        _wgHullRetire.Retire(shuttleUid);
         // WOLFGATE END
         _sawmill.Info($"Sold shuttle {shuttleUid} for {bill}");
 

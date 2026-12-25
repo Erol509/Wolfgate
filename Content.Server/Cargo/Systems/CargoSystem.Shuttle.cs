@@ -96,7 +96,7 @@ public sealed partial class CargoSystem
         // End Frontier
 
         // WOLFGATE(CargoSales) START: a pallet that would be refused pays nothing, so it shows nothing
-        if (WfRefuseOverLimit(uid, WfWithContents(toSell)))
+        if (WgRefuseOverLimit(uid, WgWithContents(toSell)))
             amount = 0;
         // WOLFGATE END
 
@@ -329,7 +329,7 @@ public sealed partial class CargoSystem
         }
 
         // WOLFGATE(CargoSales) START: the MaxPerSale check runs apart from the alert
-        if (WfRefuseOverLimit(consoleUid, allEntsToDelete))
+        if (WgRefuseOverLimit(consoleUid, allEntsToDelete))
             return false;
         // WOLFGATE END
 
@@ -489,7 +489,7 @@ public sealed partial class CargoSystem
                 // WOLFGATE END
                 // WOLFGATE(TradeGoods): materials pay what the station's stock makes them worth
                 else
-                    price += _wfMaterials.WfPalletAdjustment(ent, gridUid);
+                    price += _wgMaterials.WgPalletAdjustment(ent, gridUid);
 
                 var station = _station.GetOwningStation(ent);
                 double multiplier = 1;
@@ -646,7 +646,7 @@ public sealed partial class CargoSystem
         if (injectionCompany != null && currencyInjections != null)
             _currencyInjection.InjectCurrency(injectionCompany ?? "PDV", currencyInjections); // the "if null" case should never actually be used here, but my IDE apparently thinks an explicit check of "is this not null" isn't good enough
         // Mono End
-        price = EntityManager.System<Content.Server._WF.Companies.WFCompanySystem>().TakeCut(args.Actor, (int) price, "cargo"); // WOLFGATE(Companies): the seller's company takes its cut
+        price = EntityManager.System<Content.Server._WG.Companies.WGCompanySystem>().TakeCut(args.Actor, (int) price, "cargo"); // WOLFGATE(Companies): the seller's company takes its cut
         var stackPrototype = _protoMan.Index<StackPrototype>(component.CashType);
         _stack.Spawn((int)price, stackPrototype, xform.Coordinates);
         _audio.PlayPvs(ApproveSound, uid);

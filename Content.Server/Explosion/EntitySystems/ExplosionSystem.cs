@@ -19,7 +19,7 @@ using Content.Shared.Camera;
 using Content.Shared.CCVar;
 using Content.Shared.Damage;
 using Content.Shared.Database;
-using Content.Shared._WF.Explosion; // WOLFGATE(Explosion)
+using Content.Shared._WG.Explosion; // WOLFGATE(Explosion)
 using Content.Shared.Explosion;
 using Content.Shared.Explosion.Components;
 using Content.Shared.Explosion.EntitySystems;
@@ -47,7 +47,7 @@ using Robust.Shared.Timing; // Mono
 using Content.Shared.Stacks;
 using Content.Server.Stack;
 using Robust.Shared.Serialization.TypeSerializers.Implementations;
-using Content.Shared._WF.RMCCore.Explosion; // WOLFGATE(RMCCore)
+using Content.Shared._WG.RMCCore.Explosion; // WOLFGATE(RMCCore)
 
 
 namespace Content.Server.Explosion.EntitySystems;
@@ -330,7 +330,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             return;
 
         // WOLFGATE(BattleLoad) START: bullet-sized blasts on a grid skip the queue, see ExplosionSystem.BattleLoad.cs
-        if (WFTryQueueMicroExplosion(gridPos!.Value, typeId, totalIntensity, maxTileIntensity, tileBreakScale, maxTileBreak, canCreateVacuum, uid))
+        if (WGTryQueueMicroExplosion(gridPos!.Value, typeId, totalIntensity, maxTileIntensity, tileBreakScale, maxTileBreak, canCreateVacuum, uid))
             return;
         // WOLFGATE END
 
@@ -407,7 +407,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
         if (addLog) // dont log if already created a separate, more detailed, log.
             _adminLogger.Add(LogType.Explosion, LogImpact.High, $"Explosion ({typeId}) spawned at {epicenter:coordinates} with intensity {totalIntensity} slope {slope}");
 
-        WFRecordExplosion(epicenter); // WOLFGATE(BattleLoad): counts towards battle heat
+        WGRecordExplosion(epicenter); // WOLFGATE(BattleLoad): counts towards battle heat
 
         // try to combine explosions on the same tile if they are the same type
         foreach (var queued in _queuedExplosions)
@@ -417,7 +417,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
                 continue;
 
             var dst = queued.Proto.MaxCombineDistance;
-            dst = WFCombineDistance(queued, epicenter, totalIntensity, dst); // WOLFGATE(BattleLoad): small blasts on one grid merge from further apart
+            dst = WGCombineDistance(queued, epicenter, totalIntensity, dst); // WOLFGATE(BattleLoad): small blasts on one grid merge from further apart
             if (!epicenter.TryDistance(EntityManager, queued.Epicenter, out var distance) || distance > dst)
                 continue;
 

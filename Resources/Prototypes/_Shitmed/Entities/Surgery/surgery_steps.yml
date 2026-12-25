@@ -214,7 +214,7 @@
     state: insertion
   - type: SurgeryAddPartStep
   # WOLFGATE(Surgery): a reattached limb is secured immediately; closing the skin only seals the incision.
-  - type: WFSurgeryAffixOnClose
+  - type: WGSurgeryAffixOnClose
 
 - type: entity
   parent: SurgeryStepBase

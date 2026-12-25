@@ -3,8 +3,8 @@ using System.Linq;
 using System.Numerics;
 using Content.Client.DisplacementMap;
 using Content.Client.Inventory;
-using Content.Client._WF.LegStyle; // WOLFGATE(LegStyle)
-using Content.Client._WF.ClothingLayer; // WOLFGATE(ClothingLayer)
+using Content.Client._WG.LegStyle; // WOLFGATE(LegStyle)
+using Content.Client._WG.ClothingLayer; // WOLFGATE(ClothingLayer)
 using Content.Shared.Clothing;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Clothing.EntitySystems;

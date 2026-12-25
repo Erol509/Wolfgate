@@ -510,11 +510,11 @@ public enum LogType
     /// <summary>
     /// Anatomy organs and settings.
     /// </summary>
-    WFAnatomy = 12490,
+    WGAnatomy = 12490,
     // WOLFGATE END
 
     // WOLFGATE(Photography) START: photos taken, labelled and written on
     /// <summary>Photos taken, labelled and written on.</summary>
-    WFPhoto = 12491,
+    WGPhoto = 12491,
     // WOLFGATE END
 }

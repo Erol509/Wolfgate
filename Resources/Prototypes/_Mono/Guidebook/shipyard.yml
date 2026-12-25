@@ -7,8 +7,8 @@
   - ShipyardNFROperation
   - ShipyardTakeaway
   - ShipyardMotleyAnne
-  - WFShipPa # WOLFGATE(ShipPa)
-  - WFShipyardAsfRevelation # WOLFGATE(Asf)
+  - WGShipPa # WOLFGATE(ShipPa)
+  - WGShipyardAsfRevelation # WOLFGATE(Asf)
 
 - type: guideEntry
   id: ShipyardTakeaway
