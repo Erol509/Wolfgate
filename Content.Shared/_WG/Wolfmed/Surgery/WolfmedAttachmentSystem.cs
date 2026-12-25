@@ -3,6 +3,7 @@ using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Body.Events;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 
 namespace Content.Shared._WG.Wolfmed.Surgery;
@@ -30,6 +31,8 @@ public sealed partial class WolfmedAttachmentSystem : EntitySystem
             return;
 
         EntityUid? untagged = null;
+        EntityUid? reshaped = null;
+        var slots = CompOrNull<BodyPartComponent>(placement.Parent)?.Children;
         foreach (var wound in _wounds.GetWounds(placement.Parent).ToArray())
         {
             if (wound.Comp.Prototype != host.AmputationConsequenceWound)
@@ -42,13 +45,25 @@ public sealed partial class WolfmedAttachmentSystem : EntitySystem
             }
 
             if (tag.PartType != args.Part.Comp.PartType ||
-                tag.Symmetry != args.Part.Comp.Symmetry ||
-                tag.Slot is { } slot && slot != placement.Slot)
+                tag.Symmetry != args.Part.Comp.Symmetry)
                 continue;
 
-            // One tagged stump wound belongs to the limb that was just attached; leave the others for the
-            // remaining missing limbs.
-            _wounds.RemoveWound(wound.Owner);
+            if (tag.Slot is not { } slot || slot == placement.Slot)
+            {
+                // One tagged stump wound belongs to the limb that was just attached; leave the others for the
+                // remaining missing limbs.
+                _wounds.RemoveWound(wound.Owner);
+                return;
+            }
+
+            // A reshaped body can retire the old slot and attach the replacement in a new one.
+            if (slots?.ContainsKey(slot) != true)
+                reshaped ??= wound.Owner;
+        }
+
+        if (reshaped is { } shapedFallback)
+        {
+            _wounds.RemoveWound(shapedFallback);
             return;
         }
 

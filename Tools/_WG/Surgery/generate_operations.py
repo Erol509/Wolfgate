@@ -299,7 +299,8 @@ def state_requirements(surgery, step, markers):
     surface = any(word in lower for word in ("tend", "repairbrute", "repairburn", "careful"))
 
     if closing:
-        any_required.append("AllSkin")
+        if has_skin_cut or has_skin_open:
+            any_required.append("AllSkin")
     else:
         if has_skin_open:
             required.append("SkinOpen")
@@ -379,9 +380,6 @@ def tools_for(step):
         if tool in TOOL_QUALITY:
             quality, speed = TOOL_QUALITY[tool]
             entries.append({"quality": quality, "speed": speed})
-
-    if not entries:
-        entries.append({"anyItem": True, "speed": 1.0})
 
     return entries
 

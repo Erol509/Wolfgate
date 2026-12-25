@@ -124,6 +124,26 @@ public sealed class SurgicalRadialChooseMessage : BoundUserInterfaceMessage
     }
 }
 
+/// <summary>Asks for the surgery UI state for the requesting surgeon.</summary>
+[Serializable, NetSerializable]
+public sealed class SurgicalRequestStateMessage : BoundUserInterfaceMessage;
+
+/// <summary>Delivers a radial to one surgeon only.</summary>
+[Serializable, NetSerializable]
+public sealed class SurgicalRadialStateMessage : BoundUserInterfaceMessage
+{
+    public SurgicalRadialState State = new();
+
+    public SurgicalRadialStateMessage()
+    {
+    }
+
+    public SurgicalRadialStateMessage(SurgicalRadialState state)
+    {
+        State = state;
+    }
+}
+
 /// <summary>One organ the surgeon can remove, or the held organ they can insert.</summary>
 [Serializable, NetSerializable]
 public sealed class SurgicalOrganOption
@@ -148,6 +168,22 @@ public sealed class SurgicalOrganSelectState : BoundUserInterfaceState
     {
         Target = target;
         Options = options;
+    }
+}
+
+/// <summary>Delivers an organ picker to one surgeon only.</summary>
+[Serializable, NetSerializable]
+public sealed class SurgicalOrganSelectStateMessage : BoundUserInterfaceMessage
+{
+    public SurgicalOrganSelectState State = new();
+
+    public SurgicalOrganSelectStateMessage()
+    {
+    }
+
+    public SurgicalOrganSelectStateMessage(SurgicalOrganSelectState state)
+    {
+        State = state;
     }
 }
 

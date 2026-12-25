@@ -13,7 +13,9 @@ using Content.Shared._WG.Surgery;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Buckle;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Standing;
 using NUnit.Framework;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -308,22 +310,39 @@ public sealed class SurgeryUiTest : GameTest
 
         await Server.WaitPost(() =>
         {
-            patient = Server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             if (ServerSession is { } session)
                 Server.PlayerMan.SetAttachedEntity(session, patient);
 
-            var ui = Server.EntMan.System<Robust.Shared.GameObjects.SharedUserInterfaceSystem>();
+            entMan.System<StandingStateSystem>().Down(patient, playSound: false, dropHeldItems: false);
+            var torso = entMan.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(patient, BodyPartType.Torso).First().Id;
+            entMan.EnsureComponent<IncisionOpenComponent>(torso);
+            entMan.EnsureComponent<SkinRetractedComponent>(torso);
+            entMan.EnsureComponent<BleedersClampedComponent>(torso);
+            entMan.EnsureComponent<RibcageSawedComponent>(torso);
+            entMan.EnsureComponent<RibcageOpenComponent>(torso);
+            entMan.EnsureComponent<InternalBleedersClampedComponent>(torso);
+            entMan.System<SurgicalSiteSystem>().Recalculate(torso);
+            var hemostat = entMan.SpawnAttachedTo("Hemostat", map.GridCoords);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(patient, hemostat, checkActionBlocker: false),
+                Is.True, "the surgeon could not hold the hemostat.");
+
+            var ui = entMan.System<Robust.Shared.GameObjects.SharedUserInterfaceSystem>();
             Assert.That(ui.TryOpenUi(patient, SurgeryUIKey.Key, patient), Is.True,
                 "MobHuman does not expose the surgery interface.");
-
-            // The generic organ operation replaces the wheel with the picker in the same tick it opens.
-            ui.SetUiState(patient, SurgeryUIKey.Key, new SurgicalOrganSelectState(
-                Server.EntMan.GetNetEntity(patient),
-                new List<SurgicalOrganOption> { new() { Name = "Remove heart" } }));
         });
 
         await RunTicksSync(60);
         await Pair.RunUntilSynced();
+
+        await Server.WaitAssertion(() =>
+        {
+            var ui = Server.EntMan.System<Robust.Shared.GameObjects.SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetUiState<SurgicalOrganSelectState>(patient, SurgeryUIKey.Key, out _), Is.False,
+                "the organ picker state must not be broadcast on the shared patient entity.");
+        });
 
         var clientPatient = Pair.ToClientUid(patient);
         await Client.WaitAssertion(() =>

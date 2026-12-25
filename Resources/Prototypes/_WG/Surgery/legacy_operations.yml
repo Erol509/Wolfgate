@@ -263,9 +263,7 @@
   step: SurgeryStepInsertItem
   kind: CavityInsertion
   priority: -10
-  tools:
-  - anyItem: true
-    speed: 1.0
+  tools: []
   requiredStates:
   - SkinOpen
   - BoneSawed
@@ -284,9 +282,7 @@
   step: SurgeryStepRemoveItem
   kind: CavityRemoval
   priority: 11
-  tools:
-  - anyItem: true
-    speed: 1.0
+  tools: []
   requiredStates:
   - SkinOpen
   - BoneSawed
@@ -551,9 +547,6 @@
     speed: 1.0
   - quality: Welding
     speed: 1.5
-  anyRequiredStates:
-  - SkinCut
-  - SkinOpen
   flags:
   - PriorityNextStep
   finishProcedure: true
@@ -633,9 +626,7 @@
   step: WGSurgeryStepLocateSynthPowerCell
   kind: Default
   priority: 10
-  tools:
-  - anyItem: true
-    speed: 1.0
+  tools: []
   requiredStates:
   - SkinOpen
   - BoneSawed
@@ -679,9 +670,7 @@
   step: WGSurgeryStepExtractSynthPowerCell
   kind: Default
   priority: 12
-  tools:
-  - anyItem: true
-    speed: 1.0
+  tools: []
   requiredStates:
   - SkinOpen
   - BoneSawed
@@ -975,9 +964,7 @@
   step: WGSurgeryStepInsertSynthPowerCell
   kind: Default
   priority: 10
-  tools:
-  - anyItem: true
-    speed: 1.0
+  tools: []
   requiredStates:
   - SkinOpen
   - BoneSawed
@@ -1294,9 +1281,6 @@
   tools:
   - component: WolfmedHullWeld
     speed: 1.0
-  anyRequiredStates:
-  - SkinCut
-  - SkinOpen
   partType: Head
   zones:
   - Head
@@ -1359,9 +1343,6 @@
   tools:
   - component: WolfmedHullWeld
     speed: 1.0
-  anyRequiredStates:
-  - SkinCut
-  - SkinOpen
   partType: Torso
   zones:
   - Torso
@@ -1569,9 +1550,6 @@
   tools:
   - component: WolfmedHullWeld
     speed: 1.0
-  anyRequiredStates:
-  - SkinCut
-  - SkinOpen
   partType: Torso
   zones:
   - Torso
@@ -1728,9 +1706,6 @@
   tools:
   - component: WolfmedHullWeld
     speed: 1.0
-  anyRequiredStates:
-  - SkinCut
-  - SkinOpen
   flags:
   - Mechanical
   - PriorityNextStep
@@ -1766,9 +1741,6 @@
   tools:
   - component: WolfmedHullWeld
     speed: 1.0
-  anyRequiredStates:
-  - SkinCut
-  - SkinOpen
   flags:
   - Mechanical
   - PriorityNextStep

@@ -59,11 +59,7 @@ public partial class SurgicalRadialBui : BoundUserInterface
         base.Open();
 
         _menu = this.CreateWindow<SurgicalRadialMenu>();
-
-        if (State is SurgicalOrganSelectState organState)
-            ShowOrganPicker(organState);
-        else
-            Build();
+        SendMessage(new SurgicalRequestStateMessage());
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)
@@ -71,12 +67,24 @@ public partial class SurgicalRadialBui : BoundUserInterface
         base.UpdateState(state);
 
         if (state is SurgicalOrganSelectState organState)
-        {
             ShowOrganPicker(organState);
-            return;
-        }
+        else if (state is SurgicalRadialState radialState)
+            Build(radialState);
+    }
 
-        Build();
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+
+        switch (message)
+        {
+            case SurgicalOrganSelectStateMessage organ:
+                ShowOrganPicker(organ.State);
+                break;
+            case SurgicalRadialStateMessage radial:
+                Build(radial.State);
+                break;
+        }
     }
 
     /// <summary>Switches from the radial to the organ list the generic organ-manipulation operation opened.</summary>
@@ -109,9 +117,9 @@ public partial class SurgicalRadialBui : BoundUserInterface
         SendMessage(new SurgicalOrganCancelMessage());
     }
 
-    private void Build()
+    private void Build(SurgicalRadialState state)
     {
-        if (_menu == null || State is not SurgicalRadialState state)
+        if (_menu == null)
             return;
 
         if (_organWindow is { Visible: true })
@@ -196,7 +204,7 @@ public partial class SurgicalRadialBui : BoundUserInterface
                     return;
 
                 _page = (_page + 1) % pages;
-                Build();
+                Build(state);
             };
             next.AddChild(Icon(null, _next, 1.35f));
             container.AddChild(next);

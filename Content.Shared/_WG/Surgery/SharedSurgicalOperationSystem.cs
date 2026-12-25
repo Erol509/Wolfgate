@@ -104,7 +104,8 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         EntityUid user,
         EntityUid target,
         EntityUid? tool,
-        bool collapseOrganOptions = false)
+        bool collapseOrganOptions = false,
+        EntityUid? requestedPart = null)
     {
         var results = new List<SurgicalOperationOption>();
         var isPart = HasComp<BodyPartComponent>(target);
@@ -120,13 +121,15 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         }
 
         var zone = GetSelectedZone(user);
+        if (requestedPart is { } wanted && TryComp<BodyPartComponent>(wanted, out var wantedPart))
+            zone = PartToZone(wantedPart);
 
         foreach (var operation in _operations)
         {
             if (IsResearchGated(operation) && !IsOperationUnlocked(operation, user, target))
                 continue;
 
-            if (!TryGetTargetPart(user, target, operation, zone, out var part))
+            if (!TryGetTargetPart(user, target, operation, zone, out var part, requestedPart))
                 continue;
 
             if (!CheckAvailability(user, body, part, operation, tool, zone, isPart))
@@ -163,7 +166,15 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         if (!_prototypes.TryIndex(operationId, out SurgicalOperationPrototype? prototype))
             return false;
 
-        foreach (var candidate in GetAvailableOperations(user, target, tool))
+        EntityUid? requestedPart = null;
+        if (part is { } requestedNetPart)
+        {
+            var resolved = GetEntity(requestedNetPart);
+            if (resolved.Valid)
+                requestedPart = resolved;
+        }
+
+        foreach (var candidate in GetAvailableOperations(user, target, tool, requestedPart: requestedPart))
         {
             if (candidate.Operation != prototype)
                 continue;
@@ -197,9 +208,38 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         EntityUid target,
         SurgicalOperationPrototype operation,
         TargetBodyPart zone,
-        out EntityUid part)
+        out EntityUid part,
+        EntityUid? requestedPart = null)
     {
         part = EntityUid.Invalid;
+
+        if (requestedPart is { } requested)
+        {
+            if (!requested.IsValid() || TerminatingOrDeleted(requested) ||
+                !TryComp<BodyPartComponent>(requested, out var requestedComp))
+            {
+                return false;
+            }
+
+            if (HasComp<BodyPartComponent>(target))
+            {
+                if (requested != target || !operation.Flags.HasFlag(SurgicalOperationFlags.NoPatient))
+                    return false;
+
+                part = requested;
+                return true;
+            }
+
+            if (requestedComp.Body != target)
+                return false;
+            if (operation.PartType is { } requestedType && requestedComp.PartType != requestedType)
+                return false;
+            if (operation.Symmetry is { } requestedSymmetry && requestedComp.Symmetry != requestedSymmetry)
+                return false;
+
+            part = requested;
+            return true;
+        }
 
         if (HasComp<BodyPartComponent>(target))
         {
@@ -959,6 +999,21 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             TargetBodyPart.RightArm or TargetBodyPart.RightHand or TargetBodyPart.RightLeg or TargetBodyPart.RightFoot =>
                 BodyPartSymmetry.Right,
             _ => null,
+        };
+    }
+
+    /// <summary>Maps a body part to the target zone that selects it.</summary>
+    private static TargetBodyPart PartToZone(BodyPartComponent part)
+    {
+        return part.PartType switch
+        {
+            BodyPartType.Head => TargetBodyPart.Head,
+            BodyPartType.Torso => TargetBodyPart.Torso,
+            BodyPartType.Arm => part.Symmetry == BodyPartSymmetry.Left ? TargetBodyPart.LeftArm : TargetBodyPart.RightArm,
+            BodyPartType.Hand => part.Symmetry == BodyPartSymmetry.Left ? TargetBodyPart.LeftHand : TargetBodyPart.RightHand,
+            BodyPartType.Leg => part.Symmetry == BodyPartSymmetry.Left ? TargetBodyPart.LeftLeg : TargetBodyPart.RightLeg,
+            BodyPartType.Foot => part.Symmetry == BodyPartSymmetry.Left ? TargetBodyPart.LeftFoot : TargetBodyPart.RightFoot,
+            _ => TargetBodyPart.Torso,
         };
     }
 

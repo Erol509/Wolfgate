@@ -9,8 +9,8 @@ namespace Content.Shared._WG.Surgery;
 /// <summary>Validation and item preparation shared by cavity insertion paths.</summary>
 public static class SurgicalCavityHelper
 {
-    /// <summary>Whether an item may be placed into a chest cavity by this user.</summary>
-    public static bool IsInsertable(IEntityManager entities, EntityUid user, EntityUid item)
+    /// <summary>Whether an item may be placed into a chest cavity by this user, or without one.</summary>
+    public static bool IsInsertable(IEntityManager entities, EntityUid? user, EntityUid item)
     {
         if (!entities.TryGetComponent<ItemComponent>(item, out var itemComp))
             return false;
@@ -20,7 +20,7 @@ public static class SurgicalCavityHelper
 
         // A cyborg module item is unremoveable but inserts a ghost copy, leaving the module tool in place.
         return !entities.HasComponent<UnremoveableComponent>(item) ||
-               entities.HasComponent<BorgChassisComponent>(user);
+               user is { } actor && entities.HasComponent<BorgChassisComponent>(actor);
     }
 
     /// <summary>

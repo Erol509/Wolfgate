@@ -64,20 +64,19 @@ public abstract partial class SharedSurgerySystem
 
     private EntityUid? WolfmedCavityCandidate(EntityUid user, List<EntityUid> tools)
     {
+        // An autodoc may only insert what its delivery tray holds, never one of its built-in instruments.
+        if (HasComp<AutodocComponent>(user))
+        {
+            return _itemSlotsSystem.GetItemOrNull(user, AutodocComponent.TraySlotId) is { } tray &&
+                   SurgicalCavityHelper.IsInsertable(EntityManager, user, tray)
+                ? tray
+                : null;
+        }
+
         if (_hands.GetActiveItem(user) is { } active && tools.Contains(active) &&
             SurgicalCavityHelper.IsInsertable(EntityManager, user, active))
         {
             return active;
-        }
-
-        // The autodoc appends its delivery tray to the toolset, so prefer the last insertable item.
-        if (HasComp<AutodocComponent>(user))
-        {
-            for (var i = tools.Count - 1; i >= 0; i--)
-            {
-                if (SurgicalCavityHelper.IsInsertable(EntityManager, user, tools[i]))
-                    return tools[i];
-            }
         }
 
         foreach (var tool in tools)

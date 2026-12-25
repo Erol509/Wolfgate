@@ -10,6 +10,7 @@ using Content.Server._WG.Surgery;
 using Content.Server.Administration.Logs;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
+using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Genitals;
 using Content.Shared._WG.Surgery;
@@ -20,9 +21,12 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared.Database;
+using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Prototypes;
 using Content.Shared.Standing;
+using Content.Shared.Tag;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -460,6 +464,8 @@ public sealed class GenitalSurgeryTest
 
         EntityUid surgeon = default;
         EntityUid refused = default;
+        EntityUid patient = default;
+        EntityUid organ = default;
         var firstCheck = false;
         var secondCheck = false;
         var refusedCheck = true;
@@ -467,29 +473,69 @@ public sealed class GenitalSurgeryTest
         {
             surgeon = SpawnSurgeon(entMan, map.GridCoords);
             refused = SpawnSurgeon(entMan, map.GridCoords, master: false);
-            var patient = SpawnPatient(entMan, map.MapCoords);
+            patient = SpawnPatient(entMan, map.MapCoords);
             var torso = RootPart(entMan, patient)!.Value;
 
             // The step being chosen, then its DoAfter completing: two checks, one procedure.
             firstCheck = IsSurgeryValid(entMan, patient, torso, RemovePenis, StepRemoveOrgan, surgeon);
             secondCheck = IsSurgeryValid(entMan, patient, torso, RemovePenis, StepRemoveOrgan, surgeon);
             refusedCheck = IsSurgeryValid(entMan, patient, torso, RemovePenis, StepRemoveOrgan, refused);
+
+            // Genital organ work through the generic operation must be logged as WGAnatomy too.
+            entMan.EnsureComponent<IncisionOpenComponent>(torso);
+            entMan.EnsureComponent<SkinRetractedComponent>(torso);
+            entMan.EnsureComponent<BleedersClampedComponent>(torso);
+            entMan.EnsureComponent<RibcageSawedComponent>(torso);
+            entMan.EnsureComponent<RibcageOpenComponent>(torso);
+            entMan.EnsureComponent<InternalBleedersClampedComponent>(torso);
+            entMan.System<SurgicalSiteSystem>().Recalculate(torso);
+
+            var surgery = entMan.System<SurgicalOperationSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+            var hemostat = entMan.SpawnAttachedTo("Hemostat", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(surgeon, hemostat, checkActionBlocker: false), Is.True,
+                "the surgeon cannot hold the hemostat.");
+            entMan.System<TagSystem>().AddTag(surgeon, "InstantDoAfters");
+
+            organ = GenitalOrgan(entMan, patient, GenitalSlot.Penis) ?? EntityUid.Invalid;
+            Assert.That(organ.IsValid(), "the patient has no penis organ.");
+            var remove = surgery.GetAvailableOperations(surgeon, patient, hemostat)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.OrganManipulation &&
+                                          !option.Inserting && option.Organ == organ);
+            Assert.That(remove, Is.Not.Null, "the generic organ operation did not offer the genital removal.");
+            surgery.StartOperation(surgeon, patient, hemostat, remove!);
+
+            var organHand = entMan.GetComponent<HandsComponent>(surgeon).Hands.Values
+                .FirstOrDefault(hand => hand.HeldEntity == organ);
+            Assert.That(organHand, Is.Not.Null, "the removed organ is not in the surgeon's hands.");
+            hands.SetActiveHand(surgeon, organHand);
+            var insert = surgery.GetAvailableOperations(surgeon, patient, organ)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.OrganManipulation &&
+                                          option.Inserting && option.Organ == organ);
+            Assert.That(insert, Is.Not.Null, "the generic organ operation did not offer the genital insertion.");
+            surgery.StartOperation(surgeon, patient, organ, insert!);
         });
 
         Assert.Multiple(() =>
         {
             Assert.That(firstCheck && secondCheck, "The accepted surgeon was refused.");
             Assert.That(refusedCheck, Is.False, "The surgeon without adult content was accepted.");
+            Assert.That(entMan.GetComponent<OrganComponent>(organ).Body, Is.EqualTo(patient),
+                "the generic operation did not put the organ back.");
         });
 
         // ToPrettyString writes "name (uid/nNetEntity, prototype)".
         var surgeonTag = $"({surgeon}/n";
         var refusedTag = $"({refused}/n";
+        var patientTag = $"({patient}/n";
+        var organTag = $"({organ}/n";
         List<SharedAdminLog> logs = new();
         await PoolManager.WaitUntil(server, async () =>
         {
             logs = await adminLog.CurrentRoundLogs(new LogFilter { Types = new HashSet<LogType> { LogType.WGAnatomy } });
-            return logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("performs"));
+            return logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("performs")) &&
+                   logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("removes")) &&
+                   logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("inserts"));
         });
 
         Assert.Multiple(() =>
@@ -500,6 +546,18 @@ public sealed class GenitalSurgeryTest
             Assert.That(procedures[0].Impact, Is.EqualTo(LogImpact.Medium));
             Assert.That(procedures[0].Message, Does.Contain(RemovePenis));
             Assert.That(logs.Any(l => l.Message.Contains(refusedTag) && l.Message.Contains("performs")), Is.False, "A refused surgeon was logged as operating.");
+
+            var removals = logs.Where(l => l.Message.Contains(surgeonTag) && l.Message.Contains("removes")).ToList();
+            Assert.That(removals, Has.Count.EqualTo(1), "The generic genital removal must be logged once.");
+            Assert.That(removals[0].Impact, Is.EqualTo(LogImpact.Medium));
+            Assert.That(removals[0].Message, Does.Contain(patientTag));
+            Assert.That(removals[0].Message, Does.Contain(organTag));
+
+            var insertions = logs.Where(l => l.Message.Contains(surgeonTag) && l.Message.Contains("inserts")).ToList();
+            Assert.That(insertions, Has.Count.EqualTo(1), "The generic genital insertion must be logged once.");
+            Assert.That(insertions[0].Impact, Is.EqualTo(LogImpact.Medium));
+            Assert.That(insertions[0].Message, Does.Contain(patientTag));
+            Assert.That(insertions[0].Message, Does.Contain(organTag));
         });
 
         await pair.CleanReturnAsync();

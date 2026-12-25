@@ -5,9 +5,12 @@ using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Medical.Surgery.Tools;
-using Content.Shared._WG.Surgery;
+using Content.Server.Administration.Logs;
+using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared._WG.Surgery;
 using Content.Shared._WG.Wolfmed.Surgery;
+using Content.Shared.Database;
 using Content.Server.Research.Systems;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
@@ -56,6 +59,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ResearchSystem _research = default!;
     [Dependency] private WolfmedSurgeryConditionSystem _wolfmedConditions = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
 
     private readonly HashSet<string> _unlocked = new();
 
@@ -70,6 +74,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
 
         Subs.BuiEvents<SurgeryTargetComponent>(SurgeryUIKey.Key, subs =>
         {
+            subs.Event<SurgicalRequestStateMessage>(OnRequestState);
             subs.Event<SurgicalRadialChooseMessage>(OnRadialChosen);
             subs.Event<SurgicalOrganChooseMessage>(OnOrganChosen);
             subs.Event<SurgicalOrganCancelMessage>(OnOrganCancelled);
@@ -99,9 +104,9 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
     {
         var patientCoords = _transform.GetMapCoordinates(patient);
         var query = EntityQueryEnumerator<OperatingComputerComponent, ResearchClientComponent, TransformComponent>();
-        while (query.MoveNext(out _, out var computer, out var client, out var xform))
+        while (query.MoveNext(out _, out _, out var client, out var xform))
         {
-            if (!ComputerCoversPatient(computer, client, patient, xform, patientCoords))
+            if (!ComputerCoversPatient(client, xform, patientCoords))
                 continue;
 
             if (client.Server is not { } server || !_research.IsTechnologyUnlocked(server, technology))
@@ -114,19 +119,11 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
     }
 
     private bool ComputerCoversPatient(
-        OperatingComputerComponent computer,
         ResearchClientComponent client,
-        EntityUid patient,
         TransformComponent computerXform,
         Robust.Shared.Map.MapCoordinates patientCoords)
     {
-        if (!client.ConnectedToServer)
-            return false;
-
-        if (computer.Patient == patient)
-            return true;
-
-        if (computerXform.MapID != patientCoords.MapId)
+        if (!client.ConnectedToServer || computerXform.MapID != patientCoords.MapId)
             return false;
 
         return (_transform.GetWorldPosition(computerXform) - patientCoords.Position).Length() <= 2.5f;
@@ -215,7 +212,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         if (operation == null)
             return;
 
-        var candidates = GetAvailableOperations(user, body, tool)
+        var candidates = GetAvailableOperations(user, body, tool, requestedPart: chosenPart)
             .Where(candidate => candidate.Operation == operation);
 
         if (operation.Kind == SurgicalOperationKind.OrganManipulation)
@@ -241,16 +238,16 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
 
     private SurgicalOperationPrototype? FindOperationForLegacyStep(string surgery, string step)
     {
-        if (GenericStepOperations.TryGetValue(step, out var genericId) &&
-            _prototypes.TryIndex(genericId, out SurgicalOperationPrototype? generic))
-        {
-            return generic;
-        }
-
         foreach (var operation in AllOperations)
         {
             if (operation.Surgery.Id == surgery && operation.Step?.Id == step)
                 return operation;
+        }
+
+        if (GenericStepOperations.TryGetValue(step, out var genericId) &&
+            _prototypes.TryIndex(genericId, out SurgicalOperationPrototype? generic))
+        {
+            return generic;
         }
 
         foreach (var operation in AllOperations)
@@ -337,20 +334,12 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         if (options.Count == 0)
             return false;
 
-        // Sort by priority then name so the radial is stable.
-        options.Sort((a, b) =>
-        {
-            var priority = a.Operation.Priority.CompareTo(b.Operation.Priority);
-            return priority != 0 ? priority : string.Compare(a.Name, b.Name, StringComparison.Ordinal);
-        });
+        SortOptions(options);
 
         if (options.Count == 1 && IsOrganPickerOption(options[0]))
         {
-            if (!_ui.TryOpenUi(target, SurgeryUIKey.Key, user))
-                return StartFirstExpanded(user, target, tool);
-
-            OpenOrganPicker(target, user, options[0].Part);
-            return true;
+            return _ui.TryOpenUi(target, SurgeryUIKey.Key, user)
+                   || StartFirstExpanded(user, target, tool);
         }
 
         // Cavity insertion is opt-in: ordinary items must keep their own interactions (health analyzer, etc.),
@@ -360,13 +349,7 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             if (tool is not { } used || !HasComp<SurgeryToolComponent>(used))
                 return false;
 
-            if (!_ui.TryOpenUi(target, SurgeryUIKey.Key, user))
-                return false;
-
-            _ui.SetUiState(target, SurgeryUIKey.Key,
-                new SurgicalRadialState(GetNetEntity(target), GetNetEntity(options[0].Part),
-                    new List<SurgicalRadialOption> { new(0, options[0]) }));
-            return true;
+            return _ui.TryOpenUi(target, SurgeryUIKey.Key, user);
         }
 
         if (options.Count == 1)
@@ -374,10 +357,6 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             StartOperation(user, target, tool, options[0]);
             return true;
         }
-
-        var radial = new List<SurgicalRadialOption>(options.Count);
-        for (var i = 0; i < options.Count; i++)
-            radial.Add(new SurgicalRadialOption(i, options[i]));
 
         // A detached limb (or a mob without a registered interface) has no wheel to anchor; run the first
         // choice instead of swallowing the interaction.
@@ -390,9 +369,48 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             return true;
         }
 
-        _ui.SetUiState(target, SurgeryUIKey.Key,
-            new SurgicalRadialState(GetNetEntity(target), GetNetEntity(options[0].Part), radial));
         return true;
+    }
+
+    /// <summary>Sorts the radial by priority then name so it stays stable.</summary>
+    private static void SortOptions(List<SurgicalOperationOption> options)
+    {
+        options.Sort((a, b) =>
+        {
+            var priority = a.Operation.Priority.CompareTo(b.Operation.Priority);
+            return priority != 0 ? priority : string.Compare(a.Name, b.Name, StringComparison.Ordinal);
+        });
+    }
+
+    private void OnRequestState(Entity<SurgeryTargetComponent> ent, ref SurgicalRequestStateMessage args)
+    {
+        var user = args.Actor;
+        var tool = _handsSystem.GetActiveItem(user);
+        var options = GetAvailableOperations(user, ent.Owner, tool, collapseOrganOptions: true);
+        if (options.Count == 0)
+        {
+            _ui.CloseUi(ent.Owner, SurgeryUIKey.Key, user);
+            return;
+        }
+
+        SortOptions(options);
+        if (options.Count == 1 && IsOrganPickerOption(options[0]))
+        {
+            OpenOrganPicker(ent.Owner, user, options[0].Part);
+            return;
+        }
+
+        SendRadial(ent.Owner, user, options);
+    }
+
+    private void SendRadial(EntityUid target, EntityUid user, List<SurgicalOperationOption> options)
+    {
+        var radial = new List<SurgicalRadialOption>(options.Count);
+        for (var i = 0; i < options.Count; i++)
+            radial.Add(new SurgicalRadialOption(i, options[i]));
+
+        var state = new SurgicalRadialState(GetNetEntity(target), GetNetEntity(options[0].Part), radial);
+        _ui.ServerSendUiMessage(target, SurgeryUIKey.Key, new SurgicalRadialStateMessage(state), user);
     }
 
     /// <summary>The radial shows one organ slice; the actual organs are chosen in a second window.</summary>
@@ -436,8 +454,8 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             });
         }
 
-        _ui.SetUiState(target, SurgeryUIKey.Key,
-            new SurgicalOrganSelectState(GetNetEntity(target), choices));
+        var state = new SurgicalOrganSelectState(GetNetEntity(target), choices);
+        _ui.ServerSendUiMessage(target, SurgeryUIKey.Key, new SurgicalOrganSelectStateMessage(state), user);
     }
 
     private void OnRadialChosen(Entity<SurgeryTargetComponent> ent, ref SurgicalRadialChooseMessage args)
@@ -555,8 +573,8 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
 
     private bool CanRevalidate(EntityUid user, EntityUid target, EntityUid? tool, SurgicalOperationOption option)
     {
-        // A stale option is never trusted: recompute the whole availability list.
-        foreach (var candidate in GetAvailableOperations(user, target, tool))
+        // A stale option is never trusted: recompute the whole availability list for the same part.
+        foreach (var candidate in GetAvailableOperations(user, target, tool, requestedPart: option.Part))
         {
             if (candidate.Key == option.Key)
                 return true;
@@ -775,8 +793,11 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
             if (organ is not { } held || !TryComp<OrganComponent>(held, out var organComp))
                 return;
 
-            _body.InsertOrgan(part, held, organComp.SlotId, partComp, organComp);
+            if (!_body.InsertOrgan(part, held, organComp.SlotId, partComp, organComp))
+                return;
+
             _body.TrySetOrganUsed(held, true, organComp);
+            LogGenitalOrganManipulation(user, target, held, inserting: true);
             ApplyStepDamage(option, user, target);
             return;
         }
@@ -787,8 +808,25 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         if (!_body.RemoveOrgan(removed))
             return;
 
+        LogGenitalOrganManipulation(user, target, removed, inserting: false);
         _handsSystem.TryPickupAnyHand(user, removed);
         ApplyStepDamage(option, user, target);
+    }
+
+    private void LogGenitalOrganManipulation(EntityUid user, EntityUid target, EntityUid organ, bool inserting)
+    {
+        if (!HasComp<GenitalOrganComponent>(organ))
+            return;
+
+        if (inserting)
+        {
+            _adminLog.Add(LogType.WGAnatomy, LogImpact.Medium,
+                $"{ToPrettyString(user):surgeon} inserts {ToPrettyString(organ):organ} into {ToPrettyString(target):patient}");
+            return;
+        }
+
+        _adminLog.Add(LogType.WGAnatomy, LogImpact.Medium,
+            $"{ToPrettyString(user):surgeon} removes {ToPrettyString(organ):organ} from {ToPrettyString(target):patient}");
     }
 
     /// <summary>Applies the step's authored damage or healing effects after a direct effect handler.</summary>

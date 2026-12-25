@@ -7,6 +7,7 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server.Medical;
 using Content.Server._WG.Surgery;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Shitmed.Targeting;
@@ -433,6 +434,45 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
     }
 
     [Test]
+    public async Task LegacyClampInternalBleedersUsesTheLimbOperation()
+    {
+        var (surgeon, patient, _) = await SpawnPair();
+        EntityUid arm = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
+            arm = Body.GetBodyChildrenOfType(patient, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).First().Id;
+            SEntMan.EnsureComponent<IncisionOpenComponent>(arm);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(arm);
+            SEntMan.EnsureComponent<BleedersClampedComponent>(arm);
+            Sites.Recalculate(arm);
+
+            var hemostat = SEntMan.SpawnAttachedTo("Hemostat", coords);
+            Assert.That(Hands.TryPickupAnyHand(surgeon, hemostat, checkActionBlocker: false), Is.True);
+            if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
+                targeting.Target = TargetBodyPart.LeftArm;
+
+            var chosen = new SurgeryStepChosenBuiMsg(SEntMan.GetNetEntity(arm), "WGSurgeryClampInternalBleeders",
+                "SurgeryStepClampInternalBleeders", false)
+            {
+                UiKey = SurgeryUIKey.Key,
+                Actor = surgeon,
+                Entity = SEntMan.GetNetEntity(patient),
+            };
+            SEntMan.EventBus.RaiseLocalEvent(patient, chosen);
+        });
+
+        await RunSeconds(4);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<InternalBleedersClampedComponent>(arm), Is.True,
+                "the legacy clamp request did not run the limb internal-bleeder operation.");
+        });
+    }
+
+    [Test]
     public async Task SkeletonCanAttachALimbThroughImpliedAnatomy()
     {
         var map = await CreateTestMap();
@@ -770,6 +810,10 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             var slots = SEntMan.System<ItemSlotsSystem>();
             Assert.That(slots.TryGetSlot(torso, slotName, out var slot), Is.True);
             Assert.That(slot!.Item, Is.EqualTo(analyzer), "the explicitly inserted item did not enter the cavity.");
+
+            var remove = Surgery.GetAvailableOperations(surgeon, patient, null)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.CavityRemoval);
+            Assert.That(remove, Is.Not.Null, "an empty-handed surgeon must be able to select cavity removal.");
         });
     }
 
@@ -867,11 +911,23 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             research.RegisterClient(computer, server, client, serverComp);
             research.AddTechnology(server, "WGAdvancedSurgery");
 
+            var computerComp = SEntMan.GetComponent<OperatingComputerComponent>(computer);
+            computerComp.Patient = patient;
             var after = Surgery.GetAvailableOperations(surgeon, patient, hemostat)
                 .Select(option => option.Operation.ID).ToList();
             Assert.That(after, Does.Contain(advancedOperation));
             Assert.That(after, Does.Not.Contain(baseOperation),
                 "the researched advanced tend operation should replace the basic one.");
+
+            // A closed computer window stops refreshing its cached patient; out of range must not keep access.
+            var transform = SEntMan.System<SharedTransformSystem>();
+            transform.SetCoordinates(patient, coords.Offset(new System.Numerics.Vector2(10f, 0f)));
+            var far = Surgery.GetAvailableOperations(surgeon, patient, hemostat)
+                .Select(option => option.Operation.ID).ToList();
+            Assert.That(far, Does.Not.Contain(advancedOperation),
+                "a stale cached patient must not grant operating-computer research out of range.");
+            Assert.That(far, Does.Contain(baseOperation));
+            transform.SetCoordinates(patient, coords);
 
             var baseStep = SEntMan.GetComponent<SurgeryStepComponent>(Surgery.GetSingleton("SurgeryStepRepairBruteTissue")!.Value);
             var advancedStepEnt = Surgery.GetSingleton("WGSurgeryStepAdvancedTendBrute")!.Value;
@@ -895,6 +951,32 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             Assert.That(SEntMan.System<WoundSystem>().GetWounds(torso)
                     .Any(wound => wound.Comp.Prototype == "SlashWound"),
                 Is.False, "the advanced tend operation did not close the wound.");
+        });
+    }
+
+    [Test]
+    public async Task ExternalChassisWeldDoesNotRequireAnOpenShell()
+    {
+        var map = await CreateTestMap();
+        EntityUid patient = default;
+        EntityUid arm = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            patient = SEntMan.SpawnAttachedTo("MobIPC", map.GridCoords);
+            Standing.Down(patient, playSound: false, dropHeldItems: false);
+            arm = Body.GetBodyChildrenOfType(patient, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).First().Id;
+            Assert.That(SEntMan.System<WoundSystem>().CreateOrMergeWound(arm, "WGWolfmedDentWound", 20), Is.Not.Null);
+
+            var surgeon = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
+                targeting.Target = TargetBodyPart.LeftArm;
+            var welder = SEntMan.SpawnAttachedTo("Welder", map.GridCoords);
+            Hold(surgeon, welder);
+
+            var offered = Surgery.GetAvailableOperations(surgeon, patient, welder)
+                .Any(option => option.Operation.ID == "WGOpWGSurgeryWeldChassis_WGSurgeryStepWeldChassis");
+            Assert.That(offered, Is.True, "external chassis welding must be available on a closed shell.");
         });
     }
 
