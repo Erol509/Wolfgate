@@ -118,7 +118,10 @@ namespace Content.Shared.Chemistry
         U1 = 1,
         U5 = 5,
         U10 = 10,
+        U15 = 15, // WOLFGATE(WolfChem): the chemical dispenser's amounts
+        U20 = 20, // WOLFGATE(WolfChem)
         U25 = 25,
+        U30 = 30, // WOLFGATE(WolfChem)
         U50 = 50,
         U100 = 100,
         All,
@@ -169,6 +172,8 @@ namespace Content.Shared.Chemistry
 
         public List<ReagentQuantity>? Reagents { get; init; }
 
+        public Dictionary<string, float>? Purity { get; init; } // WOLFGATE(WolfChem): grades of Reagents
+
         public ContainerInfo(string displayName, FixedPoint2 currentVolume, FixedPoint2 maxVolume)
         {
             DisplayName = displayName;
@@ -200,6 +205,8 @@ namespace Content.Shared.Chemistry
         public readonly bool UpdateLabel;
 
         public readonly ChemMasterDrawSource DrawSource;
+
+        public Dictionary<string, float>? WGBufferPurity { get; set; } // WOLFGATE(WolfChem): grades of BufferReagents
 
         public ChemMasterBoundUserInterfaceState(
             ChemMasterMode mode, ChemMasterSortingType sortingType, ContainerInfo? inputContainerInfo, ContainerInfo? outputContainerInfo,

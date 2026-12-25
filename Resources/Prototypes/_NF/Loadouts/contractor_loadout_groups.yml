@@ -207,6 +207,7 @@
   - ContractorClothingUniformJumpskirtYellowTurtleneckDress
   - ContractorClothingUniformJumpskirtYellowOldDress
   - ContractorClothingUniformJabroni
+  - WGLoadoutClothingUnderTacticalMaid #WOLFGATE(Clothing): Adding tactical maid clothes for vagrants
   # WOLFGATE(ClownCosmetics) START
   - WGContractorClothingUniformCircusClown
   - WGContractorClothingUniformJokester
@@ -237,6 +238,21 @@
   - WGContractorBunnysuitClown
   - WGContractorBunnysuitMime
   # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingUniformJumpsuitBlueshieldOfficer
+  - WGContractorClothingUniformJumpskirtBlueshieldOfficer
+  - WGContractorClothingUniformJumpsuitBlueshieldShirt
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo outfits, for every species
+  - WGLoadoutMoyoAbyssBasic
+  - WGLoadoutMoyoAbyssCommoner
+  - WGLoadoutMoyoAbyssCartel
+  - WGLoadoutMoyoAbyssSailor
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
+  # WOLFGATE END
 
   fallbacks:
   - ContractorClothingUniformJumpsuitColorGrey
@@ -252,6 +268,10 @@
   ## Mono end
   # WOLFGATE(ClownCosmetics) START
   - WGContractorClothingModsuitClownPowerCell
+  # WOLFGATE END
+  # WOLFGATE(Modsuits) START: Add sanitater and standard modsuit to loadouts
+  - MdMedicClothingModsuitParamedicPowerCell
+  - MdClothingModsuitStandardPowerCell
   # WOLFGATE END
   - ContractorClothingBackpack
   - ContractorClothingBackpackDuffel
@@ -323,6 +343,12 @@
   - ContractorClothingBackpackDuffelMime
   - ContractorClothingBackpackSatchelMime
   - ContractorClothingBackpackMessengerMime
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingBackpackBlueshield
+  - WGContractorClothingBackpackDuffelBlueshield
+  - WGContractorClothingBackpackSatchelBlueshield
+  - WGContractorClothingBackpackMessengerBlueshield
+  # WOLFGATE END
   fallbacks:
   - ContractorClothingBackpack
 
@@ -331,9 +357,17 @@
   name: loadout-group-contractor-outerclothing
   minLimit: 0
   loadouts:
+  # WOLFGATE(CollarsSweatshirts) START: ported collars and sweatshirts
+  - WGLoadoutOversizeSweatshirt
+  - WGLoadoutOversizeSweatUni
+  - WGLoadoutOversizeSweatTacky
+  - WGLoadoutOversizeSweatGoth
+  # WOLFGATE END
   - ContractorClothingOuterSuitEmergency
   - ContractorClothingOuterHardsuitEVA
   - ContractorClothingOuterHardsuitBasic
+  - WGLoadoutMoyoAbyssHardsuit # WOLFGATE(Moyo): the abyssal hardsuit, beside the basic one
+  - WGLoadoutClothingOuterHardsuitMaid # WOLFGATE(Clothing): the maid hardsuit, beside the basic one
   - ContractorClothingOuterHardsuitVoidParamed
   ## Mono start
   - ContractorClothingOuterHardsuitAtmos
@@ -366,6 +400,12 @@
   - ContractorClothingOuterWinterHydro
   - ContractorClothingOuterWinterBar
   - ContractorClothingOuterWinterChef
+  - WGLoadoutClothingSuitArmorCustom #WOLFGATE: Adds custom armor vest and armored labcoat for vagrants
+  - WGLoadoutClothingSuitArmorLabCoat #WOLFGATE: Adds custom armor vest and armored labcoat for vagrants
+  - WGLoadoutClothingSuitTacticalMaidApron #WOLFGATE(Clothing): Adding tactical maid clothes for vagrants
+  # WOLFGATE(Moyo) START: the Moyo outfits, for every species
+  - WGLoadoutMoyoAbyssCartelOvercoat
+  # WOLFGATE END
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingSuitApronOveralls
   - WGMeridianLoadoutClothingSuitApronOverallsLoneskirt
@@ -516,6 +556,10 @@
   - WGMeridianLoadoutClothingSuitWoolcoat
   - WGMeridianLoadoutClothingSuitWornshirt
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoAbyssFormal
+  - WGLoadoutMoyoAbyssScoutArmour
+  # WOLFGATE END
 # - ContractorClothingOuterWinterCap # Mono: remove captain gear from contractor
   - ContractorClothingOuterWinterMusician
   - ContractorClothingOuterWinterCargo
@@ -583,6 +627,10 @@
   - WGContractorClothingOuterHardsuitMimeBlack
   - WGContractorClothingOuterClownPriest
   # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingOuterBlueshieldArmourVest
+  - WGContractorClothingOuterBlueshieldArmoredJacket
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: ContractorBelt
@@ -615,11 +663,15 @@
   - ContractorOreBag
   - ContractorPlantBag
   - ContractorConstructionBag
+  - WGContractorComponentBag # WOLFGATE(TradeGoods): offered beside the construction bag (#33)
   - ContractorClothingBeltMartialBlack
   - ContractorClothingBeltPunkRandomized # Punkish (Randomized visuals)
   - ContractorClothingBeltPunkRandomizedFilled # Punkish (Randomized visuals)
   - ContractorClothingBeltSheathFilled # Mono
   - ContractorClothingBeltChampion
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingBeltMilitaryWebbingBSO
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: ContractorShoes
@@ -674,6 +726,9 @@
   - WGMeridianLoadoutClothingShoesCookflops
   - WGMeridianLoadoutClothingShoesWorkbootsMiningHeeled
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoAbyssThighhighs
+  # WOLFGATE END
 #  - ContractorClothingShoesBootsWinterCMO # Temp removed for MOM. Will return if replaced.
   - ContractorClothingShoesBootsWinterQM
   - ContractorClothingShoesBootsWinterRD
@@ -690,13 +745,15 @@
   - WGContractorClothingShoesJokester
   - WGContractorClothingShoesJesterEvilJanglers
   - WGContractorClothingShoesMimeBoots
-  - WGContractorClothingUnderSocksMime
   - WGContractorClothingShoesFurBootsMime
   - WGContractorClothingShoesClownSandals
   - WGContractorClothingShoesHarlequin
   - WGContractorClothingUndergarmentSocksBunnysuitClown
   - WGContractorClothingUndergarmentSocksBunnysuitMime
   - WGContractorClothingShoesPinkClownHeels
+  # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingShoesBootsWinterSnowjackBso
   # WOLFGATE END
   fallbacks:
   - ContractorClothingShoesColorBlack
@@ -744,6 +801,9 @@
   - ContractorClothingHeadHatSurgcapPurple
   - ContractorClothingHeadHatFedoraGrey
   - ContractorClothingHeadHatFedoraBrown
+  - WGLoadoutClothingHeadConductorCap #WOLFGATE: Adds colorable station rep cap for vagrants
+  - WGLoadoutClothingHeadPilotCap #WOLFGATE(Clothing): Adds colorable peaked cap for vagrants
+  - WGLoadoutClothingHeadTacticalMaidHeadband #WOLFGATE(Clothing): Adding tactical maid clothes for vagrants
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadBeanie
   - WGMeridianLoadoutClothingHeadBeretEngi
@@ -869,6 +929,24 @@
   - ContractorClothingHeadHatTophat
   - ContractorClothingHeadHatUNSABeer
   - ContractorClothingHeadSanabi # Mono
+  # WOLFGATE START: looks-only hats that only the captain, TSF and PDV lists had
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcap
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcapBlack
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcapCustom
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcapCustomGold
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcapEng
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcapMedsci
+  - WGMeridianLoadoutClothingHeadHatsCaphatParadeFedcapSec
+  - WGRMCLoadoutHatBeaniesBeanie
+  - WGRMCLoadoutHatBeaniesGray
+  - WGRMCLoadoutHatBeaniesGreen
+  - WGRMCLoadoutHatBeaniesTan
+  - WGRMCLoadoutHatHeadbandBrown
+  - WGRMCLoadoutHatHeadbandGray
+  - WGRMCLoadoutHatHeadbandGreen
+  - WGRMCLoadoutHatHeadbandRed
+  - WGRMCLoadoutHatHeadbandTan
+  # WOLFGATE END
   # WOLFGATE(ClownCosmetics) START
   - WGContractorClothingHeadHatCircusClown
   - WGContractorClothingHeadJesterEvilHat
@@ -878,6 +956,9 @@
   - WGContractorBunnyEarsClown
   - WGContractorBunnyEarsMime
   - WGContractorClothingHeadHatMitreClown
+  # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingHeadHatCowboyBlueshield
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -902,6 +983,9 @@
   - ContractorClothingHeadsetAltMedicalCommon
   - ContractorClothingHeadsetAltScienceCommon
   # - USSPHeadset # Mono
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingHeadsetAltBlueshield
+  # WOLFGATE END
   fallbacks:
   - ContractorClothingHeadsetGreyCommon
 
@@ -934,6 +1018,9 @@
   - WGMeridianLoadoutClothingGlovesColorPlasmamanCargo
   - WGMeridianLoadoutClothingGlovesColorPlasmamanExplorer
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoAbyssGloves
+  # WOLFGATE END
 # - ContractorClothingHandsGlovesCaptain
   - ContractorClothingHandsGlovesColorWhite
   # WOLFGATE(ClownCosmetics) START
@@ -945,6 +1032,10 @@
   name: loadout-group-contractor-neck
   minLimit: 0
   loadouts:
+  # WOLFGATE(CollarsSweatshirts) START: ported collars and sweatshirts
+  - WGLoadoutJinglingBellCollar
+  - WGLoadoutJinglingCowbellCollar
+  # WOLFGATE END
   - ContractorClothingNeckScarfStripedBlack
   - ContractorClothingNeckScarfStripedBlue
   - ContractorClothingNeckScarfStripedBrown
@@ -996,6 +1087,33 @@
   - ContractorClothingNeckCloakCapFormal
   - ContractorClothingNeckCloakQm
   - ContractorClothingNeckMantleQM
+  # WOLFGATE START: plain scarves and ties that only the TSF and PDV lists had
+  - WGRMCLoadoutNeckNeckerchiefBlack
+  - WGRMCLoadoutNeckNeckerchiefGray
+  - WGRMCLoadoutNeckNeckerchiefGreen
+  - WGRMCLoadoutNeckNeckerchiefTan
+  - WGRMCLoadoutNeckNeckerchiefWhite
+  - WGRMCLoadoutNeckScarfBlack
+  - WGRMCLoadoutNeckScarfGray
+  - WGRMCLoadoutNeckScarfGreen
+  - WGRMCLoadoutNeckScarfTan
+  - WGRMCLoadoutNeckTornScarfBlack
+  - WGRMCLoadoutNeckTornScarfDesert
+  - WGRMCLoadoutNeckTornScarfGreen
+  - WGRMCLoadoutNeckTornScarfGrey
+  - WGRMCLoadoutNeckTornScarfSnow
+  - WGRMCLoadoutNeckTornScarfUrban
+  - WGRMCLoadoutTieBlack
+  - WGRMCLoadoutTieBlue
+  - WGRMCLoadoutTieGold
+  - WGRMCLoadoutTieGreen
+  - WGRMCLoadoutTieHorrible
+  - WGRMCLoadoutTiePurple
+  - WGRMCLoadoutTieRed
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo outfits, for every species
+  - WGLoadoutMoyoAbyssHoodedCloak
+  # WOLFGATE END
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingAccessoryAntiSecPin
   - WGMeridianLoadoutClothingAccessoryArmbandCargo
@@ -1165,8 +1283,17 @@
   - WGMeridianLoadoutClothingNeckWreathIcewing
   - WGMeridianLoadoutClothingNeckWreathMagmawing
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
+  # WOLFGATE END
 #  - ContractorClothingCloakCmo # Temp removed for MOM. Will return if replaced.
 #  - ContractorClothingNeckMantleCMO # Temp removed for MOM. Will return if replaced.
+  # WOLFGATE(Resprites) START: CMO neckwear restored and the resprited HOS set added to the Vagrant neck group
+  - ContractorClothingCloakCmo
+  - ContractorClothingNeckMantleCMO
+  - WGContractorClothingNeckCloakHos
+  - WGContractorClothingNeckMantleHOS
+  # WOLFGATE END
   - ContractorClothingNeckCloakRd
   - ContractorClothingNeckMantleRD
   - ContractorClothingNeckCloakCe
@@ -1187,6 +1314,10 @@
   - WGContractorClothingNeckCloakHonk
   - WGContractorClothingNeckClownPin
   - WGContractorClothingNeckMimePin
+  # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingNeckMantleBlueshield
+  - WGContractorClothingNeckEnsembleBlueshield
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1251,6 +1382,9 @@
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingGlassesEyepatchMedical
   - WGMeridianLoadoutClothingGlassesPsych
+  # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingEyesGlassesBSO
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1344,6 +1478,9 @@
   - WGContractorClothingMaskClownHarlequin
   - WGContractorClothingMaskMimePierrot
   # WOLFGATE END
+  # WOLFGATE(Blueshield) START: blueshield officer clothing ported from GoobStation
+  - WGContractorClothingMaskGasSwatBSO
+  # WOLFGATE END
   fallbacks:
   - ContractorClothingMaskBreath
 
@@ -1353,6 +1490,7 @@
   minLimit: 0
   maxLimit: 3
   loadouts:
+  - WGOniGourdLoadout # WOLFGATE(RaceOni): a gourd of sake for Oni
   - ContractorCigPackBlue
   - ContractorCigPackRed
   - ContractorCigPackBlack
@@ -1375,6 +1513,7 @@
   - ContractorDrinkShinyFlask
   - ContractorDrinkFlask
   - ContractorDrinkVacuumFlask
+  - WGContractorNeurowareStickPersonal # WOLFGATE(WolfChem): a synthetic's flask
   - ContractorFlashlightLantern
   - ContractorCardBoxBlack
   - ContractorWristwatch
@@ -1385,6 +1524,7 @@
   - ContractorBasketball
   - ContractorFootball
   - ContractorBeachBall
+  - WGContractorTennisBall # WOLFGATE(TennisBall): a free trinket like the other balls
   - ContractorCrayonBox
   #- ContractorSoapNT
   # Frontier - try to mirror the upstream trinkets here, but only if they arent job role restricted in some weird way
@@ -1415,6 +1555,7 @@
   - WGContractorLauncherCreamPie
   - WGContractorHonkCoFlippo
   - WGContractorClothingMaskPartyHorn
+  - WGContractorCrazyGlue
   # WOLFGATE END
 
 - type: loadoutGroup # Mono - removed standard supply boxes.
@@ -1427,11 +1568,13 @@
   - ContractorBoxSurvivalNFNitrogenExtended
   - ContractorBoxSurvivalNFVaporExtended
   - WGContractorBoxSurvivalSynthetic # WOLFGATE(Synthetics): a synthetic body's box, in place of the breather ones
+  - WGContractorBoxSurvivalMoyo # WOLFGATE(Moyo): a Moyo's kit, in place of the breather boxes
   fallbacks:
   - ContractorBoxSurvivalNFOxygenExtended
   - ContractorBoxSurvivalNFNitrogenExtended
   - ContractorBoxSurvivalNFVaporExtended
   - WGContractorBoxSurvivalSynthetic # WOLFGATE(Synthetics): a synthetic body's box, in place of the breather ones
+  - WGContractorBoxSurvivalMoyo # WOLFGATE(Moyo): a Moyo's kit, in place of the breather boxes
 
 - type: loadoutGroup
   id: ContractorEncryptionKey
@@ -1439,13 +1582,13 @@
   minLimit: 0
   maxLimit: 5
   loadouts:
-  - ContractorEncryptionKeyTraffic
+#  - ContractorEncryptionKeyTraffic # WOLFGATE(BuiltInRadio): shortband is built into every headset
   - ContractorEncryptionKeyMedical
   - ContractorEncryptionKeyCargo
   - ContractorEncryptionKeyEngineering
   - ContractorEncryptionKeyScience
-  fallbacks:
-  - ContractorEncryptionKeyTraffic
+#  fallbacks: # WOLFGATE(BuiltInRadio): shortband is built into every headset
+#  - ContractorEncryptionKeyTraffic # WOLFGATE(BuiltInRadio)
 
 - type: loadoutGroup
   id: ContractorWallet
@@ -1460,12 +1603,10 @@
   id: ContractorCartridge
   name: loadout-group-contractor-cartridge
   minLimit: 0
-  maxLimit: 5
+  # WOLFGATE(PdaStorage): one preloaded software disk instead of loose cartridges
+  maxLimit: 1
   loadouts:
-  - ContractorAppraisalCartridge
-  - ContractorMedTekCartridge
-  - ContractorNetProbeCartridge
-  - ContractorLogProbeCartridge
+  - ContractorSoftwareDisk
 
 - type: loadoutGroup
   id: ContractorImplanter

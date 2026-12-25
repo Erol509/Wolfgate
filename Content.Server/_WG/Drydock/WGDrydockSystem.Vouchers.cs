@@ -25,6 +25,7 @@ public sealed partial class WGDrydockSystem
     private void InitializeVouchers()
     {
         SubscribeLocalEvent<WGDrydockRepairVoucherComponent, ExaminedEvent>(OnVoucherExamined);
+        InitializeCredit();
     }
 
     private void OnVoucherExamined(Entity<WGDrydockRepairVoucherComponent> ent, ref ExaminedEvent args)
@@ -59,7 +60,7 @@ public sealed partial class WGDrydockSystem
             if (HasVoucher(ship))
                 continue;
 
-            var item = Spawn(voucher.Value, Transform(holder).Coordinates);
+            var item = SpawnAttachedTo(voucher.Value, Transform(holder).Coordinates);
             Bind(item, ship);
             _hands.PickupOrDrop(holder, item);
             AnnounceVoucher(ship, holder);
@@ -181,13 +182,17 @@ public sealed partial class WGDrydockSystem
         return true;
     }
 
-    /// <summary>Hands an aborted voucher job's voucher back to its payer, bound to the ship it was for.</summary>
+    /// <summary>
+    /// Hands an aborted voucher job's voucher back to its payer, bound to the ship it was for. A job that already
+    /// repaired something has used the voucher: handing it back made every voucher an endless free repair.
+    /// </summary>
     private void ReturnVoucher(WGDrydockJobComponent job)
     {
-        if (job.Voucher is not { Length: > 0 } voucher || job.Payer is not { } payer || TerminatingOrDeleted(payer))
+        if (job.Voucher is not { Length: > 0 } voucher || job.Done - job.Skipped > 0
+            || job.Payer is not { } payer || TerminatingOrDeleted(payer))
             return;
 
-        var item = Spawn(voucher, Transform(payer).Coordinates);
+        var item = SpawnAttachedTo(voucher, Transform(payer).Coordinates);
         if (!TerminatingOrDeleted(job.Ship))
             Bind(item, job.Ship);
         _hands.PickupOrDrop(payer, item);

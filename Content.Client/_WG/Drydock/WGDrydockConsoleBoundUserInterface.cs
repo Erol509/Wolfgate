@@ -4,7 +4,7 @@ using Robust.Client.UserInterface;
 namespace Content.Client._WG.Drydock;
 
 /// <summary>
-/// Client UI for the drydock berth console.
+/// Client UI for the drydock berth console: its shared state, and this viewer's own prices as a message.
 /// </summary>
 public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
 {
@@ -23,9 +23,12 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
         _window.OnRepairPressed += OnRepairPressed;
         _window.OnBreakPressed += () => SendMessage(new WGDrydockBreakMessage());
         _window.OnCleanDriftPressed += () => SendMessage(new WGDrydockCleanDriftMessage());
+        _window.OnRecordPressed += () => SendMessage(new WGDrydockRecordMessage());
         _window.OnUpgradePressed += OnUpgradePressed;
         _window.OnCancelBookingPressed += OnCancelBookingPressed;
         _window.OnBerthLightsPressed += OnBerthLightsPressed;
+        _window.OnModuleRemovePressed += slot => SendMessage(new WGDrydockRemoveModuleMessage(slot));
+        SendMessage(new WGDrydockQuoteRequestMessage());
     }
 
     private void OnBerthLightsPressed()
@@ -38,9 +41,9 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
         SendMessage(new WGDrydockRepairMessage());
     }
 
-    private void OnUpgradePressed(string upgrade)
+    private void OnUpgradePressed(string upgrade, int tier)
     {
-        SendMessage(new WGDrydockUpgradeMessage(upgrade));
+        SendMessage(new WGDrydockUpgradeMessage(upgrade, tier));
     }
 
     private void OnCancelBookingPressed()
@@ -56,5 +59,14 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
             return;
 
         _window?.UpdateState(castState);
+    }
+
+    /// <summary>Takes this viewer's own prices, which the console sends apart from its shared state.</summary>
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
+    {
+        base.ReceiveMessage(message);
+
+        if (message is WGDrydockQuoteMessage quote)
+            _window?.UpdateQuote(quote.Quote);
     }
 }

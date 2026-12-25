@@ -32,6 +32,7 @@
   - MonoSecurityGuardAssaultBelt
   - MonoSecurityGuardSecurityCarrier
   - MonoSecurityGuardSecurityCarrierLarge
+  - ContractorClothingBeltHolster # WOLFGATE(Judges): added holster to security belt options
   fallbacks:
   - MonoSecurityGuardWebbing
 
@@ -84,6 +85,16 @@
   loadouts:
   - MonoSecHUD
   - MonoSecPGlasses
+  # WOLFGATE(Judges) START: additional security eyewear
+  - LoadoutEyesGlassesSecurity
+  - LoadoutEyesEyepatchHudSecurity
+  - WGMeridianLoadoutGlassesHudSecuritySunglassesEyepatch
+  - WGMeridianLoadoutGlassesHudArProjectorSecurity
+  - WGMeridianLoadoutGlassesHudArAviatorSecurity
+  - WGMeridianLoadoutGlassesHudArAviatorSecurityblue
+  - WGMeridianLoadoutGlassesHudSecuritySunglassesArmadyne
+  - WGMeridianLoadoutGlassesHudSecuritySunglassesPeacekeeper
+  # WOLFGATE END
   fallbacks:
   - MonoSecHUD
 
@@ -122,6 +133,12 @@
   loadouts:
   - MonoSecJumpsuitRed
   - MonoSecJumpsuitMaroon
+  # WOLFGATE(Moyo) START: the Moyo outfits, for every species
+  - WGLoadoutMoyoAbyssBasic
+  - WGLoadoutMoyoAbyssCommoner
+  - WGLoadoutMoyoAbyssCartel
+  - WGLoadoutMoyoAbyssSailor
+  # WOLFGATE END
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobSecurity
   - WGMeridianLoadoutClothingUnderRankSecurityArmadyne
@@ -159,6 +176,26 @@
   - WGMeridianLoadoutClothingUnderRankSecurityWardenNovaSuitBlue
   - WGMeridianLoadoutClothingUnderSolfedOfficer
   - WGMeridianLoadoutClothingUnderSolfedOfficerLowrnk
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
+  # WOLFGATE END
+  # WOLFGATE(Judges) START: additional security jumpsuits for judges
+  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityBunnysuit
+  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaAltSkirt
+  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaParadeFemale
+  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaBlue
+  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaFormal
+  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaFormalBlue
+  - HeadofSecurityJumpsuit
+  - HeadofSecurityJumpskirt
+  - HeadofSecurityTurtleneck
+  - HeadofSecurityTurtleneckSkirt
+  - HeadofSecurityFormalSuit
+  - HeadofSecurityFormalSkirt
+  - WardenJumpsuit
+  - WardenJumpskirt
   # WOLFGATE END
   fallbacks:
   - MonoSecJumpsuitRed

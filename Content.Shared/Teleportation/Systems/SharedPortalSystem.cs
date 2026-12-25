@@ -1,10 +1,11 @@
-﻿using System.Linq;
+using System.Linq;
 using Content.Shared.Ghost;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
 using Content.Shared.Teleportation.Components;
+using Content.Shared._WG.InteractionParticles; // WOLFGATE(InteractionParticles)
 using Content.Shared.Weapons.Misc;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio;
@@ -34,6 +35,7 @@ public abstract partial class SharedPortalSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedGrapplingGunSystem _grappling = default!;
     [Dependency] private SharedJointSystem _joints = default!;
+    [Dependency] private EntityQuery<PortalBlacklistComponent> _portalBlacklistQuery; // WOLFGATE(InteractionParticles)
 
     private const string PortalFixture = "portalFixture";
     private const string ProjectileFixture = "projectile";
@@ -45,8 +47,24 @@ public abstract partial class SharedPortalSystem : EntitySystem
     {
         SubscribeLocalEvent<PortalComponent, StartCollideEvent>(OnCollide);
         SubscribeLocalEvent<PortalComponent, EndCollideEvent>(OnEndCollide);
+        SubscribeLocalEvent<PortalComponent, ComponentShutdown>(OnPortalShutdown); // WOLFGATE: clear dangling EnteredPortal refs before PVS serializes them
         SubscribeLocalEvent<PortalComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
     }
+
+    // WOLFGATE START: clear dangling EnteredPortal references when a portal is deleted
+    private void OnPortalShutdown(EntityUid uid, PortalComponent component, ComponentShutdown args)
+    {
+        var query = EntityQueryEnumerator<PortalTimeoutComponent>();
+        while (query.MoveNext(out var ent, out var timeout))
+        {
+            if (timeout.EnteredPortal != uid)
+                continue;
+
+            timeout.EnteredPortal = null;
+            Dirty(ent, timeout);
+        }
+    }
+    // WOLFGATE END
 
     private void OnGetVerbs(EntityUid uid, PortalComponent component, GetVerbsEvent<AlternativeVerb> args)
     {
@@ -101,6 +119,11 @@ public abstract partial class SharedPortalSystem : EntitySystem
         var attempt = new OnAttemptPortalEvent(subject);
         RaiseLocalEvent(uid, attempt);
         if (attempt.Cancelled)
+            return;
+        // WOLFGATE END
+
+        // WOLFGATE(InteractionParticles) START: effects and their sparks must not be teleported by the portal they spawned on
+        if (_portalBlacklistQuery.HasComp(subject))
             return;
         // WOLFGATE END
 
@@ -222,13 +245,24 @@ public abstract partial class SharedPortalSystem : EntitySystem
 
         LogTeleport(portal, subject, Transform(subject).Coordinates, target);
 
+        // WOLFGATE(RaceOni) START: a crate on a shoulder stays behind
+        var leaving = new Content.Shared._WG.RaceOni.ShoulderLoad.WGLeavingThroughPortalEvent();
+        RaiseLocalEvent(subject, ref leaving);
+        // WOLFGATE END
+
         _transform.SetCoordinates(subject, target);
 
         if (!playSound)
             return;
 
         _audio.PlayPredicted(departureSound, portal, subject);
-        _audio.PlayPredicted(arrivalSound, subject, subject);
+
+        // WOLFGATE(InteractionParticles) START: a portal destination keeps its arrival sound, anything else gets the effect
+        if (!HasComp<PortalComponent>(targetEntity))
+            PredictedSpawnAtPosition(portalComponent.TeleportEffect, Transform(subject).Coordinates);
+        else
+            _audio.PlayPredicted(arrivalSound, subject, subject);
+        // WOLFGATE END
     }
 
     private void TeleportRandomly(EntityUid portal, EntityUid subject, PortalComponent? component = null)

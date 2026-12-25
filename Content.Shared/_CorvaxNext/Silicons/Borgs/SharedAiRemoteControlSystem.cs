@@ -30,9 +30,17 @@ public abstract partial class SharedAiRemoteControlSystem : EntitySystem
         if (!TryComp<AiRemoteControllerComponent>(entity, out var remoteComp))
             return;
 
+        // WOLFGATE(Cyborgs) START: a destroyed core leaves the AI in the borg instead of throwing on the deleted brain
+        if (remoteComp.AiHolder is { } holder && TerminatingOrDeleted(holder))
+            return;
+        // WOLFGATE END
+
         if (remoteComp?.AiHolder == null
-            || !_stationAiSystem.TryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
-            || stationAiCore.Comp?.RemoteEntity == null)
+            // WOLFGATE(Cyborgs): a hologram deleted along with the drone is gone already, and the AI still has to come back
+            // || !_stationAiSystem.TryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
+            // || stationAiCore.Comp?.RemoteEntity == null)
+            || !_stationAiSystem.WGTryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
+            || stationAiCore.Comp == null || stationAiCore.Comp.RemoteEntity == null && !TerminatingOrDeleted(entity))
             return;
 
         if (remoteComp.LinkedMind == null)
@@ -43,13 +51,24 @@ public abstract partial class SharedAiRemoteControlSystem : EntitySystem
 
         stationAiHeldComp.CurrentConnectedEntity = null;
 
+        // WOLFGATE(Cyborgs) START: free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
+        if (stationAiCore.Comp.RemoteEntity == null)
+            _stationAiSystem.WGRoamNext((stationAiCore.Owner, stationAiCore.Comp));
+        else
+            _stationAiSystem.SwitchRemoteEntityMode(stationAiCore, true);
+        // WOLFGATE END
         _mind.TransferTo(remoteComp.LinkedMind.Value, remoteComp.AiHolder);
 
-        _stationAiSystem.SwitchRemoteEntityMode(stationAiCore, true);
+        // _stationAiSystem.SwitchRemoteEntityMode(stationAiCore, true); // WOLFGATE(Cyborgs): the mode switch now runs before the mind transfer
         remoteComp.AiHolder = null;
         remoteComp.LinkedMind = null;
 
-        _xformSystem.SetCoordinates(stationAiCore.Comp.RemoteEntity.Value, Transform(entity).Coordinates);
+        // WOLFGATE(Cyborgs) START: a drone being deleted has no place left to drop the eye, and off the core's grid the eye sees nothing
+        // _xformSystem.SetCoordinates(stationAiCore.Comp.RemoteEntity.Value, Transform(entity).Coordinates);
+        if (stationAiCore.Comp.RemoteEntity is { } eye && !TerminatingOrDeleted(entity) && !TerminatingOrDeleted(eye)
+            && Transform(entity).GridUid == Transform(stationAiCore.Owner).GridUid)
+            _xformSystem.SetCoordinates(eye, Transform(entity).Coordinates);
+        // WOLFGATE END
     }
 }
 

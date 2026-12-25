@@ -35,6 +35,7 @@ public sealed partial class WGCockpitView : Control
     private readonly Control _camera;
     private readonly Control _tcas;
     private readonly Control _shields;
+    private readonly WGCockpitGunLockLamp _gunLock;
     private readonly Button _swap;
     private readonly Button _expand;
     private readonly Button _maximise;
@@ -73,6 +74,8 @@ public sealed partial class WGCockpitView : Control
             if (_worldHidden)
                 viewport.Visible = true;
         });
+        viewport.Viewport.WgSharpWhenCropped = true;
+        _lease.Remember(() => viewport.Viewport.WgSharpWhenCropped = false);
         var communications = _lease.Take(chat, restoreVisibility: false);
         communications.VerticalExpand = true;
         if (chat is ResizableChatBox resizable)
@@ -129,6 +132,9 @@ public sealed partial class WGCockpitView : Control
         {
             var button = Button(key + "-short", true);
             button.AddStyleClass("WgCompact");
+            // Every optional page at once still fits the narrowest MFD in one row.
+            button.AddStyleClass("WgNarrow");
+            button.MinWidth = 0;
             button.ToolTip = Loc.GetString(key);
             button.Group = group;
             button.OnPressed += _ =>
@@ -193,8 +199,11 @@ public sealed partial class WGCockpitView : Control
         AddChild(_shields);
         InitializeGunnery(viewport);
         InitializeScanner(viewport);
+        // Last, so it draws over the world view and over a maximised MFD alike.
+        AddChild(_gunLock = new WGCockpitGunLockLamp(console.WgCockpitGunWarning));
         LayoutContainer.SetAnchorPreset(this, LayoutContainer.LayoutPreset.Wide);
         screen.AddChild(this);
+        SyncOptionalPages();
         LoadLayout();
         console.WgSendCockpitGunnery(new Content.Shared._WG.Cockpit.WGCockpitGunnerySessionMessage(true));
         console.WgSetCockpitActive(true);
@@ -261,7 +270,7 @@ public sealed partial class WGCockpitView : Control
         MeasureHud(frame, availableSize);
         _shieldContent.Measure(new Vector2(frame.Row.Width, float.PositiveInfinity));
         _shieldNeed = _shieldContent.DesiredSize.X + ShieldChrome;
-        var (comms, shields) = WGCockpitPanelLayout.SplitRow(frame.Row.Width, _shieldNeed);
+        var (comms, shields) = SplitRow(frame.Row.Width);
         _comms.Measure(new Vector2(comms, bottom));
         _shields.Measure(new Vector2(shields, bottom));
         return availableSize;
@@ -294,7 +303,7 @@ public sealed partial class WGCockpitView : Control
         if (frame.WorldShown)
             _world.Arrange(frame.World);
         ArrangeHud(frame);
-        var (comms, shields) = WGCockpitPanelLayout.SplitRow(frame.Row.Width, _shieldNeed);
+        var (comms, shields) = SplitRow(frame.Row.Width);
         _comms.Arrange(UIBox2.FromDimensions(frame.Row.TopLeft, new Vector2(comms, bottom)));
         _shields.Arrange(UIBox2.FromDimensions(frame.Row.TopLeft + new Vector2(comms + WGCockpitPanelLayout.Gap, 0), new Vector2(shields, bottom)));
         return size;
@@ -356,5 +365,6 @@ public sealed partial class WGCockpitView : Control
         base.FrameUpdate(args);
         _console.WgCockpitRefresh();
         SyncOptionalPages();
+        _gunLock.Refresh();
     }
 }

@@ -2,7 +2,8 @@ namespace Content.Server._WG.Shipyard;
 
 /// <summary>
 /// Raised just before a sold ship is deleted, while the grid is still intact and still
-/// carries its deed. Last chance to copy it.
+/// carries its deed. Last chance to copy it. The appraisal is the grid's own, before any
+/// discount it was bought at comes off what the seller is paid.
 /// </summary>
 [ByRefEvent]
 public record struct ShipSoldEvent(
@@ -10,6 +11,12 @@ public record struct ShipSoldEvent(
     EntityUid Console,
     EntityUid Station,
     int Appraisal);
+
+/// <summary>
+/// Broadcast once a ship's deed has been taken off a card at a shipyard console. The ship itself stays where it is.
+/// </summary>
+[ByRefEvent]
+public readonly record struct ShipDeedUnassignedEvent(EntityUid Shuttle, EntityUid Actor);
 
 /// <summary>
 /// Raised on a shipyard console before it sells or unassigns, so a trader hosting the

@@ -45,7 +45,7 @@ public sealed partial class BiomeSystem
 
             // It has told the wildlife its place by the time it is spawned, and that is kept by map cell, so it can
             // go at once and come again with its chunk. Tracked, its deleting itself would pin the tile for good.
-            var marker = Spawn(prototype, _mapSystem.GridTileToLocal(map, grid, tile));
+            var marker = SpawnAttachedTo(prototype, _mapSystem.GridTileToLocal(map, grid, tile));
             _wgUnloading = true;
 
             try
@@ -79,7 +79,8 @@ public sealed partial class BiomeSystem
         if (result == null)
             return false;
 
-        var uid = Spawn(result, _mapSystem.GridTileToLocal(map, grid, tile));
+        // Attached to the planet itself: a plain spawn joins whatever grid stands over the tile, such as a crashed ship.
+        var uid = SpawnAttachedTo(result, _mapSystem.GridTileToLocal(map, grid, tile));
 
         if (_xformQuery.TryGetComponent(uid, out var xform) && !xform.Anchored)
             _transform.AnchorEntity((uid, xform), (map, grid), tile);

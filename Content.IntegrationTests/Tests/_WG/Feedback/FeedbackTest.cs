@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Content.Client._WG.Feedback;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server._NF.CryoSleep;
+using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared._WG.CCVar;
@@ -39,6 +41,7 @@ public sealed class FeedbackTest : InteractionTest
     {
         var cfg = Server.ResolveDependency<IConfigurationManager>();
         var db = Server.ResolveDependency<IServerDbManager>();
+        var admins = Server.ResolveDependency<IAdminManager>();
         var system = CEntMan.System<FeedbackSystem>();
         var controller = UiMan.GetUIController<FeedbackUIController>();
         var cooldown = cfg.GetCVar(FeedbackCVars.Cooldown);
@@ -142,11 +145,17 @@ public sealed class FeedbackTest : InteractionTest
                 Assert.That(client.GetProperty("info").GetProperty("entity").GetString(), Is.EqualTo(SEntMan.GetNetEntity(SPlayer).Id.ToString()));
             });
 
-            // Too soon after the last one.
+            // Too soon after the last one. The test player is a host admin, who skips the cooldown.
+            await Server.WaitPost(() =>
+            {
+                if (admins.IsAdmin(ServerSession))
+                    admins.DeAdmin(ServerSession);
+            });
             await Send(new FeedbackSubmitEvent { Title = Title, Description = Description });
             var early = await Answer();
             Assert.That(early.Error, Is.EqualTo("wg-feedback-error-cooldown"));
             Assert.That(early.RetrySeconds, Is.GreaterThan(0));
+            await Server.WaitPost(() => admins.ReAdmin(ServerSession));
 
             await Server.WaitPost(() => cfg.SetCVar(FeedbackCVars.Cooldown, 0));
 
@@ -245,6 +254,32 @@ public sealed class FeedbackTest : InteractionTest
             Assert.That((await db.GetFeedbackReportAsync(stored.ReportId))!.NotifyPlayer, Is.False,
                 "Closing the notice did not mark the report seen.");
 
+            // The player takes back an open report: it is kept, marked, with the reason. An answered one stays answered.
+            foreach (var takenBack in new[] { stored.ReportId, plain.ReportId })
+            {
+                _histories.Clear();
+                await Client.WaitPost(() => system.Withdraw(takenBack, "Found it in the options."));
+                await WaitFor(() => _histories.Count > 0, "The server did not answer the withdrawal.");
+                await Task.Delay(TimeSpan.FromSeconds(1.1));
+            }
+
+            Assert.That((await db.GetFeedbackReportAsync(stored.ReportId))!.Status, Is.EqualTo("fixed"), "An answered report was withdrawn.");
+            var withdrawn = await db.GetFeedbackReportAsync(plain.ReportId);
+            Assert.That(withdrawn!.Status, Is.EqualTo("withdrawn"));
+            Assert.That(JsonNode.Parse(withdrawn.Context)!["withdrawn"]!["reason"]!.GetValue<string>(), Is.EqualTo("Found it in the options."));
+            Assert.That(JsonNode.Parse(withdrawn.Context)!["schema"], Is.Not.Null, "The snapshot was lost.");
+            Assert.That(_histories[0].Reports.Single(r => r.Id == plain.ReportId).Status, Is.EqualTo(FeedbackStatus.Withdrawn));
+            Assert.That(await db.WithdrawFeedbackReportAsync(Guid.NewGuid(), suggestion.ReportId, null), Is.False, "Someone else's report was withdrawn.");
+
+            // A second one in the same second is refused, and the player is told.
+            _histories.Clear();
+            await Client.WaitPost(() =>
+            {
+                system.Withdraw(stored.ReportId, string.Empty);
+                system.Withdraw(stored.ReportId, string.Empty);
+            });
+            await WaitFor(() => _histories.Any(h => h.Error == "wg-feedback-withdraw-error-cooldown"), "The server did not say why it refused the withdrawal.");
+
             // The panel writes a status itself while the player is away: they are told when they log in.
             var user = ServerSession.UserId.UserId;
             var name = ServerSession.Name;
@@ -265,6 +300,8 @@ public sealed class FeedbackTest : InteractionTest
             system.History -= _histories.Add;
             await Server.WaitPost(() =>
             {
+                if (admins.IsAdmin(ServerSession, includeDeAdmin: true))
+                    admins.ReAdmin(ServerSession);
                 cfg.SetCVar(FeedbackCVars.Enabled, true);
                 cfg.SetCVar(FeedbackCVars.Cooldown, cooldown);
                 cfg.SetCVar(FeedbackCVars.DailyLimit, dailyLimit);

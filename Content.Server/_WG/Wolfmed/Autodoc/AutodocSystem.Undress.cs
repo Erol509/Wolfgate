@@ -34,7 +34,7 @@ public sealed partial class AutodocSystem
     /// <summary>The part the procedure at the head of the queue is working on, and its type.</summary>
     private (EntityUid Part, BodyPartType Type)? BlockedPart(Entity<AutodocComponent> ent, EntityUid body)
     {
-        if (ent.Comp.Queue.Count == 0 || ResolvePart(body, ent.Comp.Queue[0].Part) is not { } part ||
+        if (ent.Comp.Queue.Count == 0 || ResolvePart(body, ent.Comp.Queue[0]) is not { } part ||
             !TryComp(part, out BodyPartComponent? comp))
             return null;
 
@@ -146,13 +146,13 @@ public sealed partial class AutodocSystem
     /// The same refusals a person taking it off would meet, asked as the pod: the slot's container (unremoveable
     /// items), then the garment itself (locked or unremovable clothing, a helmet still attached to its suit).
     /// </summary>
-    private bool CanTakeOff(Entity<AutodocComponent> ent, EntityUid body, SlotDefinition slot, EntityUid item)
+    private bool CanTakeOff(EntityUid actor, EntityUid body, SlotDefinition slot, EntityUid item)
     {
         if (!_inventory.TryGetSlotContainer(body, slot.Name, out var container, out _) ||
             !_containers.CanRemove(item, container))
             return false;
 
-        var attempt = new BeingUnequippedAttemptEvent(ent.Owner, body, item, slot);
+        var attempt = new BeingUnequippedAttemptEvent(actor, body, item, slot);
         RaiseLocalEvent(item, attempt, true);
         return !attempt.Cancelled;
     }

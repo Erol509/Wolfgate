@@ -1,3 +1,4 @@
+# WOLFGATE: Caelestinus Expansion I (#675) reverted
 - type: entity
   id: LockerQuarterMasterFilledHardsuit
   suffix: Filled, Hardsuit
@@ -45,7 +46,7 @@
       - id: CommsComputerCircuitboard # Frontier
       - id: MedalCase # Frontier
       - id: Demag # Frontier
-      - id: WeaponEnergyShotgunOverseer # Mono
+      - id: WeaponEnergyShotgunDignity # WOLFGATE(Prototypes): rename the energy shotgun prototype
       - id: WeaponOverseerMace # Mono
       - id: PhoneInstrumentHigh # Mono
       - id: WeaponCaseShortBombCollar # Mono
@@ -67,6 +68,9 @@
       - id: SpeedLoader357_magnumFMJ # Mono
       - id: RadioHandheldNF # Mono
       - id: NfsdTechFabFlatpack
+      # WOLFGATE(RaceSynth): a program for a Synth's core
+      - id: WGProgramStickHeatRouting
+        prob: 0.3
       - id: PhoneInstrumentHigh # Mono
 
 - type: entity
@@ -76,7 +80,7 @@
   suffix: Filled
   components:
   - type: AccessReader
-    access: [["HeadOfPersonnel"]]
+    access: [["CaelestinusCommand"]]
   - type: StorageFill
     contents:
     - id: WeaponCaseHeavyCdet

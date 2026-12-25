@@ -10,6 +10,7 @@ using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.SectorControl;
 using Content.Server._WG.SectorControl.Systems;
 using Content.Server._WG.ShipShields;
+using Content.Server._WG.ShipTactics;
 using Content.Server.Chat.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Radio.EntitySystems;
@@ -65,6 +66,7 @@ public sealed partial class WGAdsCampaignSystem : EntitySystem
     [Dependency] private WGSectorNoticeSystem _notices = default!;
     [Dependency] private WGCrewObjectiveSystem _objectives = default!;
     [Dependency] private WGCrewShipStatusSystem _status = default!;
+    [Dependency] private WGShipTacticsSystem _tactics = default!;
 
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
 
@@ -154,7 +156,8 @@ public sealed partial class WGAdsCampaignSystem : EntitySystem
         SubscribeLocalEvent<WGSectorCellClearingEvent>(OnClearing);
         SubscribeLocalEvent<WGSectorContestResolvedEvent>(OnContestResolved);
         SubscribeLocalEvent<RoundEndTextAppendEvent>(OnRoundEndText);
-        SubscribeLocalEvent<WGCrewHullHitEvent>(OnHullHit);
+        SubscribeLocalEvent<WGCrewHullHitEvent>(OnHullHit, after: [typeof(WGCrewAlertSystem)]);
+        InitializeHijack();
         SubscribeLocalEvent<WGShipShieldAttackedEvent>(OnShieldHit);
     }
 
@@ -178,6 +181,7 @@ public sealed partial class WGAdsCampaignSystem : EntitySystem
         _nextDreadnoughtTry = TimeSpan.Zero;
         _legend = null;
         _clearingPending.Clear();
+        _emergencies.Clear();
         _campaignDirty = true;
         Paused = false;
     }
@@ -224,6 +228,7 @@ public sealed partial class WGAdsCampaignSystem : EntitySystem
         TendSentinels();
         TendSweeps(state);
         TendInterdicts(state);
+        TickStolen(state);
         TendChallenges(state, !held);
         TendPickets();
         TendDreadnoughts();

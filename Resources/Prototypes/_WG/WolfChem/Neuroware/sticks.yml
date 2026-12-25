@@ -1,0 +1,431 @@
+# Neuroware sticks. A blank takes copies or reads a drug in; the named ones are pristine builds. Copying leaves the
+# source's loads alone and costs it a tenth of its integrity, and the copy is 15% worse than the source was. A blank
+# prints at the autolathe (lathe.yml) and is priced under its materials, and a stick's price doesn't follow what is
+# written onto it, so neither printing nor copying prints money. A written blank becomes a narcotic at the market
+# like the program base (WGNarcoticMarks), unless the program's drug is legal (Idle).
+
+- type: entity
+  parent: BaseItem
+  id: WGNeurowareStick
+  components:
+  - type: Sprite
+    sprite: _WG/WolfChem/Neuroware/Objects/stick.rsi
+    layers:
+    - state: body
+      color: "#8c8c90"
+    - state: plug
+    - state: tape
+      map: [ "tape" ]
+      visible: false
+    - state: led
+      shader: unshaded
+      map: [ "led" ]
+      visible: false
+  # A blank that takes a copy gets a strip of tape and lights up.
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGNeurowareStickVisuals.Copied:
+        tape:
+          True: { visible: true }
+          False: { visible: false }
+        led:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Item
+    size: Tiny
+  - type: WGNeurowareStick
+    loads: 0
+  - type: StaticPrice
+    price: 15
+
+# A stick with a program on it.
+- type: entity
+  abstract: true
+  parent: WGNeurowareStick
+  id: WGNeurowareStickProgramLegalBase
+  components:
+  - type: WGNeurowareStick
+    loads: 3
+  - type: StaticPrice
+    price: 2200
+
+# A stick with an illegal drug's program on it. It sells like any drug.
+- type: entity
+  abstract: true
+  parent: [ WGNeurowareStickProgramLegalBase, WGNarcoticMarks ]
+  id: WGNeurowareStickProgramBase
+  components:
+  - type: Tag
+    tags:
+    - WGNarcotic
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickWhiteline
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#f0f0f0"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGCocaine
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickNullLoop
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#8a6a4a"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGHeroin
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickBurst
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#9fdcff"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGCrystal
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickRedline
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#e0202a"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGRedline
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickDamper
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#5b6470"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGAnvil
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickChoir
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#c79cff"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGChorus
+
+- type: entity
+  parent: WGNeurowareStickProgramBase
+  id: WGNeurowareStickHalo
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#ffe28a"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGHalo
+
+# Idle is cannabis's twin, and legal like it.
+- type: entity
+  parent: WGNeurowareStickProgramLegalBase
+  id: WGNeurowareStickIdle
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#6fae5a"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGCannabis
+
+# Dealer copies: a generation or two off the original, one load each.
+- type: entity
+  parent: WGNeurowareStickWhiteline
+  id: WGNeurowareStickWhitelineCopy
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#f0f0f0"
+    - state: plug
+    - state: tape
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    integrity: 0.72
+    loads: 1
+  - type: StaticPrice
+    price: 600
+
+- type: entity
+  parent: WGNeurowareStickNullLoop
+  id: WGNeurowareStickNullLoopCopy
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#8a6a4a"
+    - state: plug
+    - state: tape
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    integrity: 0.72
+    loads: 1
+  - type: StaticPrice
+    price: 600
+
+- type: entity
+  parent: WGNeurowareStickBurst
+  id: WGNeurowareStickBurstCopy
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#9fdcff"
+    - state: plug
+    - state: tape
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    integrity: 0.72
+    loads: 1
+  - type: StaticPrice
+    price: 600
+
+- type: entity
+  parent: WGNeurowareStickHalo
+  id: WGNeurowareStickHaloCopy
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#d9b85e"
+    - state: plug
+    - state: tape
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    integrity: 0.72
+    loads: 1
+  - type: StaticPrice
+    price: 600
+
+- type: entity
+  parent: WGNeurowareStickIdle
+  id: WGNeurowareStickIdleCopy
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#6fae5a"
+    - state: plug
+    - state: tape
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    integrity: 0.72
+    loads: 1
+  - type: StaticPrice
+    price: 600
+
+# Drinks and smokes, for anyone with a port. A vendor charges several times the static price (MarketModifier: 5 at the
+# booze-o-mat, 10 at the cigarette machine), and what a stick sells back for is the static price.
+- type: entity
+  abstract: true
+  parent: WGNeurowareStickProgramLegalBase
+  id: WGNeurowareStickConsumerBase
+  components:
+  - type: StaticPrice
+    price: 40
+
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickBooze
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#c8822a"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGAlcohol
+
+# An old build with more in it than they sell now.
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickBoozeVintage
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#7a3b1e"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGAlcoholVintage
+    loads: 5
+  - type: StaticPrice
+    price: 120
+
+# Stronger by the load.
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickBoozeReserve
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#24407a"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGAlcoholReserve
+  - type: StaticPrice
+    price: 180
+
+# Strongest of all on paper, but half of it is bad and it glitches all the way down.
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickBoozeRotgut
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#8f9650"
+    - state: plug
+    - state: tape
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGAlcoholRotgut
+    integrity: 0.5
+    loads: 2
+
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickSmoke
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#d8cdb8"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGNicotine
+    loads: 5
+  - type: StaticPrice
+    price: 20
+
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickSmokeMenthol
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#7fd6c2"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGNicotineMenthol
+    loads: 8
+
+# Each load burns twice as long.
+- type: entity
+  parent: WGNeurowareStickConsumerBase
+  id: WGNeurowareStickSmokePremium
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#5a2f22"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+  - type: WGNeurowareStick
+    profile: WGNicotinePremium
+    loads: 5
+  - type: StaticPrice
+    price: 100
+
+# A synthetic's hip flask: it starts blank, goes back to blank when it runs out, holds only legal programs and can't be
+# copied from. The light shows while there is something in it.
+- type: entity
+  parent: WGNeurowareStick
+  id: WGNeurowareStickPersonal
+  components:
+  - type: Sprite
+    layers:
+    - state: body
+      color: "#b9c0c9"
+    - state: plug
+    - state: label
+    - state: led
+      shader: unshaded
+      map: [ "led" ]
+      visible: false
+  - type: GenericVisualizer
+    visuals:
+      enum.WGNeurowareStickVisuals.Copied:
+        led:
+          True: { visible: true }
+          False: { visible: false }
+  - type: WGNeurowareStick
+    rewritable: true

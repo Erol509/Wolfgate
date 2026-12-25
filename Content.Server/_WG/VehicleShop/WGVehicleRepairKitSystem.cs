@@ -10,7 +10,7 @@ using Robust.Server.Audio;
 namespace Content.Server._WG.VehicleShop;
 
 /// <summary>Vehicle repair kits: used on a vehicle, after a while it is whole again and the kit is spent.</summary>
-public sealed class WGVehicleRepairKitSystem : EntitySystem
+public sealed partial class WGVehicleRepairKitSystem : EntitySystem
 {
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
@@ -64,7 +64,8 @@ public sealed class WGVehicleRepairKitSystem : EntitySystem
             return false;
         }
 
-        if (_pricing.GetPrice(vehicle, includeContents: false) > ent.Comp.MaxVehicleValue)
+        // A vehicle bought at a bargain is as big a job as any other.
+        if (_pricing.GetUndiscountedPrice(vehicle, includeContents: false) > ent.Comp.MaxVehicleValue)
         {
             reason = "wg-vehicle-repair-kit-too-big";
             return false;

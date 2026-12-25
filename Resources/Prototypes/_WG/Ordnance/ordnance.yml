@@ -16,10 +16,17 @@
   - type: CargoSellBlacklist
 
 # A tactical warhead with a keyhole. Its fuzes are cut down on delivery to what the beacon was set up for.
+# No countdown under 90 s, and a klaxon while armed.
 - type: entity
   parent: WGWarheadTactical
   id: WGWarheadTacticalKeyed
   components:
+  - type: WGTimerFuze
+    options: [ 90, 120, 300, 600 ]
+    minTimer: 90
+  - type: WGRemoteFuze
+    signalTimer: 90
+  - type: WGOrdnanceKlaxon
   - type: AccessReader
     access: []
   - type: WGWarheadKeyLock
@@ -95,7 +102,7 @@
   id: WGOrdnanceTerminalTSF
   components:
   - type: AccessReader
-    access: [["HeadOfSecurity"]]
+    access: [["TsfmcColonel"]]
   - type: WGOrdnanceTerminal
     faction: wg-ordnance-faction-tsf
 

@@ -3,6 +3,37 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Genitals;
 
+/// <summary>Allowlisted character fluid choices. Saved by name, never a user-supplied chemical ID.</summary>
+[Serializable, NetSerializable]
+public enum EjaculateType : byte
+{
+    Cum,
+    Clear,
+}
+
+/// <summary>Shell colours for laid eggs. Saved by name, and each has a WGInertEgg prototype.</summary>
+[Serializable, NetSerializable]
+public enum EggColor : byte
+{
+    White,
+    Cream,
+    Blue,
+    Green,
+    Purple,
+    Red,
+}
+
+/// <summary>Conception routes that a character explicitly permits.</summary>
+[Flags, Serializable, NetSerializable]
+public enum ConceptionRoute : byte
+{
+    None = 0,
+    Vaginal = 1,
+    Anal = 2,
+    Oral = 4,
+    All = Vaginal | Anal | Oral,
+}
+
 /// <summary>Organ slot a genital organ occupies.</summary>
 [Serializable, NetSerializable]
 public enum GenitalSlot : byte
@@ -12,6 +43,18 @@ public enum GenitalSlot : byte
     Vagina,
     Womb,
     Breasts,
+}
+
+/// <summary>Several organ slots: bit i stands for the <see cref="GenitalSlot"/> numbered i.</summary>
+[Flags, Serializable, NetSerializable]
+public enum GenitalSlotFlags : byte
+{
+    None = 0,
+    Penis = 1 << GenitalSlot.Penis,
+    Testicles = 1 << GenitalSlot.Testicles,
+    Vagina = 1 << GenitalSlot.Vagina,
+    Womb = 1 << GenitalSlot.Womb,
+    Breasts = 1 << GenitalSlot.Breasts,
 }
 
 /// <summary>Body regions clothing and undergarments can cover.</summary>
@@ -49,6 +92,9 @@ public enum GenitalVisibility : byte
     Normal,
     AlwaysHidden,
     ShowThroughClothing,
+
+    /// <summary>Drawn on the body whatever is worn over it, so only what a garment's sprite leaves open shows.</summary>
+    ShowUnderClothing,
 }
 
 /// <summary>Whether removing the undergarment or only the clothing exposes anatomy.</summary>
@@ -135,8 +181,15 @@ public static class UndergarmentSlots
 public enum GenitalLayerSet : byte
 {
     Hidden,
+
+    /// <summary>Uncovered anatomy: over the hands, underwear and uniform, under shoes and outer clothing.</summary>
     Under,
+
+    /// <summary>Over outer clothing.</summary>
     Over,
+
+    /// <summary>On the body itself, under every garment.</summary>
+    BelowClothing,
 }
 
 /// <summary>Creator preview override. Client-only.</summary>

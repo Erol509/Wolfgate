@@ -1,4 +1,20 @@
 - type: marking
+  id: WGMeridianMarkingAkulaLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: akula_l_arm
+
+- type: marking
   id: WGMeridianMarkingAkulaLHand
   bodyPart: LHand
   markingCategory: Arms
@@ -13,6 +29,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: akula_l_hand
+
+- type: marking
+  id: WGMeridianMarkingAkulaRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: akula_r_arm
 
 - type: marking
   id: WGMeridianMarkingAkulaRHand
@@ -79,6 +111,22 @@
     state: bands_and_stripes_alt_l_arm
 
 - type: marking
+  id: WGMeridianMarkingBandsAndStripesAltLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: bands_and_stripes_alt_l_hand
+
+- type: marking
   id: WGMeridianMarkingBandsAndStripesAltRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -93,6 +141,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: bands_and_stripes_alt_r_arm
+
+- type: marking
+  id: WGMeridianMarkingBandsAndStripesAltRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: bands_and_stripes_alt_r_hand
 
 - type: marking
   id: WGMeridianMarkingBandsAndStripesLArm
@@ -179,6 +243,22 @@
     state: bovine_l_arm
 
 - type: marking
+  id: WGMeridianMarkingBovineLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: bovine_l_hand
+
+- type: marking
   id: WGMeridianMarkingBovineRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -193,6 +273,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: bovine_r_arm
+
+- type: marking
+  id: WGMeridianMarkingBovineRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: bovine_r_hand
 
 - type: marking
   id: WGMeridianMarkingBurntOffGrayscaleLArm
@@ -313,6 +409,70 @@
     state: color_bands_r_hand
 
 - type: marking
+  id: WGMeridianMarkingCorgiLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: corgi_l_arm
+
+- type: marking
+  id: WGMeridianMarkingCorgiLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: corgi_l_hand
+
+- type: marking
+  id: WGMeridianMarkingCorgiRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: corgi_r_arm
+
+- type: marking
+  id: WGMeridianMarkingCorgiRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: corgi_r_hand
+
+- type: marking
   id: WGMeridianMarkingDalmatianLArm
   bodyPart: LArm
   markingCategory: Arms
@@ -409,6 +569,114 @@
     state: datashark_r_arm
 
 - type: marking
+  id: WGMeridianMarkingDeathheadGrayscaleLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: deathhead_grayscale_l_arm
+
+- type: marking
+  id: WGMeridianMarkingDeathheadGrayscaleRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: deathhead_grayscale_r_arm
+
+- type: marking
+  id: WGMeridianMarkingDeerLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: deer_l_arm
+
+- type: marking
+  id: WGMeridianMarkingDeerLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: deer_l_hand
+
+- type: marking
+  id: WGMeridianMarkingDeerRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: deer_r_arm
+
+- type: marking
+  id: WGMeridianMarkingDeerRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: deer_r_hand
+
+- type: marking
+  id: WGMeridianMarkingDogLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: dog_l_arm
+
+- type: marking
   id: WGMeridianMarkingDogLHand
   bodyPart: LHand
   markingCategory: Arms
@@ -423,6 +691,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: dog_l_hand
+
+- type: marking
+  id: WGMeridianMarkingDogRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: dog_r_arm
 
 - type: marking
   id: WGMeridianMarkingDogRHand
@@ -517,6 +801,22 @@
     state: fennec_l_arm
 
 - type: marking
+  id: WGMeridianMarkingFennecLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: fennec_l_hand
+
+- type: marking
   id: WGMeridianMarkingFennecRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -531,6 +831,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: fennec_r_arm
+
+- type: marking
+  id: WGMeridianMarkingFennecRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: fennec_r_hand
 
 - type: marking
   id: WGMeridianMarkingFlooferSockLArm
@@ -549,6 +865,22 @@
     state: floofer_sock_l_arm
 
 - type: marking
+  id: WGMeridianMarkingFlooferSockLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: floofer_sock_l_hand
+
+- type: marking
   id: WGMeridianMarkingFlooferSockRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -563,6 +895,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: floofer_sock_r_arm
+
+- type: marking
+  id: WGMeridianMarkingFlooferSockRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: floofer_sock_r_hand
 
 - type: marking
   id: WGMeridianMarkingGothicGrayscaleLArm
@@ -721,6 +1069,70 @@
     state: guilmon_mark_r_hand
 
 - type: marking
+  id: WGMeridianMarkingHarlequinLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: harlequin_l_arm
+
+- type: marking
+  id: WGMeridianMarkingHarlequinLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: harlequin_l_hand
+
+- type: marking
+  id: WGMeridianMarkingHarlequinReversedRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: harlequin_reversed_r_arm
+
+- type: marking
+  id: WGMeridianMarkingHarlequinReversedRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: harlequin_reversed_r_hand
+
+- type: marking
   id: WGMeridianMarkingHuskyLArm
   bodyPart: LArm
   markingCategory: Arms
@@ -735,6 +1147,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: husky_l_arm
+
+- type: marking
+  id: WGMeridianMarkingHuskyLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: husky_l_hand
 
 - type: marking
   id: WGMeridianMarkingHuskyRArm
@@ -753,6 +1181,22 @@
     state: husky_r_arm
 
 - type: marking
+  id: WGMeridianMarkingHuskyRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: husky_r_hand
+
+- type: marking
   id: WGMeridianMarkingHyenaLArm
   bodyPart: LArm
   markingCategory: Arms
@@ -769,6 +1213,22 @@
     state: hyena_l_arm
 
 - type: marking
+  id: WGMeridianMarkingHyenaLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: hyena_l_hand
+
+- type: marking
   id: WGMeridianMarkingHyenaRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -783,6 +1243,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: hyena_r_arm
+
+- type: marking
+  id: WGMeridianMarkingHyenaRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: hyena_r_hand
 
 - type: marking
   id: WGMeridianMarkingInsectoidTrimLArm
@@ -853,6 +1329,34 @@
     state: jackal_back_fur_accents_r_arm
 
 - type: marking
+  id: WGMeridianMarkingJungleGrayscaleLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: jungle_grayscale_l_arm
+
+- type: marking
+  id: WGMeridianMarkingJungleGrayscaleRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: jungle_grayscale_r_arm
+
+- type: marking
   id: WGMeridianMarkingLeopardLArm
   bodyPart: LArm
   markingCategory: Arms
@@ -917,6 +1421,34 @@
     state: leopard_r_hand
 
 - type: marking
+  id: WGMeridianMarkingLightbearerLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: lightbearer_l_arm
+
+- type: marking
+  id: WGMeridianMarkingLightbearerRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: lightbearer_r_arm
+
+- type: marking
   id: WGMeridianMarkingLoversGrayscaleLArm
   bodyPart: LArm
   markingCategory: Arms
@@ -977,6 +1509,34 @@
     state: lower_limb_r_arm
 
 - type: marking
+  id: WGMeridianMarkingMoonflyGrayscaleLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: moonfly_grayscale_l_arm
+
+- type: marking
+  id: WGMeridianMarkingMoonflyGrayscaleRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: moonfly_grayscale_r_arm
+
+- type: marking
   id: WGMeridianMarkingOakwormGrayscaleLArm
   bodyPart: LArm
   markingCategory: Arms
@@ -1035,6 +1595,70 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: otie_r_hand
+
+- type: marking
+  id: WGMeridianMarkingOtieSpotLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: otie_spot_l_arm
+
+- type: marking
+  id: WGMeridianMarkingOtieSpotLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: otie_spot_l_hand
+
+- type: marking
+  id: WGMeridianMarkingOtieSpotRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: otie_spot_r_arm
+
+- type: marking
+  id: WGMeridianMarkingOtieSpotRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: otie_spot_r_hand
 
 - type: marking
   id: WGMeridianMarkingPantherLArm
@@ -1115,6 +1739,20 @@
     state: pilot_l_arm
 
 - type: marking
+  id: WGMeridianMarkingPilotLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#CCCCCC"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: pilot_l_hand
+
+- type: marking
   id: WGMeridianMarkingPilotRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -1127,6 +1765,20 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: pilot_r_arm
+
+- type: marking
+  id: WGMeridianMarkingPilotRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#CCCCCC"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: pilot_r_hand
 
 - type: marking
   id: WGMeridianMarkingPossumSockLHand
@@ -1255,6 +1907,22 @@
     state: rat_paw_l_arm
 
 - type: marking
+  id: WGMeridianMarkingRatPawLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: rat_paw_l_hand
+
+- type: marking
   id: WGMeridianMarkingRatPawRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -1269,6 +1937,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: rat_paw_r_arm
+
+- type: marking
+  id: WGMeridianMarkingRatPawRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: rat_paw_r_hand
 
 - type: marking
   id: WGMeridianMarkingRatSpotLArm
@@ -1319,6 +2003,22 @@
     state: red_panda_l_arm
 
 - type: marking
+  id: WGMeridianMarkingRedPandaLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: red_panda_l_hand
+
+- type: marking
   id: WGMeridianMarkingRedPandaRArm
   bodyPart: RArm
   markingCategory: Arms
@@ -1333,6 +2033,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: red_panda_r_arm
+
+- type: marking
+  id: WGMeridianMarkingRedPandaRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: red_panda_r_hand
 
 - type: marking
   id: WGMeridianMarkingReddishGrayscaleLArm
@@ -1425,6 +2141,70 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_arms.rsi
     state: sabresune_r_hand
+
+- type: marking
+  id: WGMeridianMarkingScolipedeLArm
+  bodyPart: LArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: scolipede_l_arm
+
+- type: marking
+  id: WGMeridianMarkingScolipedeLHand
+  bodyPart: LHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: scolipede_l_hand
+
+- type: marking
+  id: WGMeridianMarkingScolipedeRArm
+  bodyPart: RArm
+  markingCategory: Arms
+  speciesRestriction: [Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Thaven, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: scolipede_r_arm
+
+- type: marking
+  id: WGMeridianMarkingScolipedeRHand
+  bodyPart: RHand
+  markingCategory: Arms
+  speciesRestriction: [Arachnid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Human, Oni, Protogen, Reptilian, Rodentia, Skeleton, Skrell, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_arms.rsi
+    state: scolipede_r_hand
 
 - type: marking
   id: WGMeridianMarkingShepherdLArm

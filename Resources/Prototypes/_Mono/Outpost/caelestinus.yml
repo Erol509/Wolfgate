@@ -3,7 +3,11 @@
   mapName: 'Caelestinus Central'
   mapPath: /Maps/_Mono/Outpost/caelestinus_central.yml # Mono
   minPlayers: 0
-  maxPlayers: 100
+  # WOLFGATE(MapPool) START: the only pool map takes any player count and is the fallback.
+  # Over 100 players the cap made it ineligible and round start fell back to the broken Saltern.
+  # maxPlayers: 100
+  fallback: true
+  # WOLFGATE END
   # WOLFGATE(BlackHole) START: align Caelestinus Central with world north for the sector backdrop.
   # randomRotation: true
   randomRotation: false
@@ -16,12 +20,6 @@
       - type: IFF
         color: "#37946e"
         readOnly: true # mono
-      - type: StationCargoOrderDatabase
-        capacity: 240 # has to be large to compensate for playerbase
-      # WOLFGATE START: trade crate destinations must be on the station entity, not the grid
-      # - type: TradeCrateDestination
-      #   destinationProto: Trade
-      # WOLFGATE END
       - type: VesselMusic
         ambientMusicPrototype: ColossusCentralMusic
       - type: VesselInfo
@@ -31,15 +29,18 @@
       # WOLFGATE(TradeGoods): names the station for its role in the sector economy
       - type: WGTradeStation
         id: Frontier
+      # WOLFGATE(SafeZones): warns ships that fire in the safe zone and carries out those that go on
+      - type: WGSafeZone
+        radius: 256
       components:
         - type: StationNameSetup
           mapNameTemplate: 'Caelestinus Central'
         - type: StationDeadDrop
           maxDeadDrops: 2
-        # WOLFGATE START: moved from gridComponents so crates sold here count as delivered
+        - type: StationCargoOrderDatabase
+          capacity: 240 # has to be large to compensate for playerbase
         - type: TradeCrateDestination
           destinationProto: Trade
-        # WOLFGATE END
         - type: ExtraStationInformation
           icon: /Textures/_Mono/Logo/icon/icon-256x256.png # used the biggest one, looks better when downscaling than upscaling
           stationSubtext: 'frontier-lobby-frontier-subtext'
@@ -52,7 +53,7 @@
           availableJobs:
             Contractor: [ -1, -1 ]
             # Pilot: [ -1, -1 ]
-            # Mercenary: [ -1, -1 ]
+            Mercenary: [ 3, 3 ] # WOLFGATE(StationRoles): a few mercenaries may start on Caelestinus
             Borg: [ -1, -1 ]
             StationRepresentative: [ 1, 1 ]
             #StationTrafficController: [ 2, 2 ]
@@ -63,8 +64,7 @@
             DirectorOfCare: [ 1, 1 ]
             MdMedic: [ -1, -1 ]
           tags:
-          - HeadOfPersonnel
-          - HeadOfSecurity
+          - CaelestinusCommand
         - type: Announcer
         - type: StationCargoBountyDatabase
           maxBounties: 20

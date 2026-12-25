@@ -24,6 +24,8 @@ using Robust.Shared.Prototypes;
 using Content.Shared.Sticky.Components;
 using Content.Server._Mono.Overwatch.Components;
 using Content.Shared.Sticky;
+using Content.Server._WG.Cyborgs; // WOLFGATE(Cyborgs)
+using Content.Shared.Silicons.StationAi; // WOLFGATE(Cyborgs)
 
 namespace Content.Server._Rat.Overwatch;
 
@@ -60,6 +62,7 @@ public sealed class OverwatchSystem : EntitySystem
     [Dependency] private IChatManager _chatManager = default!;
     [Dependency] private SharedTransformSystem _transformSystem = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private WGAiOverwatchSystem _wgAiOverwatch = default!; // WOLFGATE(Cyborgs)
 
     /// <summary>
     /// Пары наблюдения: watcher -> target.
@@ -129,7 +132,7 @@ public sealed class OverwatchSystem : EntitySystem
     /// <summary>
     /// Инвалидация кэша при удалении компонента фракции.
     /// </summary>
-    private void OnFactionComponentShutdown(EntityUid uid, CompanyComponent component, ComponentShutdown args)
+    private void OnFactionComponentShutdown(EntityUid uid, CompanyComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         _factionMembersCache.Clear();
         _memberDataCache.Remove(uid);
@@ -146,7 +149,7 @@ public sealed class OverwatchSystem : EntitySystem
     /// <summary>
     /// Инвалидация кэша при удалении компонента отряда.
     /// </summary>
-    private void OnSquadComponentShutdown(EntityUid uid, SquadComponent component, ComponentShutdown args)
+    private void OnSquadComponentShutdown(EntityUid uid, SquadComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         _factionMembersCache.Clear();
         _memberDataCache.Remove(uid);
@@ -479,6 +482,11 @@ public sealed class OverwatchSystem : EntitySystem
         if (!IsValidCameraTarget(target))
             return;
 
+        // WOLFGATE(Cyborgs) START: an AI watches only whom the console offers, as it can help them through doors
+        if (HasComp<StationAiHeldComponent>(actor) && !WGOffers(ent, target))
+            return;
+        // WOLFGATE END
+
         if (!_inventorySystem.TryGetSlotEntity(target, CameraSlotId, out var neckItem))
             return;
 
@@ -511,10 +519,12 @@ public sealed class OverwatchSystem : EntitySystem
         var watchingCompActor = EnsureComp<RatOverwatchWatchingComponent>(actor);
         watchingCompActor.Watching = target;
         watchingCompActor.Console = ent.Owner;
+        Dirty(actor, watchingCompActor); // WOLFGATE(Cyborgs): a reused component must send its new target to the client
 
         _watchingPairs[actor] = target;
 
         _eyeSystem.SetTarget(actor, target);
+        _wgAiOverwatch.LimitZoom(actor); // WOLFGATE(Cyborgs): a feed is seen at the default zoom limit, not an AI's
         _viewSubscriberSystem.AddViewSubscriber(target, actorComp.PlayerSession);
     }
 
@@ -556,10 +566,11 @@ public sealed class OverwatchSystem : EntitySystem
             _viewSubscriberSystem.RemoveViewSubscriber(target, actorComp.PlayerSession);
         }
 
-        _eyeSystem.SetTarget(watcher, null);
+        _eyeSystem.SetTarget(watcher, _wgAiOverwatch.ReleaseTarget(watcher)); // WOLFGATE(Cyborgs): an AI's view returns to its remote eye
         _watchingPairs.Remove(watcher);
         watchingComp.Watching = null;
         watchingComp.Console = null;
+        Dirty(watcher, watchingComp); // WOLFGATE(Cyborgs): the client sees the feed end, so an AI's static returns
     }
 
     /// <summary>
@@ -588,7 +599,7 @@ public sealed class OverwatchSystem : EntitySystem
             _viewSubscriberSystem.RemoveViewSubscriber(target, actorComp.PlayerSession);
         }
 
-        _eyeSystem.SetTarget(ent.Owner, null);
+        _eyeSystem.SetTarget(ent.Owner, _wgAiOverwatch.ReleaseTarget(ent.Owner)); // WOLFGATE(Cyborgs): an AI's view returns to its remote eye
         _watchingPairs.Remove(ent.Owner);
         ent.Comp.Console = null;
     }
@@ -671,6 +682,7 @@ public sealed class OverwatchSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        _cacheInvalidationTimer += frameTime; // WOLFGATE: nothing advanced the timer, so the member cache never expired
         _updateTimer += frameTime;
         if (_updateTimer < UpdateInterval)
             return;
@@ -729,6 +741,8 @@ public sealed class OverwatchSystem : EntitySystem
         {
             if (Transform(uid).GridUid != null && TryComp<JamOverwatchComponent>(Transform(uid).GridUid, out var jamComp) && !jamComp.ExcludedFactions.Contains(faction)) // Mono: grids can jam the overwatch console to prevent coordinates leaks.
                 continue;
+            if (HasComp<Content.Server.NPC.HTN.HTNComponent>(uid) && !HasComp<ActorComponent>(uid) && CompOrNull<Content.Shared.Mind.Components.MindContainerComponent>(uid)?.HasMind != true) // WOLFGATE: NPC crew that no player controls don't crowd the console
+                continue; // WOLFGATE: NPC crew that no player controls don't crowd the console
             if (factionComp.CompanyName == faction && HasComp<MobStateComponent>(uid) && !jammedPlayers.Contains(uid))
                 members.Add(uid);
         }
@@ -736,6 +750,14 @@ public sealed class OverwatchSystem : EntitySystem
         _factionMembersCache[faction] = members;
         return members;
     }
+
+    // WOLFGATE(Cyborgs) START: whom a console lists, for an AI that watches them
+    /// <summary>Whether an overwatch console lists someone now: of its faction and not jammed.</summary>
+    public bool WGOffers(EntityUid console, EntityUid person)
+    {
+        return TryComp<OverwatchConsoleComponent>(console, out var comp) && GetFactionMembers(comp.Faction).Contains(person);
+    }
+    // WOLFGATE END
 
     /// <summary>
     /// Определяет статус участника (жив/мёртв/SSD).

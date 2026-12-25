@@ -65,7 +65,6 @@ wg-warhead-ui-spec-grid-value = DESTROYED OUTRIGHT
 wg-warhead-ui-spec-tiles = ~{$tiles} tiles
 wg-warhead-ui-spec-fallout-value = {$sources} sources over ~{$tiles} tiles
 wg-warhead-ui-spec-none = none
-wg-warhead-ui-footer = To abort, use a multitool on the device. Not possible in the last 10 seconds.
 
 wg-warhead-armed = Countdown started: {$seconds} seconds.
 wg-warhead-key-denied = Your key doesn't fit.
@@ -74,6 +73,9 @@ wg-warhead-safety-off = Safety off. It will go off on a signal.
 wg-warhead-safety-on = Safety on.
 wg-warhead-disarmed = Countdown stopped. Safety on.
 wg-warhead-disarm-too-late = Too late. It can't be stopped now.
+wg-warhead-wires-board = W-9 FUZING ASSEMBLY
+wg-warhead-wire-name = FUZE
+wg-warhead-wire-disarmed = The countdown dies. The warhead is safe.
 
 wg-deadman-verb-grip = Grip the switch
 wg-deadman-verb-release = Ease off the grip

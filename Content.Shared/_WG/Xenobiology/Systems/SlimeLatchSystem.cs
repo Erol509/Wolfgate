@@ -80,10 +80,17 @@ public sealed partial class SlimeLatchSystem : EntitySystem
                 continue;
             }
 
-            _damageable.TryChangeDamage(uid, comp.Damage, ignoreResistances: true, origin: source,
-                targetPart: TargetBodyPart.All);
+            // A slime only eats what it takes, and lets go of what its acid can't hurt, such as a bot.
+            var dealt = _damageable.TryChangeDamage(uid, comp.Damage, ignoreResistances: true, origin: source,
+                targetPart: TargetBodyPart.All)?.GetTotal().Float() ?? 0f;
+            if (dealt <= 0f)
+            {
+                Unlatch((source, slime));
+                continue;
+            }
+
             if (TryComp<HungerComponent>(source, out var hunger))
-                _hunger.ModifyHunger(source, comp.Damage.GetTotal().Float(), hunger);
+                _hunger.ModifyHunger(source, dealt, hunger);
         }
     }
 
@@ -188,11 +195,15 @@ public sealed partial class SlimeLatchSystem : EntitySystem
         return ent.Comp.LatchedTarget == target;
     }
 
+    /// <summary>
+    /// Whether the slime can latch onto the target now. Slimes never feed on other slimes.
+    /// </summary>
     public bool CanLatch(Entity<SlimeComponent> ent, EntityUid target)
     {
         return !IsLatched(ent)
             && !_container.IsEntityInContainer(ent)
             && HasComp<MobStateComponent>(target)
+            && !HasComp<SlimeComponent>(target)
             && !_mobState.IsDead(target)
             && _actionBlocker.CanInteract(ent, target);
     }

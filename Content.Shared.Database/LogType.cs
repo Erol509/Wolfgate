@@ -517,4 +517,37 @@ public enum LogType
     /// <summary>Photos taken, labelled and written on.</summary>
     WGPhoto = 12491,
     // WOLFGATE END
+
+    // WOLFGATE(ShipCommand) START: service use and price rules aboard a commanded ship
+    /// <summary>A player used a service aboard a commanded ship, with the price charged and the rule applied.</summary>
+    WGShipService = 12492,
+
+    /// <summary>A commanded ship's price rules were changed.</summary>
+    WGShipServiceRules = 12493,
+    // WOLFGATE END
+
+    // WOLFGATE(ShipAdmin) START: admin ship panel actions
+    /// <summary>Staff changed a ship from the admin ship panel.</summary>
+    WGShipAdmin = 12494,
+    // WOLFGATE END
+
+    // WOLFGATE(Paintings) START: paintings finished, scanned, ordered and blocked
+    /// <summary>Paintings finished, scanned into the catalogue, ordered, removed and blocked.</summary>
+    WGPainting = 12495,
+    // WOLFGATE END
+
+    // WOLFGATE(Mentors) START: mentor roster, duty and ban actions
+    /// <summary>Mentor roster, tier, duty and ban changes.</summary>
+    WGMentor = 12496,
+    // WOLFGATE END
+
+    // WOLFGATE(MentorHelp) START: Mentor Help ticket messages and state
+    /// <summary>Mentor Help ticket messages and state changes.</summary>
+    WGMentorHelp = 12497,
+    // WOLFGATE END
+
+    // WOLFGATE(PowderToy) START: creations shared to and removed from the gallery
+    /// <summary>Powder Toy creations shared to the gallery, deleted, removed and restored.</summary>
+    WGPowderToy = 12498,
+    // WOLFGATE END
 }

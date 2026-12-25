@@ -5,6 +5,7 @@
   description: "Melts anything as long as it's fueled, don't forget your eye protection!"
   components:
   - type: WolfmedHullWeld # WOLFGATE(Wolfmed): EVISC: the surgery step that welds a chassis breach shut
+  - type: WGFlameHeater # WOLFGATE(WolfChem): heats an open beaker while lit
   # Goobstation edit start
   - type: EmitSoundOnPickup
     sound:
@@ -115,6 +116,11 @@
     price: 20 # Frontier 40<20
   - type: IgnitionSource
     temperature: 700
+  # WOLFGATE(InteractionParticles) START: welding tools spark when toggled on
+  - type: ESSparkOnItemToggle
+    count: 1
+    sparkPrototype: WGEffectSparksSilent
+  # WOLFGATE END
   - type: WeldingHealing # EE IPCs
     damageContainers:
       - Silicon

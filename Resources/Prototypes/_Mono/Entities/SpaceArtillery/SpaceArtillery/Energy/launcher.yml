@@ -265,12 +265,24 @@
 
 # RUBICON
 
+# WOLFGATE(Weapons) START: sold and dropped as a flatpack, so it must unwrench; upstream #4041 made it unanchorable
+# The gun moves to the abstract WGWeaponTurretM220Base, so the raiders' WGIonDisruptor can keep the unanchorable base.
 - type: entity
   id: WeaponTurretM220
-  name: M220 RUBICON EMP launcher
   parent:
-  - BallisticArtilleryUnanchorable
+  - WGWeaponTurretM220Base
+  - BallisticArtillery
   - BallisticArtilleryTier2HP
+
+- type: entity
+  # id: WeaponTurretM220
+  id: WGWeaponTurretM220Base
+  abstract: true
+  name: M220 RUBICON EMP launcher
+  # parent:
+  # - BallisticArtilleryUnanchorable
+  # - BallisticArtilleryTier2HP
+  # WOLFGATE END
   suffix: Medium, T2
   description: Launches EMP projectiles at ships, disabling systems with powerful electromagnetic pulses. Ideal for non-lethal engagements and can be remotely activated or linked to a GCS.
   components:
@@ -494,6 +506,10 @@
   suffix: Small, T1
   description: A light laser emplacement designed by the Pantheon Collective, used to shred threats of all types.
   components:
+  # WOLFGATE(ShipShields) START: point defence fires fast at missiles, so each beam barely heats the ship
+  - type: WGShipGunHeat
+    heatPerShot: 3
+  # WOLFGATE END
   - type: StaticPrice
     price: 3000
   - type: Sprite
@@ -681,6 +697,92 @@
   - type: HardpointAnchorableOnly
     class: Energy
     size: Heavy
+
+# Retribution
+- type: entity
+  id: WeaponLaserTurretRetribution # This thing is DISGUSTINGLY powerful. It's basically a Glaive Beam from FTL. It's intended as the spinal mount of Caelestinus' supercapital. If you wish to use it elsewhere, please exercise extreme caution.
+  parent:
+  - BallisticArtilleryUnanchorable
+  - BallisticArtilleryTier5HP
+  suffix: Supercapital, T5
+  name: CWZS-2048 "Retribution"
+  description: A result of the reverse-engineering efforts of Caelestinus and the apex of their military armaments programme. A heavy weapon designed to deliver a piercing beam for the heaviest of ship encounters in-sector, however it finds itself mostly neutralised by strong ship shielding.   
+  components:
+  - type: StaticPrice
+    price: 125000
+  - type: Sprite
+    sprite:  _Mono/Objects/ShuttleWeapons/tartarus.rsi # reusing ADS sprites. it'd be a shame for them to rot.
+    layers:
+    - state: space_artillery
+    scale: 1.5, 1.5
+  - type: Appearance
+  - type: AmmoCounter
+  - type: Battery
+    maxCharge: 112500 # a full burst lasts 30 seconds.
+    startingCharge: 112500
+  - type: BatterySelfRecharger
+    autoRecharge: true
+    autoRechargeRate: 112500
+    autoRechargePause: true
+    autoRechargePauseTime: 275 # extremely long cooldown
+  - type: FireControlRotate
+  - type: ExaminableBattery
+  - type: WirelessNetworkConnection
+    range: 500
+  - type: Gun
+    fireRate: 25
+    burstFireRate: 25
+    recoil: 0
+    minAngle: 0
+    maxAngle: 0
+    shootThermalSignature: 24000000 # ~12km
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/ship_perforator.ogg
+    soundEmpty:
+      path: /Audio/Weapons/Guns/EmptyAlarm/smg_empty_alarm.ogg
+    selectedMode: Burst
+    availableModes:
+    - Burst
+    shotsPerBurst: 750 # the entire magazine
+  - type: ShipGunClass
+    shipClass: Superheavy
+  - type: HitscanBatteryAmmoProvider
+    proto: RetributionLaser
+    fireCost: 150
+  - type: RadarBlip
+    radarColor: "#ab0707"
+    scale: 3
+    visibleFromOtherGrids: true
+    gridConfig:
+      color: "#ab0707"
+      shape: Square
+      respectZoom: true
+      rotate: true
+      bounds: "-2.5,-4.5,2.5,4.5"
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.75,-0.75,0.75,0.75"
+        density: 1500
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: ShipGunType
+    shipType: Energy
+  - type: ShipRepairable
+    repairTime: 25
+    repairCost: 100
+  - type: SpaceArtillery
+    powerChargeRate: 500
+    powerUsePassive: 600
+    powerUseActive: 0
+  - type: HardpointAnchorableOnly
+    class: Energy
+    size: Superheavy
+
 
 # PRE- FRACTURE
 

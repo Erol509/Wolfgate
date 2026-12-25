@@ -5,9 +5,19 @@ wolfmed-death-banner-sub = Your body has given out.
 wolfmed-arrest-banner = YOUR HEART HAS STOPPED
 wolfmed-arrest-banner-sub = Minutes left. Someone has to find you.
 
+# The seconds between a stopped heart and the collapse.
+wolfmed-arrest-collapse-start = Your chest seizes. Your heart has stopped!
+wolfmed-arrest-collapse-numb = Your hands go cold and numb.
+wolfmed-arrest-collapse-legs = Your legs are giving out.
+
+# Admin smite.
+wolfmed-smite-heart-attack-name = Heart attack
+wolfmed-smite-heart-attack-description = Stops their heart. They fade on their feet for a while, then collapse and need a defibrillator.
+
 # BRAIN: what the paddles say.
 wolfmed-defib-success = Sinus rhythm restored.
 wolfmed-defib-no-response = No response. Charge again.
+wolfmed-defib-no-response-popup = The rhythm didn't catch. Shock again.
 wolfmed-defib-not-monitored = Shock refused: no vital signs this device can read.
 wolfmed-defib-no-brain = No neural activity. Nothing to restart.
 wolfmed-defib-no-blood = Shock refused: blood {$percent}%. Transfuse ≈ {$units} u first; ≈ {$safe} u to {$line}%.
@@ -19,7 +29,8 @@ wolfmed-brain-trauma-end = Your head clears.
 wolfmed-defib-brain-dead = Core destroyed. Repair the core first.
 
 # M1a: the shared refusals. A shock succeeds on a roll, so nothing here promises it will work.
-wolfmed-defib-no-heart = Shock refused: no heart.
+wolfmed-defib-no-heart = Shock refused: no working heart.
+wolfmed-defib-burst-chest = Shock refused. Chest cavity ruptured.
 wolfmed-defib-pulse-present = Shock refused: pulse present.
 
 # M1a: the analyzer's line after a successful shock (plan §7.1).

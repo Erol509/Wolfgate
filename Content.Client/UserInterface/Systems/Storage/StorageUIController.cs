@@ -318,6 +318,11 @@ public sealed partial class StorageUIController : UIController, IOnSystemChanged
                 var position = targetStorage.GetMouseGridPieceLocation(dragEnt, dragLoc);
                 var newLocation = new ItemStorageLocation(DraggingRotation, position);
 
+                // WOLFGATE START: a drop past the grid's edge threw in Reclaim and left the item stuck to the cursor, so it goes back
+                if (!_storage.ItemFitsInGridLocation((dragEnt, null), (sourceStorage, null), newLocation))
+                    newLocation = control.Location;
+                else
+                // WOLFGATE END
                 EntityManager.RaisePredictiveEvent(new StorageSetItemLocationEvent(
                     EntityManager.GetNetEntity(draggingGhost.Entity),
                     EntityManager.GetNetEntity(sourceStorage),
@@ -352,11 +357,15 @@ public sealed partial class StorageUIController : UIController, IOnSystemChanged
                     window.Reclaim(dragLoc, control);
                 }
             }
+            // WOLFGATE(WornStorage): a storage dragged out of its window is taken out
+            else if (targetStorage == null)
+                DropStoredStorageOutside(targetControl, dragEnt, sourceStorage);
 
             targetStorage?.FlagDirty();
         }
         // If we just clicked, then take it out of the bag.
-        else
+        // WOLFGATE(WornStorage): a click on a stored storage opens it instead of taking it out
+        else if (!TryOpenStoredStorage(control.Entity, sourceStorage))
         {
             EntityManager.RaisePredictiveEvent(new StorageInteractWithItemEvent(
                 EntityManager.GetNetEntity(control.Entity),

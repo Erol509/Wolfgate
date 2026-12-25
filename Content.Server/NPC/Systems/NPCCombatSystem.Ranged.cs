@@ -64,7 +64,7 @@ public sealed partial class NPCCombatSystem
         }
     }
 
-    private void OnRangedShutdown(EntityUid uid, NPCRangedCombatComponent component, ComponentShutdown args)
+    private void OnRangedShutdown(EntityUid uid, NPCRangedCombatComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         if (TryComp<CombatModeComponent>(uid, out var combat))
         {
@@ -92,7 +92,7 @@ public sealed partial class NPCCombatSystem
                 continue;
             }
 
-            // WOLFGATE(NpcCrew) START: no shooting while Downed, crit, stunned or asleep
+            // WOLFGATE(Numob) START: no shooting while Downed, crit, stunned or asleep
             if (!CanNpcShoot(uid))
             {
                 comp.ShootAccumulator = 0f;
@@ -208,7 +208,9 @@ public sealed partial class NPCCombatSystem
             var goalRotation = (targetSpot - worldPos).ToWorldAngle();
             var rotationSpeed = comp.RotationSpeed;
 
-            if (!_rotate.TryRotateTo(uid, goalRotation, frameTime, comp.AccuracyThreshold, rotationSpeed?.Theta ?? double.MaxValue, xform))
+            // WOLFGATE(Numob): a turn within the mob's tolerance is not made or sent
+            if (!MobFacesShot(uid, goalRotation, xform, comp) &&
+                !_rotate.TryRotateTo(uid, goalRotation, frameTime, comp.AccuracyThreshold, rotationSpeed?.Theta ?? double.MaxValue, xform))
             {
                 UpdatePointerLine(gunUid, targetPos, worldPos, comp.Target); // Goobstation
                 continue;
@@ -249,9 +251,8 @@ public sealed partial class NPCCombatSystem
             }
 
             _gun.SetTarget(gunUid.Comp, comp.Target); // Frontier - This ensures that the bullet won't fly over the target if it's downed
-            targetCordinates = CrewAim(uid, targetCordinates); // WOLFGATE(NpcCrew): Crew miss by their skill level.
+            targetCordinates = MobAim(uid, targetCordinates); // WOLFGATE(Numob): numob mobs, crew included, miss by MobAim.
             _gun.AttemptShoot(uid, gunUid, gunUid.Comp, targetCordinates);
-            PaceCrewFire(uid, gunUid.Comp, comp); // WOLFGATE(NpcCrew): crew pull a semi-automatic's trigger at a person's pace
         }
     }
 
@@ -273,6 +274,13 @@ public sealed partial class NPCCombatSystem
     {
         if (TryComp(gunUid, out LaserPointerComponent? pointer) && TryComp(gunUid, out WieldableComponent? wieldable))
         {
+            // WOLFGATE(Performance) START: an NPC's pointer line is redrawn at most 20 times a second
+            var wgSince = _timing.CurTime - pointer.LastNetworkEventTime;
+            if (wgSince < Content.Shared._WG.Performance.WGAimThrottle.ServerMinInterval)
+                return;
+
+            pointer.LastNetworkEventTime = _timing.CurTime;
+            // WOLFGATE END
             _pointer.AddOrRemoveLine(GetNetEntity(gunUid),
                 pointer,
                 wieldable,

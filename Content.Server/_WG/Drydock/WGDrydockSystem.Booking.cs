@@ -1,3 +1,5 @@
+using Content.Server._WG.ShipCommand;
+using Content.Shared._WG.ShipCommand;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Hailing;
@@ -6,6 +8,7 @@ using Content.Shared._NF.Bank.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.ShipModules;
 using Content.Shared._WG.TradeGoods;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
@@ -50,7 +53,7 @@ public sealed partial class WGDrydockSystem
     private void OnOperatorServiceOpened(EntityUid uid, WGDrydockOperatorComponent comp, ref HailServiceOpenedEvent args)
     {
         comp.Viewers[args.Actor] = args.Helm;
-        SendOperatorState(uid, ValidShip(args.Ship), args.Helm);
+        SendOperatorState(uid, ValidShip(args.Ship), args.Helm, args.Actor);
     }
 
     private void OnOperatorClosed(EntityUid uid, WGDrydockOperatorComponent comp, BoundUIClosedEvent args)
@@ -69,7 +72,7 @@ public sealed partial class WGDrydockSystem
 
     private void OnOperatorUpgrade(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockUpgradeMessage args)
     {
-        HandleBookingRequest(uid, comp, args.Actor, args.Upgrade);
+        HandleBookingRequest(uid, comp, args.Actor, args.Upgrade, args.Tier);
     }
 
     private void OnOperatorCancel(EntityUid uid, WGDrydockOperatorComponent comp, WGDrydockCancelBookingMessage args)
@@ -81,17 +84,17 @@ public sealed partial class WGDrydockSystem
             Tell(args.Actor, helm, Loc.GetString("drydock-booking-cancelled"));
         }
 
-        SendOperatorState(uid, ship, helm);
+        SendOperatorState(uid, ship, helm, args.Actor);
     }
 
     /// <summary>Books a repair or refit for the caller's ship, then refreshes the caller's window.</summary>
-    private void HandleBookingRequest(EntityUid uid, WGDrydockOperatorComponent comp, EntityUid actor, string? upgrade)
+    private void HandleBookingRequest(EntityUid uid, WGDrydockOperatorComponent comp, EntityUid actor, string? upgrade, int tier = 0)
     {
         var (ship, helm) = ResolveCaller(comp, actor);
         if (ship is { } caller)
-            Book(uid, comp, caller, helm, actor, upgrade);
+            Book(uid, comp, caller, helm, actor, upgrade, tier);
 
-        SendOperatorState(uid, ship, helm);
+        SendOperatorState(uid, ship, helm, actor);
     }
 
     private void OnOperatorHailAnswered(EntityUid uid, WGDrydockOperatorComponent comp, ref HailServiceGreetEvent args)
@@ -166,7 +169,7 @@ public sealed partial class WGDrydockSystem
         var query = EntityQueryEnumerator<WGDrydockConsoleComponent, TransformComponent>();
         while (query.MoveNext(out var console, out var comp, out var xform))
         {
-            if (xform.GridUid != grid || !TryGetBerth(console, comp, out var berth))
+            if (xform.GridUid != grid || comp.Locked || !TryGetBerth(console, comp, out var berth))
                 continue;
 
             berths.Add(new BerthSlot(console, comp, berth));
@@ -235,16 +238,18 @@ public sealed partial class WGDrydockSystem
         return new(chosen, chosen, null);
     }
 
-    /// <summary>Builds the booking window state for a caller's ship, with its booking and any running job.</summary>
-    private WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship)
+    /// <summary>
+    /// Builds the booking window state for a caller's ship, with its booking and any running job, priced for the one
+    /// who called.
+    /// </summary>
+    private WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship, EntityUid? actor)
     {
         var eval = Evaluate(ship, GetBerths(op));
-        if (eval.Pricing is not { } slot)
-            return new WGDrydockConsoleState { Booking = true, Notice = eval.Notice };
 
-        // Prefer the berth working on or booked for the ship over the one a booking would take.
-        var console = slot.Console;
-        var comp = slot.Comp;
+        // Prefer the berth working on or booked for the ship over the one a booking would take. It shows even when
+        // locked, which leaves it out of the berths to book, so the booking can still be seen and cancelled.
+        EntityUid console;
+        WGDrydockConsoleComponent comp;
         WGDrydockJobComponent? job = null;
         if (ship is { } caller &&
             (TryFindJob(caller, out var shown) || TryFindBooking(caller, out shown)) &&
@@ -254,10 +259,21 @@ public sealed partial class WGDrydockSystem
             comp = shownComp;
             job = CompOrNull<WGDrydockJobComponent>(shown);
         }
+        else if (eval.Pricing is { } slot)
+        {
+            console = slot.Console;
+            comp = slot.Comp;
+        }
+        else
+        {
+            return new WGDrydockConsoleState { Booking = true, Notice = eval.Notice };
+        }
 
         var state = BuildState(console, ship, comp, job);
         state.Booking = true;
         state.Notice = eval.Notice;
+        if (actor is { } viewer)
+            state.Quote = QuoteFor(console, viewer, state);
 
         if (ship is { } booked && TryFindBooking(booked, out var bookedConsole) &&
             TryComp<WGDrydockBookingComponent>(bookedConsole, out var booking) &&
@@ -270,19 +286,32 @@ public sealed partial class WGDrydockSystem
         return state;
     }
 
-    /// <summary>Sends the booking state to the helm's window when relayed, else to the operator window.</summary>
-    private void SendOperatorState(EntityUid op, EntityUid? ship, EntityUid? helm)
+    /// <summary>
+    /// Sends the booking state, priced for the caller, to the helm's window when relayed, which only the caller has
+    /// open, else to the operator window.
+    /// </summary>
+    private void SendOperatorState(EntityUid op, EntityUid? ship, EntityUid? helm, EntityUid? actor)
     {
-        _ui.SetUiState(helm ?? op, WGDrydockConsoleUiKey.Key, BuildOperatorState(op, ship));
+        _ui.SetUiState(helm ?? op, WGDrydockConsoleUiKey.Key, BuildOperatorState(op, ship, actor));
     }
 
-    /// <summary>Books the work on the berth the ship would take, if it can pay and the work is still due.</summary>
-    public void Book(EntityUid op, WGDrydockOperatorComponent comp, EntityUid ship, EntityUid? helm, EntityUid actor, string? upgrade)
+    /// <summary>
+    /// Books the work on the berth the ship would take, if it can pay and the work is still due. A refit is bought up to
+    /// <paramref name="tier"/>, or its next tier at 0.
+    /// </summary>
+    public void Book(EntityUid op, WGDrydockOperatorComponent comp, EntityUid ship, EntityUid? helm, EntityUid actor, string? upgrade,
+        int tier = 0)
     {
         var eval = Evaluate(ship, GetBerths(op));
         if (eval.Chosen is not { } slot)
         {
             Tell(actor, helm, eval.Notice ?? Loc.GetString("drydock-booking-full"));
+            return;
+        }
+
+        if (_shipServices.Refuses(slot.Console, actor, out var refusal))
+        {
+            Tell(actor, helm, refusal);
             return;
         }
 
@@ -292,18 +321,22 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
-        if (BuildWork(ship, slot.Comp, upgrade, out var items) is { } denial)
+        if (BuildWork(ship, slot.Comp, upgrade, out var items, tier) is { } denial)
         {
             Tell(actor, helm, denial);
             return;
         }
 
-        var price = WorkPrice(slot.Console, ship, slot.Comp, upgrade, items);
+        var price = _shipServices.Quote(slot.Console, actor, WGShipServiceKind.Drydock, WorkPrice(slot.Console, ship, slot.Comp, upgrade, items));
         if (!TryComp<BankAccountComponent>(actor, out var bank))
         {
             Tell(actor, helm, Loc.GetString("drydock-console-no-bank-account"));
             return;
         }
+
+        // A repair can be paid by a voucher or credit the actor carries; the start charges only the rest.
+        if (upgrade == null)
+            price = RepairDue(actor, ship, price);
 
         if (bank.Balance < price)
         {
@@ -315,10 +348,14 @@ public sealed partial class WGDrydockSystem
 
         var booking = EnsureComp<WGDrydockBookingComponent>(slot.Console);
         booking.Ship = ship;
-        booking.Payer = actor;
+        // An AI may be back in its core, or out in another cyborg, when the ship arrives.
+        booking.Payer = _stationAi.WGAiIn(actor) ?? actor;
+        booking.PayerUser = PlayerOf(actor);
+        booking.PayerCharacter = CharacterOf(booking.PayerUser);
         booking.Operator = op;
         booking.Helm = helm;
         booking.Upgrade = upgrade;
+        booking.Tier = tier;
         booking.Expires = _timing.CurTime + TimeSpan.FromSeconds(comp.BookingTime);
         booking.StillSince = null;
 
@@ -450,7 +487,15 @@ public sealed partial class WGDrydockSystem
             if (curTime >= booking.Expires || !OperatorAlive(booking.Operator))
             {
                 RemoveBooking(console, booking);
-                Tell(booking.Payer, booking.Helm, Loc.GetString("drydock-booking-expired", ("berth", BerthLabel(console, comp))));
+                Tell(PayingBody(booking), booking.Helm, Loc.GetString("drydock-booking-expired", ("berth", BerthLabel(console, comp))));
+                continue;
+            }
+
+            // Whoever took over the payer's body since, such as the next player in an AI core, doesn't pay for it, nor does
+            // another character of the same player.
+            if (PlayerOf(PayingBody(booking)) is { } now && (now != booking.PayerUser || CharacterOf(now) != booking.PayerCharacter))
+            {
+                RemoveBooking(console, booking);
                 continue;
             }
 
@@ -476,12 +521,13 @@ public sealed partial class WGDrydockSystem
                 continue;
 
             var ship = booking.Ship;
-            var payer = booking.Payer;
+            var payer = PayingBody(booking);
             var helm = booking.Helm;
             var upgrade = booking.Upgrade;
+            var tier = booking.Tier;
             RemoveBooking(console, booking);
 
-            if (TryStartWork(console, comp, ship, payer, upgrade, booked: true))
+            if (TryStartWork(console, comp, ship, payer, upgrade, booked: true, tier: tier))
                 SayToHelm(helm, Loc.GetString("drydock-booking-starting", ("berth", BerthLabel(console, comp)), ("ship", Name(ship))));
         }
 
@@ -506,13 +552,16 @@ public sealed partial class WGDrydockSystem
                 if (!IsViewing(helm))
                     comp.Viewers.Remove(actor);
                 else
-                    SendOperatorState(op, ValidShip(Transform(helm).GridUid), helm);
+                    SendOperatorState(op, ValidShip(Transform(helm).GridUid), helm, actor);
             }
         }
     }
 
-    /// <summary>Lists the work for a repair (null upgrade) or one refit tier, or the reason it can't be sold.</summary>
-    private string? BuildWork(EntityUid ship, WGDrydockConsoleComponent comp, string? upgrade, out List<WGDrydockWorkItem> items)
+    /// <summary>
+    /// Lists the work for a repair (null upgrade), a refit up to a tier (the next at 0) or a module fitting, or the reason
+    /// it can't be sold.
+    /// </summary>
+    private string? BuildWork(EntityUid ship, WGDrydockConsoleComponent comp, string? upgrade, out List<WGDrydockWorkItem> items, int tier = 0)
     {
         if (upgrade == null)
         {
@@ -520,7 +569,14 @@ public sealed partial class WGDrydockSystem
             return items.Count == 0 ? Loc.GetString("drydock-console-nothing-to-repair") : null;
         }
 
-        return BuildRefitWork(ship, comp, upgrade, out items);
+        if (WGShipModuleFitting.TryParse(upgrade, out var slot, out var module))
+            return BuildModuleWork(ship, comp, slot, module, out items);
+
+        // Hull plating can be ordered for one side of the ship: the line's work, less the walls on the others.
+        if (WGRefitSideOrder.TryParse(upgrade, out var line, out var side))
+            return BuildSideWork(ship, comp, line, side, tier, out items);
+
+        return BuildRefitWork(ship, comp, upgrade, tier, out items);
     }
 
     private static readonly ProtoId<WGTradeServicePrototype> DrydockService = "WGTradeServiceDrydock";

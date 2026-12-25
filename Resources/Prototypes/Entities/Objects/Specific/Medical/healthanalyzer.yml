@@ -26,6 +26,7 @@
   - type: HealthAnalyzer
     scanningEndSound:
       path: "/Audio/Items/Medical/healthscanner.ogg"
+  - type: WolfmedKitItem # WOLFGATE(Wolfmed): the analyzer goes in a first aid kit
   - type: Tag
     tags:
       - DiscreteHealthAnalyzer
@@ -63,3 +64,6 @@
     slots:
       cell_slot:
         name: power-cell-slot-component-slot-name-default
+        blacklist: #Mono
+          tags:
+          - PowerCage

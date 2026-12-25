@@ -1,3 +1,4 @@
+using Content.Shared._WG.WolfChem.Purity; // WOLFGATE(WolfChem)
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared.Chemistry;
@@ -115,7 +116,10 @@ namespace Content.Client.Chemistry.UI
                 ("1", ChemMasterReagentAmount.U1, StyleBase.ButtonOpenBoth),
                 ("5", ChemMasterReagentAmount.U5, StyleBase.ButtonOpenBoth),
                 ("10", ChemMasterReagentAmount.U10, StyleBase.ButtonOpenBoth),
+                ("15", ChemMasterReagentAmount.U15, StyleBase.ButtonOpenBoth), // WOLFGATE(WolfChem): the chemical dispenser's amounts
+                ("20", ChemMasterReagentAmount.U20, StyleBase.ButtonOpenBoth), // WOLFGATE(WolfChem)
                 ("25", ChemMasterReagentAmount.U25, StyleBase.ButtonOpenBoth),
+                ("30", ChemMasterReagentAmount.U30, StyleBase.ButtonOpenBoth), // WOLFGATE(WolfChem)
                 ("50", ChemMasterReagentAmount.U50, StyleBase.ButtonOpenBoth),
                 ("100", ChemMasterReagentAmount.U100, StyleBase.ButtonOpenBoth),
                 (Loc.GetString("chem-master-window-buffer-all-amount"), ChemMasterReagentAmount.All, StyleBase.ButtonOpenLeft),
@@ -305,6 +309,7 @@ namespace Content.Client.Chemistry.UI
                 var reagentId = reagent;
                 _prototypeManager.TryIndex(reagentId.Prototype, out ReagentPrototype? proto);
                 var name = proto?.LocalizedName ?? Loc.GetString("chem-master-window-unknown-reagent-text");
+                name = WGPurityText.Name(name, state.WGBufferPurity, reagentId.Prototype); // WOLFGATE(WolfChem)
                 var reagentColor = proto?.SubstanceColor ?? default(Color);
                 reagentList.Add(new (reagentId, name, reagentColor, quantity));
             }
@@ -384,6 +389,7 @@ namespace Content.Client.Chemistry.UI
                 {
                     _prototypeManager.TryIndex(reagent.Reagent.Prototype, out ReagentPrototype? proto);
                     var name = proto?.LocalizedName ?? Loc.GetString("chem-master-window-unknown-reagent-text");
+                    name = WGPurityText.Name(name, info.Purity, reagent.Reagent.Prototype); // WOLFGATE(WolfChem)
                     var reagentColor = proto?.SubstanceColor ?? default(Color);
 
                     control.Children.Add(BuildReagentRow(reagentColor, rowCount++, name, reagent.Reagent, reagent.Quantity, false, addReagentButtons));

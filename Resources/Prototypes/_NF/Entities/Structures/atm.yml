@@ -273,7 +273,7 @@
     requiredCompanies:
     - Colonial
   - type: AccessReader
-    access: [["HeadOfPersonnel"]]
+    access: [["CaelestinusCommand"]]
 
 - type: entity
   parent: BaseStationAdminBankATM
@@ -281,13 +281,15 @@
   description: Used to transfer funds to and from TSFMC-FOB's bank account.
   suffix: TSFMC
   components:
+  - type: StationAiWhitelist # WOLFGATE(Cyborgs): the TSFMC AI carries the company and access this asks for
+    wgNeedsCamera: true
   - type: StationBankATM
     account: Nfsd
   - type: CompanyAccessReader
     requiredCompanies:
     - TSF
   - type: AccessReader
-    access: [["Bailiff"]]
+    access: [["TsfmcCaptain"], ["TsfmcArmory"]] # WOLFGATE: the access refactor took the payroll console from Fireteam Leaders
 
 - type: entity
   parent: BaseStationAdminBankATM
@@ -301,7 +303,7 @@
     requiredCompanies:
     - Colonial # Mono
   - type: AccessReader
-    access: [["ChiefMedicalOfficer"]]
+    access: [["CaelestinusCommand"]]
 
 - type: entity
   parent: BaseStationAdminBankATM
@@ -325,6 +327,8 @@
     radius: 2.0
     energy: 1.5
   - type: LitOnPowered
+  - type: StationAiWhitelist # WOLFGATE(Cyborgs): the PDV AI carries the company and access this asks for
+    wgNeedsCamera: true
   - type: StationBankATM
     account: BlackMarket
   - type: AccessReader

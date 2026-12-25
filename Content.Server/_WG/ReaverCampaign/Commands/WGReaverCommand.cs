@@ -154,6 +154,7 @@ public sealed partial class WGReaverCommand : LocalizedEntityCommands
             shell.WriteLine(Loc.GetString("cmd-wg_reavers-status-funding",
                 ("crates", state.Funding),
                 ("needed", campaign.FundingCrates),
+                ("chest", WGReaverCampaignSystem.FundingChest(campaign)),
                 ("funded", state.Funded)));
 
         if (_campaign.IsFinished(state))

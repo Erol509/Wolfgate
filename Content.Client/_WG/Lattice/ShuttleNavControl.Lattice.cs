@@ -70,6 +70,8 @@ public partial class ShuttleNavControl
             _wgAnchors.Add((field.Anchors[i], field.Strengths[i]));
         }
 
+        // A survey array reads through the static near its own ship.
+        var scoped = EntManager.System<WGLatticeViewSystem>().SurveyScope(out var scopeCentre, out var scopeRange);
         var size = PixelSize;
         var cell = WgStaticCell * UIScale;
         var columns = (int) MathF.Ceiling(size.X / cell);
@@ -84,7 +86,8 @@ public partial class ShuttleNavControl
             {
                 var view = new Vector2((x + 0.5f) * cell, (y + 0.5f) * cell);
                 var world = Vector2.Transform(view, viewToWorld);
-                var inCoda = WGLatticeMath.Band(WGLatticeMath.Field(world, _wgAnchors, profile.Reach), field.Thresholds) >= profile.HazardBand;
+                var inCoda = WGLatticeMath.Band(WGLatticeMath.Field(world, _wgAnchors, profile.Reach), field.Thresholds) >= profile.HazardBand
+                             && !(scoped && (world - scopeCentre).LengthSquared() <= scopeRange * scopeRange);
                 _wgCoda[y * columns + x] = inCoda;
                 if (!inCoda)
                     continue;
@@ -161,7 +164,8 @@ public partial class ShuttleNavControl
     {
         var time = (float) IoCManager.Resolve<IGameTiming>().RealTime.TotalSeconds;
         DrawWgLatticeStatic(handle, worldToView, map, time);
-        if (!EntManager.System<WGLatticeViewSystem>().InHazardBand())
+        var view = EntManager.System<WGLatticeViewSystem>();
+        if (!view.InHazardBand() || view.SurveyScope(out _, out _))
             return;
 
         var dark = WgDeadZoneColor;
@@ -221,7 +225,8 @@ public partial class ShuttleNavControl
 
             handle.DrawCircle(at, 3f * UIScale, WgPhantomColor);
             var label = view.Garble(Loc.GetString("wg-lattice-phantom-contact"), mapUid, position.Position, seed);
-            handle.DrawString(Font, at + new Vector2(6f, -6f) * UIScale, label, UIScale * 0.8f, WgPhantomColor);
+            WgBeginTag(at, at + new Vector2(6f, -6f) * UIScale, 1, always: true, key: seed);
+            WgTagLine(handle, label, UIScale * 0.8f, WgPhantomColor);
         }
     }
 }

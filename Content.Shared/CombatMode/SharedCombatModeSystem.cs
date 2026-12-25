@@ -30,7 +30,7 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
         Dirty(uid, component);
     }
 
-    private void OnShutdown(EntityUid uid, CombatModeComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, CombatModeComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         _actionsSystem.RemoveAction(uid, component.CombatToggleActionEntity);
 
@@ -79,6 +79,9 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
         // Change mouse rotator comps if flag is set
         if (!component.ToggleMouseRotator || IsNpc(entity) && !_mind.TryGetMind(entity, out _, out _))
             return;
+
+        if (value && !WgFacesCursor(entity)) // WOLFGATE(CombatFacing): the player turned facing the cursor off
+            return; // WOLFGATE(CombatFacing)
 
         SetMouseRotatorComponents(entity, value);
     }

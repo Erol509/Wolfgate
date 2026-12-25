@@ -11,7 +11,6 @@ using Content.Server.Popups;
 using Content.Server.Preferences.Managers;
 using Content.Server.StationRecords.Systems;
 using Content.Shared._NF.Bank.BUI;
-using Content.Shared._NF.Bank.Events;
 using Content.Shared._WG.Bench;
 using Content.Shared._WG.CCVar;
 using Content.Shared.CartridgeLoader;
@@ -65,8 +64,8 @@ public sealed partial class WGBenchSystem : EntitySystem
     public static readonly EntProtoId Cartridge = "WGBenchCartridge";
     public static readonly EntProtoId TicketPaper = "WGBenchTicket";
 
-    /// <summary>Jobs that sit on the Bench.</summary>
-    public static readonly HashSet<string> JudgeJobs = new() { "SecurityGuard" };
+    /// <summary>Jobs that sit on the Bench: judges and the Overseer they answer to.</summary>
+    public static readonly HashSet<string> JudgeJobs = new() { "SecurityGuard", "StationRepresentative" };
 
     private const int MaxTitle = 60;
     private const int MaxText = 300;
@@ -87,7 +86,7 @@ public sealed partial class WGBenchSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnCleanup);
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawned);
-        SubscribeLocalEvent<BalanceChangedEvent>(OnBalanceChanged);
+        SubscribeLocalEvent<WGBankGainEvent>(OnBankGain);
         SubscribeLocalEvent<WGBenchCartridgeComponent, CartridgeUiReadyEvent>(OnCartridgeReady);
         SubscribeLocalEvent<WGBenchCartridgeComponent, CartridgeMessageEvent>(OnCartridgeMessage);
         SubscribeLocalEvent<WGBenchTerminalComponent, BoundUIOpenedEvent>(OnTerminalOpened);
@@ -300,7 +299,7 @@ public sealed partial class WGBenchSystem : EntitySystem
     /// <summary>Spawns the stamped ticket in the judge's hand for them to give over.</summary>
     private void HandOver(EntityUid judge, WGBenchTicket ticket)
     {
-        var paper = Spawn(TicketPaper, Transform(judge).Coordinates);
+        var paper = SpawnAttachedTo(TicketPaper, Transform(judge).Coordinates);
         if (TryComp<PaperComponent>(paper, out var comp))
         {
             _paper.SetContent((paper, comp), TicketText(ticket));

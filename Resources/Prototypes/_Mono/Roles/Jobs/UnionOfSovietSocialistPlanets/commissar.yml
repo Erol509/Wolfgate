@@ -14,7 +14,7 @@
     time: 144000 # 40 hrs
   startingGear: USSPCommissarGear
   alwaysUseSpawner: true
-  hideConsoleVisibility: true
+# hideConsoleVisibility: true
   icon: "JobIconUSSPCommissar"
   supervisors: job-supervisors-ussp-highcomm
   assignedCompany: USSP
@@ -48,8 +48,8 @@
 - type: startingGear
   id: USSPCommissarGear
   equipment:
-    pocket1: WeaponRevolverMatebaAP
-    pocket2: SpeedLoader357_magnumAP
+    pocket1: WeaponRevolverMateba
+    pocket2: SpeedLoader357_magnumFMJ
   storage:
     back:
     - RadioHandheldNF

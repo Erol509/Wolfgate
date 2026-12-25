@@ -41,15 +41,15 @@ public sealed partial class WGCrewTest
                 SEntMan.SpawnAtPosition("SheetSteel1", new EntityCoordinates(source, new Vector2(1.5f + i, 2.5f)));
 
             Assert.That(work.Advance(deck, "skip", WGCrewObjectiveKind.Salvage, source), Is.EqualTo("working"));
-            Assert.That(work.Destination(crew, out var at), Is.True);
+            Assert.That(work.Goal(crew, out var at), Is.True);
             xforms.SetCoordinates(crew, at);
-            work.Perform(crew);
+            WGCrewTree.Step(SEntMan, crew, "WGCrewWorkCompound");
             var first = hands.EnumerateHeld(crew).Single(item => SEntMan.HasComponent<StackComponent>(item));
 
             // The cargo is lost on the way home, so the delivery fails.
             Assert.That(hands.TryDrop(crew, first), Is.True);
             xforms.SetCoordinates(crew, home);
-            work.Perform(crew);
+            WGCrewTree.Step(SEntMan, crew, "WGCrewWorkCompound");
 
             var next = work.Advance(deck, "skip", WGCrewObjectiveKind.Salvage, source);
             if (sheets == 1)
@@ -62,14 +62,17 @@ public sealed partial class WGCrewTest
             }
 
             Assert.That(next, Is.EqualTo("working"), "The failed sheet must not block the other one.");
-            Assert.That(work.Destination(crew, out var other), Is.True);
+            Assert.That(work.Goal(crew, out var other), Is.True);
             xforms.SetCoordinates(crew, other);
-            work.Perform(crew);
+            WGCrewTree.Step(SEntMan, crew, "WGCrewWorkCompound");
             Assert.That(hands.EnumerateHeld(crew).Single(item => SEntMan.HasComponent<StackComponent>(item)), Is.Not.EqualTo(first), "The next job takes the other sheet.");
         });
     }
 
-    /// <summary>Crew spawned on a ship set its access up and lose their key when deleted; other grids stay unmanaged.</summary>
+    /// <summary>
+    /// Crew spawned on a ship set its access up and lose their key when they die (back if revived) or are deleted;
+    /// other grids stay unmanaged.
+    /// </summary>
     [Test]
     public async Task CrewAccessSetsUpShipsOnly()
     {
@@ -90,8 +93,12 @@ public sealed partial class WGCrewTest
             var access = SEntMan.GetComponent<WGShipAccessComponent>(ship);
             Assert.That(access.AllowList, Has.Count.EqualTo(1), "A ship is set up and its crew enrolled.");
 
-            Server.System<MobStateSystem>().ChangeMobState(crew, MobState.Dead);
-            Assert.That(access.AllowList, Has.Count.EqualTo(1), "A dead crewman's card keeps its access.");
+            // A dead crewman's card opens nothing, so a looted card or a dragged body can't let anyone in.
+            var mobState = Server.System<MobStateSystem>();
+            mobState.ChangeMobState(crew, MobState.Dead);
+            Assert.That(access.AllowList, Is.Empty, "A dead crewman's card loses its access.");
+            mobState.ChangeMobState(crew, MobState.Alive);
+            Assert.That(access.AllowList, Has.Count.EqualTo(1), "A revived crewman's card gets it back.");
             SEntMan.DeleteEntity(crew);
             Assert.That(access.AllowList, Is.Empty, "A deleted crewman's card is revoked.");
         });

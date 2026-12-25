@@ -1,5 +1,6 @@
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.SectorControl;
+using Content.Shared.Tag;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
@@ -91,7 +92,7 @@ public sealed partial class WGReaverCampaignPrototype : IPrototype
     [DataField]
     public List<float> TierThresholds = new() { 12f, 30f, 55f, 80f, 105f };
 
-    /// <summary>Spesos for breaking a stronghold, by tier.</summary>
+    /// <summary>Thalers for breaking a stronghold, by tier.</summary>
     [DataField]
     public List<int> StrongholdBounty = new() { 60000, 90000, 120000, 160000, 200000, 250000 };
 
@@ -114,7 +115,7 @@ public sealed partial class WGReaverCampaignPrototype : IPrototype
     [DataField]
     public EntProtoId? PatrolVoucher;
 
-    /// <summary>Spesos for retaking a held cell, by tier, split among the crews of the ships that held it through the countdown.</summary>
+    /// <summary>Thalers for retaking a held cell, by tier, split among the crews of the ships that held it through the countdown.</summary>
     [DataField]
     public List<int> RetakeBounty = new() { 10000, 12000, 14000, 17000, 20000, 25000 };
 
@@ -136,15 +137,31 @@ public sealed partial class WGReaverCampaignPrototype : IPrototype
 
     /// <summary>Smuggling crates sold at open chutes that make one funding payout; 0 turns funding off.</summary>
     [DataField]
-    public int FundingCrates = 5;
+    public int FundingCrates = 4;
+
+    /// <summary>Payouts the war chest banks at most; crates sold past that are lost to the Reavers.</summary>
+    [DataField]
+    public int FundingBank = 3;
+
+    /// <summary>Goods with this tag fund the Reavers by value when sold on a cargo pallet.</summary>
+    [DataField]
+    public ProtoId<TagPrototype> FundingGoodsTag = "WGNarcotic";
+
+    /// <summary>Appraised value of such goods that counts as one smuggling crate; 0 turns it off.</summary>
+    [DataField]
+    public int FundingGoodsValue = 5000;
 
     /// <summary>Share of the reinforcement and spread intervals a funding payout takes off every stronghold's next reinforcement and the next spread.</summary>
     [DataField]
     public float FundingShare = 0.25f;
 
-    /// <summary>Shortest time between funding payouts; crates sold meanwhile wait in the full war chest.</summary>
+    /// <summary>Patrols a funding payout may send past the campaign's usual patrol cap.</summary>
     [DataField]
-    public TimeSpan FundingCooldown = TimeSpan.FromMinutes(20);
+    public int FundingPatrols = 1;
+
+    /// <summary>Shortest time between funding payouts; crates sold meanwhile wait in the war chest.</summary>
+    [DataField]
+    public TimeSpan FundingCooldown = TimeSpan.FromMinutes(5);
 
     /// <summary>The highest stronghold level reinforcements bring it to, by tier.</summary>
     [DataField]
@@ -196,7 +213,7 @@ public sealed partial class WGReaverCampaignPrototype : IPrototype
     [DataField]
     public float BatteryRange = 400f;
 
-    /// <summary>Spesos for destroying a battery.</summary>
+    /// <summary>Thalers for destroying a battery.</summary>
     [DataField]
     public int BatteryBounty = 15000;
 

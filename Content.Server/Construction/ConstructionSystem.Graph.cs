@@ -364,9 +364,19 @@ namespace Content.Server.Construction
 
             // Transform transferring.
             var newTransform = Transform(newUid);
-            TransformSystem.AttachToGridOrMap(newUid, newTransform); // in case in hands or a container
-            newTransform.LocalRotation = transform.LocalRotation;
-            newTransform.Anchored = transform.Anchored;
+            // WOLFGATE(EngineCompat) START: engine v292 removed the Anchored setter (wizden#45353)
+            // TransformSystem.AttachToGridOrMap(newUid, newTransform); // in case in hands or a container
+            // newTransform.LocalRotation = transform.LocalRotation;
+            // newTransform.Anchored = transform.Anchored;
+            TransformSystem.SetLocalRotationNoLerp(newUid, transform.LocalRotation);
+
+            // Prefer anchoring directly. If anchoring fails, attach to the grid or map only as a fallback.
+            // A replacement that spawns anchored is unanchored to match an unanchored source, as the setter did.
+            if (!transform.Anchored && newTransform.Anchored)
+                TransformSystem.Unanchor(newUid, newTransform);
+            if (!transform.Anchored || !TransformSystem.AnchorEntity((newUid, newTransform, null)))
+                TransformSystem.AttachToGridOrMap(newUid, newTransform);
+            // WOLFGATE END
 
             // Container transferring.
             if (containerManager != null)
@@ -413,6 +423,14 @@ namespace Content.Server.Construction
             // new entity should be initialized by this point.
             var afterChangeEv = new AfterConstructionChangeEntityEvent(construction.Graph, construction.Node, previousNode);
             RaiseLocalEvent(newUid, ref afterChangeEv);
+
+            // WOLFGATE(RaceDwarf) START: tells the builder what their step made
+            if (userUid is { } wgBuilder)
+            {
+                var wgAdvanced = new Content.Server._WG.RaceDwarf.WGBuildAdvancedEvent(uid, newUid);
+                RaiseLocalEvent(wgBuilder, ref wgAdvanced);
+            }
+            // WOLFGATE END
 
             return newUid;
         }

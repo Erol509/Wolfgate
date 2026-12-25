@@ -10,7 +10,7 @@ namespace Content.Client._WG.CustomMarkings;
 
 /// <summary>
 /// A content root holding fetched custom marking art as one RSI per hash, so a sprite layer can draw it, facings,
-/// frames and all, like any shipped marking. What an RSI can't hold, the art's erase mask, is kept beside it.
+/// frames and all, like any shipped marking. What an RSI can't hold, the art's erase and glow masks, is kept beside it.
 /// </summary>
 /// <remarks>
 /// Roots can only ever be added to <see cref="IResourceManager"/>, never removed, so this mounts once per resource
@@ -27,6 +27,7 @@ public sealed class CustomMarkingResources : IContentRoot, IDisposable
 
     private const string TimesFile = "times.bin";
     private const string EraseFile = "erase.bin";
+    private const string GlowFile = "glow.bin";
 
     /// <summary>The sheet as drawn, kept beside the sprite's own when that is laid out to play back and forth.</summary>
     private const string DrawnFile = "drawn.png";
@@ -86,14 +87,21 @@ public sealed class CustomMarkingResources : IContentRoot, IDisposable
 
     /// <summary>
     /// Puts art under a name: a PNG sheet of its frames, as <see cref="CustomMarkingArt.ToPng"/> lays them out, how
-    /// long each frame shows and its erase mask.
+    /// long each frame shows, its erase mask and what glows.
     /// </summary>
-    /// <param name="size">The size of one facing, for a sheet that isn't a body sprite's.</param>
+    /// <param name="size">The size of one facing, for a sheet that isn't art's; art's is read off its sheet.</param>
     /// <param name="pingPong">
     /// Whether the animation plays back to the first frame. An RSI can only run through its frames and start over,
     /// so the sprite gets a sheet with the way back drawn out.
     /// </param>
-    public void Store(string name, byte[] png, int[]? frameTimes = null, byte[]? erase = null, Vector2i? size = null, bool pingPong = false)
+    public void Store(
+        string name,
+        byte[] png,
+        int[]? frameTimes = null,
+        byte[]? erase = null,
+        Vector2i? size = null,
+        bool pingPong = false,
+        byte[]? glow = null)
     {
         var rsi = Relative(name);
         var shownTimes = frameTimes;
@@ -115,20 +123,26 @@ public sealed class CustomMarkingResources : IContentRoot, IDisposable
         else
             _root.RemoveFile(rsi / TimesFile);
 
-        if (erase is { Length: CustomMarkingRules.EraseBytes } && CustomMarkingErase.Any(erase))
+        if (erase != null && IsMaskLength(erase.Length) && CustomMarkingErase.Any(erase))
             _root.AddOrUpdateFile(rsi / EraseFile, erase.AsSpan().ToArray());
         else
             _root.RemoveFile(rsi / EraseFile);
 
+        if (glow != null && CustomMarkingErase.Any(glow))
+            _root.AddOrUpdateFile(rsi / GlowFile, glow.AsSpan().ToArray());
+        else
+            _root.RemoveFile(rsi / GlowFile);
+
         // The manifest goes in last: it is what makes the RSI loadable.
-        var frame = size ?? new Vector2i(CustomMarkingRules.FrameSize, CustomMarkingRules.FrameSize);
+        var canvas = CustomMarkingPng.CanvasOf(png);
+        var frame = size ?? new Vector2i(canvas, canvas);
         _root.AddOrUpdateFile(rsi / "meta.json", Meta(frame, shownTimes));
     }
 
     /// <summary>A body sprite sheet with its frames in play order, or null when it can't be read.</summary>
     private static CustomMarkingArt? Played(byte[] png, int[] frameTimes)
     {
-        if (CustomMarkingPng.Read(png) is not { } art || art.Frames != frameTimes.Length)
+        if (CustomMarkingPng.Read(png, CustomMarkingPng.CanvasOf(png)) is not { } art || art.Frames != frameTimes.Length)
             return null;
 
         for (var i = 0; i < frameTimes.Length; i++)
@@ -185,6 +199,7 @@ public sealed class CustomMarkingResources : IContentRoot, IDisposable
         _root.RemoveFile(rsi / $"{State}.png");
         _root.RemoveFile(rsi / TimesFile);
         _root.RemoveFile(rsi / EraseFile);
+        _root.RemoveFile(rsi / GlowFile);
         _root.RemoveFile(rsi / DrawnFile);
     }
 
@@ -214,7 +229,20 @@ public sealed class CustomMarkingResources : IContentRoot, IDisposable
     /// <summary>The erase mask of stored art. False when it has none.</summary>
     public bool TryGetErase(string name, [NotNullWhen(true)] out byte[]? erase)
     {
-        return TryRead(Relative(name) / EraseFile, out erase) && erase.Length == CustomMarkingRules.EraseBytes;
+        return TryRead(Relative(name) / EraseFile, out erase) && IsMaskLength(erase.Length);
+    }
+
+    /// <summary>Whether a mask is the size of one for a canvas art can have.</summary>
+    private static bool IsMaskLength(int length)
+    {
+        return length == CustomMarkingRules.EraseBytes
+               || length == CustomMarkingRules.EraseBytesFor(CustomMarkingRules.LargeFrameSize);
+    }
+
+    /// <summary>The glow mask of stored art, for every frame as drawn. False when nothing glows.</summary>
+    public bool TryGetGlow(string name, [NotNullWhen(true)] out byte[]? glow)
+    {
+        return TryRead(Relative(name) / GlowFile, out glow);
     }
 
     private bool TryRead(ResPath path, [NotNullWhen(true)] out byte[]? bytes)

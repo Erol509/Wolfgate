@@ -2,10 +2,8 @@
 
 ## Admin menu tab
 admin-menu-wolfgate-tab = Wolfgate
-wg-admin-tab-spawn-vessel = Spawn Vessel
 
-## Vessel spawn window
-wg-vessel-spawn-title = Spawn Vessel
+## Vessel spawn page, in Shipmaster
 wg-vessel-spawn-search = Search by name, ID or class...
 wg-vessel-spawn-size-label = Size:{" "}
 wg-vessel-spawn-category-label = Category:{" "}
@@ -48,7 +46,7 @@ shipyard-console-class-Mercenary = Mercenary
 
 ## spawnvessel command
 cmd-spawnvessel-desc = Spawns a vessel prototype's grid at your current position with its late-join job slots, optionally registering it to a player (their account, and the ID card they carry as its deed) and naming it.
-cmd-spawnvessel-help = Usage: {$command} <vessel ID> [owner username, or - for none] [ship name]
+cmd-spawnvessel-help = Usage: {$command} <vessel ID> [owner username, or - for none] [ship name] [preset:<name>, a commanded ship's preset to apply]
 cmd-spawnvessel-hint = <vessel ID>
 cmd-spawnvessel-owner-hint = [owner username, or - for none]
 cmd-spawnvessel-name-hint = [ship name]

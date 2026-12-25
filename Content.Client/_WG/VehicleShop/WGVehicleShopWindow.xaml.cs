@@ -63,7 +63,7 @@ public sealed partial class WGVehicleShopWindow : FancyWindow
             _ => Loc.GetString("wg-vehicle-shop-pad-clear"),
         };
 
-        RepairButton.Visible = state.Pad == WGVehicleShopPad.Vehicle && state.RepairPrice > 0;
+        RepairButton.Visible = state.Pad == WGVehicleShopPad.Vehicle && state.Damaged;
         RepairButton.Disabled = state.Balance is not { } repairFunds || repairFunds < state.RepairPrice;
         RepairButton.Text = Loc.GetString("wg-vehicle-shop-repair", ("price", BankSystemExtensions.ToSpesoString(state.RepairPrice)));
 

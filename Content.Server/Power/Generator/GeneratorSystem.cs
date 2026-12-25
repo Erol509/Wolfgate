@@ -54,6 +54,7 @@ public sealed partial class GeneratorSystem : SharedGeneratorSystem
 
     private void OnAnchorStateChanged(EntityUid uid, FuelGeneratorComponent component, ref AnchorStateChangedEvent args)
     {
+        if (EntityManager.System<Content.Shared._WG.EngineCompat.SharedWGReanchorSystem>().IsReanchoring(uid)) return; // WOLFGATE(EngineCompat): ignore a grid split's re-anchor, as before engine v292
         // Turn off generator if unanchored while running.
 
         if (!component.On)
@@ -155,7 +156,11 @@ public sealed partial class GeneratorSystem : SharedGeneratorSystem
             component.Multiplier,
             availableMaterial);
 
-        _materialStorage.TryChangeMaterialAmount(uid, component.FuelMaterial, -toRemove);
+        // WOLFGATE(NetTraffic) START: most ticks burn less than a whole unit, and a change of 0 still re-sent the storage
+        // _materialStorage.TryChangeMaterialAmount(uid, component.FuelMaterial, -toRemove);
+        if (toRemove != 0)
+            _materialStorage.TryChangeMaterialAmount(uid, component.FuelMaterial, -toRemove);
+        // WOLFGATE END
     }
 
     private int RemoveFractionalFuel(ref float fractional, float fuelUsed, float multiplier, int availableQuantity)
@@ -246,8 +251,21 @@ public sealed partial class GeneratorSystem : SharedGeneratorSystem
         UpdateState(uid, generator);
     }
 
+    private float _wgElapsed; // WOLFGATE(Performance): time since the last walk, see Update
+    private int _wgTicks; // WOLFGATE(Performance)
+
     public override void Update(float frameTime)
     {
+        // WOLFGATE(Performance) START: every fifth tick, burning the fuel of all five
+        _wgElapsed += frameTime;
+        if (++_wgTicks < 5)
+            return;
+
+        frameTime = _wgElapsed;
+        _wgElapsed = 0f;
+        _wgTicks = 0;
+        // WOLFGATE END
+
         var query = EntityQueryEnumerator<FuelGeneratorComponent, PowerSupplierComponent>();
 
         while (query.MoveNext(out var uid, out var gen, out var supplier))

@@ -88,6 +88,7 @@
       tags:
       - Ore
       - ArtifactFragment
+      - WGOreMagnetPickup # WOLFGATE(Lattice): exotic matter mined from asteroids
   - type: UserInterface
     interfaces:
       enum.StorageUiKey.Key:
@@ -127,6 +128,11 @@
     off: item-toggle-examine-magnet-off
   - type: Machine
     board: OreMagnetMachineCircuitboard
+  # WOLFGATE(AsteroidMining) START: taking the magnet apart drops its ore instead of deleting it
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - storagebase
+  # WOLFGATE END
   - type: ContainerContainer
     containers:
       storagebase: !type:Container

@@ -1,16 +1,22 @@
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using Content.Server._Mono.ShipRepair;
+using Content.Server._WG.Performance;
+using Content.Server._WG.HullBond;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server.Ghost.Roles.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
+using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
+using Robust.Shared.Serialization.Markdown.Mapping;
 
 namespace Content.Server._WG.Encounters.Systems;
 
@@ -22,7 +28,9 @@ namespace Content.Server._WG.Encounters.Systems;
 public sealed partial class WGEncounterSystem
 {
     [Dependency] private MapLoaderSystem _mapLoader = default!;
+    [Dependency] private IResourceManager _resources = default!;
     [Dependency] private ShipRepairSystem _shipRepair = default!;
+    [Dependency] private WGHullBondSystem _hullBond = default!;
 
     /// <summary>How many entities of a staged hull are map-initialised a tick.</summary>
     private const int MapInitBatch = 250;
@@ -66,6 +74,9 @@ public sealed partial class WGEncounterSystem
 
         /// <summary>Entities of a staged hull still to map-initialise, parents first.</summary>
         public readonly Stack<EntityUid> Uninitialised = new();
+
+        /// <summary>A staged hull's file being read and parsed off the main thread.</summary>
+        public Task<MappingDataNode?>? Parsing;
 
         /// <summary>The simulated stand-in it replaces, if it is spawned from simulation; staged builds have one.</summary>
         public EntityUid? Proxy;
@@ -153,7 +164,7 @@ public sealed partial class WGEncounterSystem
             return;
 
         _setup.ClearCrew(build.Grid, build.State.Group, keepCorpses: false);
-        _lifecycle.UnparentPlayersFromGrid(build.Grid, true);
+        _lifecycle.UnparentPlayersFromGrid(build.Grid, true, wgSpread: true);
     }
 
     /// <summary>Removes everything an abandoned build made: its hull and the stand-in it was to replace, orders and all.</summary>
@@ -168,8 +179,8 @@ public sealed partial class WGEncounterSystem
     }
 
     /// <summary>
-    /// Loads the hull. A ship built in one go is loaded where it stands; a staged one onto the paused staging map, its
-    /// map-initialisation queued for the ticks that follow.
+    /// Loads the hull. A ship built in one go is loaded where it stands; a staged one has its file parsed off the main
+    /// thread over the ticks that follow, is then loaded onto the paused staging map, and its map-initialisation is queued.
     /// </summary>
     private bool BuildLoad(ShipBuild build)
     {
@@ -189,8 +200,21 @@ public sealed partial class WGEncounterSystem
             return true;
         }
 
-        if (!_mapLoader.TryLoadGrid(StagingMap(), vessel.ShuttlePath, out var grid))
+        // Parsing a big hull's YAML took most of the load's tick; it waits on a worker instead, and the spawn queue with it.
+        build.Parsing ??= WGGridFileReader.ReadAsync(_resources, vessel.ShuttlePath);
+        if (!build.Parsing.IsCompleted)
+            return true;
+
+        // Completed by now, so reading it doesn't wait.
+        if (!build.Parsing.IsCompletedSuccessfully || build.Parsing.GetAwaiter().GetResult() is not { } data
+            || !WGGridFileReader.TryLoad(_mapLoader, data, vessel.ShuttlePath, StagingMap(), out var grid))
+        {
+            if (build.Parsing.Exception is { } failed)
+                Log.Error($"Reading {vessel.ShuttlePath} for encounter ship '{build.Ship.Key}' failed: {failed.InnerException ?? failed}");
             return false;
+        }
+
+        build.Parsing = null;
 
         build.Grid = grid.Value.Owner;
         EntityManager.AddComponents(build.Grid, vessel.AddComponents);
@@ -265,6 +289,8 @@ public sealed partial class WGEncounterSystem
         var marker = AddComp<WGEncounterGridComponent>(grid);
         marker.Encounter = build.Encounter;
         marker.Key = build.Ship.Key;
+        // An NPC hull's fittings are anyone's to strip and bolt down on their own ship.
+        _hullBond.Loosen(grid);
         Unload(grid);
         // A crew that is not allowed the hull's best plating gets it swapped out before anything else goes aboard.
         _setup.ApplyHullSwaps(grid, build.Ship.Profile);
@@ -278,6 +304,10 @@ public sealed partial class WGEncounterSystem
 
         state.Grid = grid;
         state.Virtual = false;
+        if (build.Ship.Foes.Count > 0)
+            EnsureComp<Content.Server._WG.NpcCrew.Components.WGCrewFoesComponent>(grid).Factions = build.Ship.Foes.Select(f => f.Id).ToHashSet();
+        if (build.Ship.PlayerTargetsOnly)
+            EnsureComp<WGCrewTruceComponent>(grid);
         // Not judged, tended or taken out of the fight while it is half built.
         state.Building = true;
         if (build.Proxy is not { } proxy)
@@ -373,7 +403,7 @@ public sealed partial class WGEncounterSystem
 
         foreach (var tile in _planner.CargoTiles(build.Grid, build.Ship.Cargo))
         {
-            var crate = Spawn(_random.Pick(manifest.Crates), tile);
+            var crate = SpawnAttachedTo(_random.Pick(manifest.Crates), tile);
             var loaded = new WGEncounterCargoLoadedEvent(build.Encounter, build.Grid, crate);
             RaiseLocalEvent(ref loaded);
         }
@@ -387,7 +417,7 @@ public sealed partial class WGEncounterSystem
         {
             Group = state.Group,
             Callsign = Capped(state.Name, WGCrewLimits.MaxCallsign),
-            Battlegroup = ship.Side.Length > 0 ? Capped($"enc{encounter.Owner.Id}-{ship.Side}", WGCrewLimits.MaxBattlegroup) : string.Empty,
+            Battlegroup = Battlegroup(encounter, ship.Side),
             Profile = ship.Profile?.Id ?? string.Empty,
             Company = ship.Company?.Id ?? string.Empty,
             Faction = ship.Faction.Id,
@@ -404,6 +434,8 @@ public sealed partial class WGEncounterSystem
         };
         if (ship.Navigation is { } navigation && _prototypes.TryIndex(navigation, out var profile))
             mission.Navigation = profile.Settings.Clone();
+        if (ship.Traits.Count > 0)
+            EnsureComp<WGCrewShipTraitsComponent>(grid).Traits = ship.Traits.ToList();
 
         var posts = _setup.Plan(grid, ship.Deckhands + ship.Guards, ship.Captain);
         if (ship.Roles.Count > 0)
@@ -424,6 +456,12 @@ public sealed partial class WGEncounterSystem
         // No deckhands asked for: the planner's posts inside the airlocks go unmanned too.
         if (ship.Deckhands <= 0)
             posts.RemoveAll(post => post.Role == WGCrewRoles.Deckhand.Id);
+
+        foreach (var role in ship.Extra)
+        {
+            if (posts.Count > 0 && !posts.Any(post => post.Role == role.Id))
+                posts.Add(new WGCrewSetupPost { Role = role.Id, Position = posts[^1].Position });
+        }
 
         // An engineer keeps the plant fuelled from the stores, where the ship's roles allow one: posted beside the plant,
         // or failing a safe tile there, in a deckhand's place or alongside the last of the crew.
@@ -477,7 +515,7 @@ public sealed partial class WGEncounterSystem
         var berths = _planner.HoldTiles(grid, ship.Passengers.Count);
         for (var i = 0; i < ship.Passengers.Count && berths.Count > 0; i++)
         {
-            var passenger = Spawn(ship.Passengers[i], berths[i % berths.Count]);
+            var passenger = SpawnAttachedTo(ship.Passengers[i], berths[i % berths.Count]);
             var aboard = AddComp<WGEncounterPassengerComponent>(passenger);
             aboard.Encounter = build.Encounter;
             aboard.Key = ship.Key;
@@ -485,10 +523,33 @@ public sealed partial class WGEncounterSystem
 
         // Whatever came aboard with the ship is the crew's: taking it in front of them is theft.
         EntityManager.System<WGCrewConductSystem>().MarkProperty(grid, state.Group);
+        StripGhostRoles(grid);
         state.Crew = build.Crewmen.Count;
         HandOver(build);
         build.Stage = BuildStage.Done;
         return true;
+    }
+
+    /// <summary>
+    /// Takes every ghost role off a hull, the brain in its vessel AI core included: a player in one is a stranger to the
+    /// crew who can work its consoles, and the crew turn on him for whatever the ship's guns hit. The hull is marked
+    /// <see cref="WGNoGhostRolesComponent"/>, so an emptied AI core isn't reopened and a repaired one loses its role again.
+    /// </summary>
+    public void StripGhostRoles(EntityUid grid)
+    {
+        EnsureComp<WGNoGhostRolesComponent>(grid);
+        var walk = new Stack<EntityUid>();
+        walk.Push(grid);
+        while (walk.TryPop(out var parent))
+        {
+            var children = Transform(parent).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                walk.Push(child);
+                RemComp<GhostTakeoverAvailableComponent>(child);
+                RemComp<GhostRoleComponent>(child);
+            }
+        }
     }
 
     /// <summary>Spawned from simulation, the ship takes the stand-in's orders, with its crew aboard to fly them, and the stand-in goes.</summary>

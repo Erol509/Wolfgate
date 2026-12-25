@@ -9,6 +9,9 @@
       - id: HandHeldMassScanner
       - id: WeaponGrapplingGun
       - id: BoxZiptie
+      # WOLFGATE(RaceSynth): a program for a Synth's core
+      - id: WGProgramStickHeatRouting
+        prob: 0.3
 
 - type: entity
   id: LockerNfsdSilverDetectiveFilled
@@ -26,7 +29,7 @@
       - id: WGCameraFilm
         amount: 2
   - type: AccessReader
-    access: [["Detective"]]
+    access: [["Tsfmc"]]
 
 - type: entity
   id: NFLockerSecurityFilled
@@ -53,7 +56,7 @@
   parent: GunSafe
   id: GunSafeTurrets
   name: turret safe
-  suffix: TSFMC, Filled
+  suffix: Caelestinus, Filled
   components:
   - type: StorageFill
     contents:
@@ -64,7 +67,7 @@
     - id: WeaponCaseHeavyAsmgt
       amount: 1
   - type: AccessReader
-    access: [["Security"]]
+    access: [["Caelestinus"]]
 
 - type: entity
   parent: GunSafe
@@ -77,4 +80,4 @@
     - id: WeaponCaseHeavyCdet
       amount: 1
   - type: AccessReader
-    access: [["Security"]]
+    access: [["Caelestinus"]]

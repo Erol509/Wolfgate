@@ -11,6 +11,7 @@
   - Multitool
   - MaintenanceJack #Mono
   - Shovel # WOLFGATE(Caverns): shovels dig cavern shafts on planets
+  - WGNeurowareStick # WOLFGATE(WolfChem): blank data sticks print at the autolathe
   # - NetworkConfigurator # Frontier: downgrade vs. multitool
   - Signaller
   - SprayPainter
@@ -58,6 +59,7 @@
   id: EngineeringBoardsStatic
   recipes:
   - SpaceHeaterMachineCircuitBoard
+  - WGBilgePumpMachineCircuitboard # WOLFGATE(Liquids): print bilge pump boards at a circuit imprinter
   - WGWeatherForecastComputerCircuitboard # WOLFGATE(Planets): weather forecast console board
 
 ## Dynamic

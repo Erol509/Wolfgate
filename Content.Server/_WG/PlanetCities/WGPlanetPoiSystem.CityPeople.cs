@@ -19,8 +19,8 @@ public sealed partial class WGPlanetPoiSystem
 
     private readonly HashSet<EntityUid> _overhang = new();
 
-    /// <summary>One level of a built city as it stands on its world: its grid, every floor tile and the roofed ones.</summary>
-    private sealed record CityFloor(int Depth, Entity<MapGridComponent> Grid, HashSet<Vector2i> Tiles, HashSet<Vector2i> Indoor);
+    /// <summary>One level of a built city as it stands on its world: its grid, every floor tile, the roofed ones and its entrance roads.</summary>
+    private sealed record CityFloor(int Depth, Entity<MapGridComponent> Grid, HashSet<Vector2i> Tiles, HashSet<Vector2i> Indoor, HashSet<Vector2i> Paved);
 
     /// <summary>Free tiles of one level that people may be put on.</summary>
     private sealed class CityPool(CityFloor floor, List<Vector2i> tiles)
@@ -69,9 +69,9 @@ public sealed partial class WGPlanetPoiSystem
             // The city has carried on since the pools were drawn up: a door may have shut on the tile.
             if (CityTileBlocked(pool.Floor.Grid, tile))
                 continue;
-            foreach (var id in _entityTables.GetSpawns(residents.Spawns))
+            foreach (var id in _entityTables.GetSpawns(residents.Spawns, _random))
             {
-                created.Add(Spawn(id, new EntityCoordinates(pool.Floor.Grid.Owner, (Vector2) tile + new Vector2(0.5f))));
+                created.Add(SpawnAttachedTo(id, new EntityCoordinates(pool.Floor.Grid.Owner, (Vector2) tile + new Vector2(0.5f))));
                 placed++;
             }
         }
@@ -145,7 +145,7 @@ public sealed partial class WGPlanetPoiSystem
         if (_maps.GetTileRef(grid.Owner, grid.Comp, tile).Tile.IsEmpty)
             return true;
 
-        var anchored = _maps.GetAnchoredEntitiesEnumerator(grid.Owner, grid.Comp, tile);
+        var anchored = _maps.GetAnchoredEntities(grid.Owner, grid.Comp, tile);
         while (anchored.MoveNext(out var uid))
         {
             if (TryComp<PhysicsComponent>(uid, out var body) && body.Hard && body.CanCollide || HasComp<DoorComponent>(uid))

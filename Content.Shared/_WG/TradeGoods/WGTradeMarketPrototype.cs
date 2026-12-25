@@ -1,4 +1,5 @@
 using Content.Shared._Mono.Company;
+using Content.Shared.Materials;
 using Content.Shared.Radio;
 using Robust.Shared.Prototypes;
 
@@ -83,11 +84,33 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public float OutsideSupply = 14f;
 
+    /// <summary>Players in the round up to which industries and outside supply run at their base rate.</summary>
+    [DataField]
+    public int PopulationBase = 30;
+
+    /// <summary>What each player over <see cref="PopulationBase"/> adds to those rates, as a share of base.</summary>
+    [DataField]
+    public float PopulationStep = 0.02f;
+
+    /// <summary>Most those rates can grow with players, as a multiple of base.</summary>
+    [DataField]
+    public float PopulationMax = 2f;
+
+    /// <summary>Goods group of which one buyer may take only <see cref="BuyerCap"/> crates of a good from one station per window; empty for none.</summary>
+    [DataField]
+    public string BuyerCapGroup = string.Empty;
+
+    [DataField]
+    public int BuyerCap = 8;
+
+    [DataField]
+    public TimeSpan BuyerCapWindow = TimeSpan.FromMinutes(20);
+
     /// <summary>Extra output an industry gets with materials to work from, as a share of its rate.</summary>
     [DataField]
     public float MaterialBoost = 0.5f;
 
-    /// <summary>Spesos of materials each extra crate takes.</summary>
+    /// <summary>Thalers of materials each extra crate takes.</summary>
     [DataField]
     public float MaterialCrateValue = 1000f;
 
@@ -127,6 +150,10 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public float ScarceLevel = 0.3f;
 
+    /// <summary>Level up to which a station that ran scarce of a good keeps taking crates of it, and keeps them off its vendors.</summary>
+    [DataField]
+    public float RefillLevel = 0.5f;
+
     /// <summary>Level a reported shortage has to recover to before it ends.</summary>
     [DataField]
     public float ShortageClearLevel = 0.45f;
@@ -143,13 +170,28 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public int FreightCrateStock = 25;
 
-    /// <summary>Spesos of one material a station holds at normal prices.</summary>
+    /// <summary>Thalers of one material a station holds at normal prices.</summary>
     [DataField]
     public float MaterialStockTarget = 10000f;
 
     /// <summary>Time for a station to use up half of the materials it holds.</summary>
     [DataField]
     public TimeSpan MaterialHalfLife = TimeSpan.FromHours(3);
+
+    /// <summary>Share of the materials sold at a faction station's pallets that the faction keeps for its ship vouchers.</summary>
+    [DataField]
+    public float FactionStockShare = 0.5f;
+
+    /// <summary>
+    /// Goods a faction keeps its share of besides <see cref="MaterialGoods"/>. Pallets pay the same for them however much a
+    /// station holds.
+    /// </summary>
+    [DataField]
+    public List<EntProtoId> FactionStockGoods = new();
+
+    /// <summary>What an ore counts as in a faction's stock, unit for unit, since no voucher is made of ore.</summary>
+    [DataField]
+    public Dictionary<ProtoId<MaterialPrototype>, ProtoId<MaterialPrototype>> FactionStockOres = new();
 
     /// <summary>Stock, as a multiple of the target, at which prices stop falling.</summary>
     [DataField]
@@ -206,23 +248,31 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public List<EntProtoId> SealedOnlyChutes = new();
 
-    /// <summary>Contraband goods: open chutes buy them, but a sale may get the seller flagged by customs.</summary>
+    /// <summary>Contraband goods: open chutes buy them, and a sale heats the seller as narcotics do.</summary>
     [DataField]
     public List<EntProtoId> ContrabandGoods = new();
 
-    /// <summary>Chance one contraband sale at an open chute gets the seller flagged.</summary>
+    /// <summary>Most contraband crates one bulk order takes; 0 sells them one at a time only.</summary>
     [DataField]
-    public float ContrabandWarrantChance = 0.05f;
+    public int ContrabandOrderLimit = 5;
 
-    /// <summary>The warrant posted on a flagged seller.</summary>
+    /// <summary>Telecrystals a contraband sale at an open chute pays beside the cash; 0 pays none.</summary>
     [DataField]
-    public int ContrabandWarrant = 10000;
+    public int ContrabandTelecrystals = 3;
 
-    /// <summary>After a flag, how long before the same seller can be flagged again.</summary>
+    /// <summary>How long one open station stays the only one buying contraband before the drop moves; zero lets every open chute buy it.</summary>
     [DataField]
-    public TimeSpan ContrabandWarrantCooldown = TimeSpan.FromMinutes(30);
+    public TimeSpan ContrabandDropInterval = TimeSpan.FromMinutes(30);
 
-    /// <summary>The radio channel security hears a flagged sale on.</summary>
+    /// <summary>How long after the drop moves security is tipped off where it went.</summary>
+    [DataField]
+    public TimeSpan ContrabandDropLeak = TimeSpan.FromMinutes(5);
+
+    /// <summary>The colour of the drop's card under the Market app's Underground tab.</summary>
+    [DataField]
+    public Color ContrabandDropColor = Color.FromHex("#d84a4a");
+
+    /// <summary>The radio channel security hears of the drop on.</summary>
     [DataField]
     public ProtoId<RadioChannelPrototype> ContrabandAlertChannel = "Nfsd";
 
@@ -273,7 +323,7 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public TimeSpan RaidWindow = TimeSpan.FromMinutes(15);
 
-    /// <summary>Spesos split between the ships that break a blockade attempt by traffic.</summary>
+    /// <summary>Thalers split between the ships that break a blockade attempt by traffic.</summary>
     [DataField]
     public int ReliefBounty = 6000;
 

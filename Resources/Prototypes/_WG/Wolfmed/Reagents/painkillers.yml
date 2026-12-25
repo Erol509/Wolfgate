@@ -16,7 +16,7 @@
       # Weak: takes the edge off enough to get back on your feet, never enough to keep you awake.
       - !type:WolfmedPainRelief
         tier: Weak
-        strength: 22
+        strength: 20
       - !type:HealthChange
         conditions:
         - !type:ReagentThreshold
@@ -38,12 +38,17 @@
     Medicine:
       metabolismRate: 0.1
       effects:
+      # Narcotics: a medical opioid builds dependence slowly through the Opium profile.
+      - !type:WGDose
+        profile: WGOpium
+        perUnit: 0.5
+        dependenceOnly: true
       # Strong: enough to walk a patient off the field, at the price of the sedation meter. M2 (plan §3.4):
       # sedation aims for 0.22 per unit in the blood, so one 3 u pen levels off under the 0.6 breathing line and
       # two put the patient on the floor.
       - !type:WolfmedPainRelief
         tier: Strong
-        strength: 70
+        strength: 55
         sedationPerUnit: 0.22
       - !type:HealthChange
         conditions:
@@ -66,11 +71,11 @@
     Medicine:
       metabolismRate: 0.4
       effects:
-      # Emergency: 30 seconds on your feet whatever the pain says, then the bill.
+      # Emergency: 15 seconds of pain suppression followed by a crash.
       - !type:WolfmedPainRelief
         tier: Emergency
         strength: 0
-        duration: 30
+        duration: 15
       - !type:HealthChange
         conditions:
         - !type:ReagentThreshold
@@ -95,5 +100,9 @@
     Medicine:
       metabolismRate: 0.5
       effects:
+      # Narcotics: also knocks opioid highs down.
+      - !type:WGClearIntoxication
+        family: Opioid
+        amount: 3
       - !type:WolfmedReverseSedation
         sedationReversePerUnit: 0.3

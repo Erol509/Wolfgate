@@ -1,4 +1,6 @@
+using Content.Server._WG.NpcCrew.Components;
 using Content.Shared._WG.NpcCrew;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.NpcCrew;
@@ -13,13 +15,52 @@ public record struct WGCrewFriendlyFireQueryEvent(EntityUid Grid, EntityUid Atta
     public bool Friendly;
 }
 
+/// <summary>
+/// Raised on a crewman's home grid before the crew's own rules decide whether someone aboard, or a ship docking, is
+/// welcome: a system that commands the ship sets <see cref="Authorized"/> and, for someone it turns away, the
+/// <see cref="Response"/> to use instead of the crewman's boarding rule. Unanswered, company and faction decide.
+/// </summary>
+[ByRefEvent]
+public record struct WGCrewAuthorizeEvent(EntityUid Crew, EntityUid Other)
+{
+    public bool? Authorized;
+    public WGCrewSecurityResponse? Response;
+}
+
+/// <summary>
+/// Raised on an NPC medic's home grid before it takes a patient: a system that commands the ship decides
+/// <see cref="Refused"/>, which starts out true for the medic's enemies. For a clone the body may be gone: <see cref="PatientUser"/>
+/// says whose it was.
+/// </summary>
+[ByRefEvent]
+public record struct WGCrewMayTreatEvent(EntityUid Medic, EntityUid Patient)
+{
+    public NetUserId? PatientUser;
+    public bool Refused;
+}
+
+/// <summary>
+/// Raised on a crewman's home grid when someone hurts, shoves or robs it: a system that commands the ship sets
+/// <see cref="Forgiven"/> for someone the crew take it from, and the deed is neither remembered, answered nor reported.
+/// </summary>
+[ByRefEvent]
+public record struct WGCrewForgiveEvent(EntityUid Crew, EntityUid Attacker)
+{
+    public bool Forgiven;
+}
+
+/// <summary>Broadcast when an NPC medic finishes a treatment.</summary>
+[ByRefEvent]
+public readonly record struct WGCrewTreatedEvent(EntityUid Medic, EntityUid Patient, WGCrewMedicAction Action);
+
 /// <summary>Raised on the crewman and broadcast when a crewman goes critical or dies.</summary>
 [ByRefEvent]
 public readonly record struct WGCrewMemberDownEvent(
     EntityUid Mob,
     string Group,
     ProtoId<WGCrewRolePrototype>? Role,
-    bool Dead);
+    bool Dead,
+    EntityUid? Origin = null);
 
 /// <summary>Reports order changes, distinguishing automatic departure continuation from new commands.</summary>
 [ByRefEvent]
@@ -47,11 +88,11 @@ public readonly record struct WGCrewVirtualDockedEvent(EntityUid Grid, EntityUid
 [ByRefEvent]
 public readonly record struct WGPilotDockFailedEvent(EntityUid Mob, EntityUid Grid, EntityUid TargetGrid);
 
-/// <summary>Raised on a crew pilot and broadcast when it takes a helm.</summary>
+/// <summary>Raised on a crew pilot and broadcast when it takes a shuttle console.</summary>
 [ByRefEvent]
 public readonly record struct WGHelmTakenEvent(EntityUid Mob, EntityUid Console, EntityUid Grid);
 
-/// <summary>Raised on a crew pilot and broadcast when it lets go of the helm, for whatever reason.</summary>
+/// <summary>Raised on a crew pilot and broadcast when it lets go of the shuttle console, for whatever reason.</summary>
 [ByRefEvent]
 public readonly record struct WGHelmReleasedEvent(EntityUid Mob);
 
@@ -67,6 +108,20 @@ public readonly record struct WGCrewAlertClearedEvent(EntityUid Grid, string Gro
 [ByRefEvent]
 public readonly record struct WGShipCollisionEvent(EntityUid Grid, EntityUid Other, float Speed, float OtherSpeed, float ClosingSpeed);
 
-/// <summary>Broadcast when a ship weapon from another grid damages an anchored hull entity, or another grid rams it.</summary>
+/// <summary>
+/// Broadcast when a ship weapon from another grid damages an anchored hull entity, or another grid rams it.
+/// <see cref="Damage"/> is the weapon's damage, or 0 where the hit has none to give.
+/// </summary>
 [ByRefEvent]
-public readonly record struct WGCrewHullHitEvent(EntityUid Grid, EntityUid AttackerGrid);
+public readonly record struct WGCrewHullHitEvent(EntityUid Grid, EntityUid AttackerGrid, float Damage = 0f);
+
+/// <summary>Broadcast when someone aboard an NPC ship damages, cuts into or unbolts a part of it, and its crew turns on them.</summary>
+[ByRefEvent]
+public readonly record struct WGCrewShipTamperedEvent(EntityUid Grid, EntityUid Culprit);
+
+/// <summary>
+/// Raised on a crew's home grid when the crew turn on someone: an attacker, a thief, a trespasser past its warning.
+/// <see cref="Sighting"/> marks hostility from the boarding rule alone, which a policy change can withdraw.
+/// </summary>
+[ByRefEvent]
+public readonly record struct WGCrewAttackAnsweredEvent(string Group, EntityUid Attacker, bool Sighting = false);

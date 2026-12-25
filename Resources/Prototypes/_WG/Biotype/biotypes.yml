@@ -13,10 +13,10 @@
     sprite: Objects/Specific/Robotics/mmi.rsi
     state: posibrain
   body: IPC
+  # CPRTraining stays: a synthetic body gives CPR as chest compressions alone (Wolfmed).
   remove:
   - Barotrauma
   - Butcherable
-  - CPRTraining
   - Dna
   - EmitSoundOnInternalsActive
   - EmoteOnDamage
@@ -39,6 +39,9 @@
   - UniversalHealModifier
   - Uncloneable
   - Sanitized
+  # A chassis has no marrow for a Chitinid to risk, and no shell to climb out of.
+  - WGTakeGlow
+  - WGMoult
   ensure:
   - type: ItemSlots
     slots:
@@ -56,6 +59,8 @@
     # Synthetics playtest: HYDRAULIC PRESSURE LOW with no way out. Half a human's blood regeneration, so a sealed
     # chassis tops itself up in about half an hour; a pack or the autodoc is still the quick fix.
     bloodRefreshAmount: 0.5
+    # Low-fluid stutter and dizziness start at the Downed line, as on an IPC, not at 90%.
+    bloodlossThreshold: 0.5
     # Room for contaminants such as Letoferol; WGChassisFilter flushes everything else.
     chemicalMaxVolume: 30
     bloodlossDamage:
@@ -124,17 +129,23 @@
   - type: BatteryDrinker
   - type: EncryptionKeyHolder
     keySlots: 8
+    wgBuiltInChannels: [ Traffic ]
     examineWhileLocked: false
     keysExtractionMethod: Cutting
     keysUnlocked: false
+  # The radio is added after its key holder, so it starts with shortband itself until a key goes in.
   - type: ActiveRadio
+    channels: [ Traffic ]
   - type: IntrinsicRadioReceiver
   - type: IntrinsicRadioTransmitter
+    channels: [ Common, Traffic ]
   - type: DeadStartupButton
     sound:
       path: /Audio/_EinsteinEngines/Effects/Silicon/startup.ogg
   - type: EmitBuzzWhileDamaged
   - type: WeldingHealable
+  - type: WGHelmPort # HelmLink: what an IPC pays
+    draw: 0.35
   - type: WGChassisFilter
   - type: Temperature
     interactionExchangeCoefficient: 0.002
@@ -195,6 +206,11 @@
     - TemporaryBlindness
     - Pacified
     - Flashed
+    # Neuroware: twins apply these to a synthetic's own body.
+    - Drunk
+    - Drowsiness
+    - ForcedSleep
+    - Jitter
   - type: Reactive
     groups:
       Flammable: [Touch]
@@ -232,6 +248,7 @@
   - EmitBuzzWhileDamaged
   - WeldingHealable
   - WGChassisFilter
+  - WGHelmPort
   - KillOnOverheat
   - ZombieImmune
   - SynthBattery

@@ -2,11 +2,13 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Database;
+using Content.Shared.Doors.Components; // WOLFGATE: for DoorComponent below
 using Content.Shared.Emag.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Tag;
+using Content.Shared._WG.ShipCommand; // WOLFGATE(ShipCommand)
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Serialization;
 
@@ -66,6 +68,13 @@ public sealed partial class EmagSystem : EntitySystem
         if (_tag.HasTag(target, ent.Comp.EmagImmuneTag))
             return false;
 
+        // WOLFGATE(ShipCommand) START: a ship with staff-only wires refuses an emag from anyone below its staff.
+        var wgAttempt = new WGEmagAttemptEvent(user, target);
+        RaiseLocalEvent(ref wgAttempt);
+        if (wgAttempt.Cancelled)
+            return false;
+        // WOLFGATE END
+
         TryComp<LimitedChargesComponent>(ent, out var charges);
         if (_charges.IsEmpty(ent, charges))
         {
@@ -88,7 +97,7 @@ public sealed partial class EmagSystem : EntitySystem
         if (charges != null  && emaggedEvent.Handled)
             _charges.UseCharge(ent, charges);
 
-        if (!emaggedEvent.Repeatable)
+        if (!emaggedEvent.Repeatable || HasComp<DoorComponent>(target)) // WOLFGATE: a door can be emagged again, but the demag needs the mark to undo it
         {
             EnsureComp<EmaggedComponent>(target, out var emaggedComp);
 

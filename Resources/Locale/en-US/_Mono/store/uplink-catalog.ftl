@@ -48,7 +48,9 @@ uplink-ullman-enforcer-name = U.I. ENFORCER Combat Hardsuit
 uplink-ullman-enforcer-desc = A hardsuit boasting very impressive protection, made by a company considered a criminal organisation by the Federation.
 
 uplink-ullman-enforcer-mk2-name = U.I. ENFORCER mk.II Combat Tacsuit
-uplink-ullman-enforcer-mk2-desc = An advanced tacsuit equipped with tons of gadgets, including a HUD, an in-built mass scanner, flash immunity and a hardshield generator.
+# WOLFGATE(EnergyShield): suit shields are retired; it carries trauma gel instead.
+# uplink-ullman-enforcer-mk2-desc = An advanced tacsuit equipped with tons of gadgets, including a HUD, an in-built mass scanner, flash immunity and a hardshield generator.
+uplink-ullman-enforcer-mk2-desc = An advanced tacsuit equipped with tons of gadgets, including a HUD, an in-built mass scanner, flash immunity and trauma gel.
 
 uplink-ullman-pulse-pistol-name = U.I. Heavy Pulse Pistol
 uplink-ullman-pulse-pistol-desc = A jailbroken replica of the TSFMC's pulse pistol. Especially suited to take down mechs and hardshields.
@@ -83,5 +85,5 @@ uplink-faction-materials-advanced-name = Advanced Materials Crate
 uplink-faction-materials-advanced-desc = A crate containing 50 sheets of plasma, uranium, gold and silver.
 
 uplink-faction-materials-exotic-name = Exotic Materials Crate
-# WOLFGATE(Mining): one fissile plate, matching the crate fill
-uplink-faction-materials-exotic-desc = A crate containing 10 sheets of plastitanium, 5 bars of depleted uranium, and 1 plate of fissile uranium.
+# WOLFGATE(Mining): two fissile plates, 10 plastitanium, matching the crate
+uplink-faction-materials-exotic-desc = A crate containing 10 sheets of plastitanium, 5 bars of depleted uranium, and 2 plates of fissile uranium.

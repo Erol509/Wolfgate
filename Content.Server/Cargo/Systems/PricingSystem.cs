@@ -78,11 +78,11 @@ public sealed partial class PricingSystem : EntitySystem
                     mostValuable.Pop();
             });
 
-            shell.WriteLine($"Grid {gid} appraised to {value} spesos.");
+            shell.WriteLine($"Grid {gid} appraised to {value} thalers.");
             shell.WriteLine($"The top most valuable items were:");
             foreach (var (price, ent) in mostValuable)
             {
-                shell.WriteLine($"- {ToPrettyString(ent)} @ {price} spesos");
+                shell.WriteLine($"- {ToPrettyString(ent)} @ {price} thalers");
             }
         }
     }
@@ -117,7 +117,8 @@ public sealed partial class PricingSystem : EntitySystem
 
         var price = 0.0;
 
-        foreach (var (_, soln) in _solutionContainerSystem.EnumerateSolutions((entity.Owner, entity.Comp)))
+        price += GetSolutionPrice(entity.Comp, true); // WOLFGATE(LazySolutions): solutions still left as data are priced without making them
+        foreach (var (_, soln) in _solutionContainerSystem.EnumerateSolutions((entity.Owner, entity.Comp), wgMake: false)) // WOLFGATE(LazySolutions)
         {
             var solution = soln.Comp.Solution;
             foreach (var (reagent, quantity) in solution.Contents)
@@ -126,26 +127,28 @@ public sealed partial class PricingSystem : EntitySystem
                     continue;
 
                 // TODO check ReagentData for price information?
-                price += (float) quantity * reagentProto.PricePerUnit;
+                price += (float) quantity * reagentProto.PricePerUnit * solution.GetPriceFactor(reagent.Prototype); // WOLFGATE(WolfChem): a reagent is worth its grade
             }
         }
 
         return price;
     }
 
-    private double GetSolutionPrice(SolutionContainerManagerComponent component)
+    private double GetSolutionPrice(SolutionContainerManagerComponent component, bool wgHeld = false) // WOLFGATE(LazySolutions): wgHeld leaves out what would overflow
     {
         var price = 0.0;
 
         foreach (var (_, prototype) in _solutionContainerSystem.EnumerateSolutions(component))
         {
+            // WOLFGATE(LazySolutions): one filled past its size loses the rest when it is made
+            var wgShare = wgHeld && prototype.Volume > prototype.MaxVolume ? prototype.MaxVolume.Double() / prototype.Volume.Double() : 1;
             foreach (var (reagent, quantity) in prototype.Contents)
             {
                 if (!_prototypeManager.TryIndex<ReagentPrototype>(reagent.Prototype, out var reagentProto))
                     continue;
 
                 // TODO check ReagentData for price information?
-                price += (float) quantity * reagentProto.PricePerUnit;
+                price += (float) quantity * reagentProto.PricePerUnit * prototype.GetPriceFactor(reagent.Prototype) * wgShare; // WOLFGATE(WolfChem): a reagent is worth its grade
             }
         }
 
@@ -253,7 +256,7 @@ public sealed partial class PricingSystem : EntitySystem
         RaiseLocalEvent(uid, ref ev);
 
         if (ev.Handled)
-            return ev.Price;
+            return WgBargainPrice(uid, ev.Price); // WOLFGATE(ShipCommand): a bargain resells for no more than was paid
 
         var price = ev.Price;
         //TODO: Add an OpaqueToAppraisal component or similar for blocking the recursive descent into containers, or preventing material pricing.
@@ -269,6 +272,8 @@ public sealed partial class PricingSystem : EntitySystem
         {
             price += GetStaticPrice(uid);
         }
+
+        price = WgBargainPrice(uid, price); // WOLFGATE(ShipCommand): a bargain resells for no more than was paid
 
         if (includeContents && TryComp<ContainerManagerComponent>(uid, out var containers))
         {
@@ -299,7 +304,7 @@ public sealed partial class PricingSystem : EntitySystem
         RaiseLocalEvent(uid, ref ev);
 
         if (ev.Handled)
-            return ev.Price;
+            return WgBargainPrice(uid, ev.Price); // WOLFGATE(ShipCommand): a bargain resells for no more than was paid
 
         var price = ev.Price;
         price += GetMaterialsPrice(uid);
@@ -307,13 +312,16 @@ public sealed partial class PricingSystem : EntitySystem
 
         // Can't use static price with stackprice
         var oldPrice = price;
-        price += GetStackPrice(uid);
+        // price += GetStackPrice(uid);
+        price += WgStackPrice(uid, currentGrid); // WOLFGATE(ScratchTickets): tickets resell at half price where they were bought, in a pile too
 
         if (oldPrice.Equals(price))
         {
             // Use the vending machine discount version of static price
             price += GetStaticPriceWithVendingDiscount(uid, currentGrid);
         }
+
+        price = WgBargainPrice(uid, price); // WOLFGATE(ShipCommand): a bargain resells for no more than was paid
 
         if (includeContents && TryComp<ContainerManagerComponent>(uid, out var containers))
         {

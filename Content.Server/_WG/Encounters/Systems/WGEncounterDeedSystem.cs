@@ -1,9 +1,11 @@
 using Content.Server._WG.Encounters.Components;
+using Content.Server._WG.ShipAccess;
 using Content.Server.Popups;
 using Content.Shared.Database;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs;
 using Content.Server.Administration.Logs;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Encounters.Systems;
 
@@ -17,6 +19,7 @@ public sealed partial class WGEncounterDeedSystem : EntitySystem
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private WGShipAccessServerSystem _shipAccess = default!;
 
     public override void Initialize()
     {
@@ -36,7 +39,7 @@ public sealed partial class WGEncounterDeedSystem : EntitySystem
         if (TerminatingOrDeleted(ship) || !HasComp<WGEncounterGridComponent>(ship))
             return;
 
-        var deed = Spawn(deedId, Transform(ent).Coordinates);
+        var deed = SpawnAttachedTo(deedId, Transform(ent).Coordinates);
         EnsureComp<WGEncounterDeedComponent>(deed).Ship = ship;
         _meta.SetEntityName(deed, Loc.GetString("wg-encounter-deed-name", ("ship", Name(ship))));
     }
@@ -59,6 +62,10 @@ public sealed partial class WGEncounterDeedSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("wg-encounter-deed-already", ("ship", Name(ship))), args.User, args.User);
             return;
         }
+
+        // The claimant's account owns it now, so their card opens it rather than the dead crew's.
+        if (TryComp<ActorComponent>(args.User, out var actor))
+            _shipAccess.SetupRegisteredShip(ship, Name(args.User), new[] { actor.PlayerSession.UserId });
 
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(args.User):player} claimed encounter ship {ToPrettyString(ship):grid} with its deed");
         _popup.PopupEntity(Loc.GetString("wg-encounter-deed-done", ("ship", Name(ship))), args.User, args.User);

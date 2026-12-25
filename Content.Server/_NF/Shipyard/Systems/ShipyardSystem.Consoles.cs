@@ -59,11 +59,14 @@ using Content.Server.Stack; // Mono
 using Content.Shared.Tag;
 using Robust.Shared.Timing;
 using Content.Server._Mono.Detection;
+using Content.Server.Access.Components;
+using Content.Server.CrewManifest;
 using Content.Shared._Mono.Economy; // Mono
 // WOLFGATE(EngineCompat) START: Engine v291 serialization generation cannot use a namespace named Component.
 // using Content.Shared._Mono.Economy.Component; // Mono
 using Content.Shared._Mono.Economy.Components; // Mono
 // WOLFGATE END
+using Content.Shared.Roles; // Mono
 
 namespace Content.Server._NF.Shipyard.Systems;
 
@@ -94,6 +97,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
     [Dependency] private GridModifierSystem _hullmods = default!;
     [Dependency] private StackSystem _stackSystem = default!; // Mono
     [Dependency] private SharedCreditReceiverSystem _cash = default!; // Mono
+    [Dependency] private CrewManifestSystem _manifest = default!; // Mono
 
     private static readonly ProtoId<TagPrototype> CrewedShuttleTag = "CrewedShuttle";
     private static readonly Regex DeedRegex = new(@"\s*\([^()]*\)");
@@ -108,6 +112,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
     {
         if (args.Actor is not { Valid: true } player)
             return;
+
+        if (WgRefuses(shipyardConsoleUid, player, component)) // WOLFGATE(ShipCommand): a commanded ship's shipyards turn the barred away
+            return; // WOLFGATE(ShipCommand)
 
         if (component.TargetIdSlot.ContainerSlot?.ContainedEntity is not { Valid: true } targetId)
         {
@@ -155,8 +162,16 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         var name = vessel.Name;
 
+        // WOLFGATE(Underground) START: Rook requires standing even with a voucher
+        if ((voucher is null || vessel.Group == ShipyardConsoleUiKey.Syndicate)
+            && WgHullLocked(shipyardConsoleUid, player, vessel, component))
+        // WOLFGATE END
+            return; // WOLFGATE(Contracts)
+
         if (vessel.Price <= 0)
             return;
+
+        var wgPrice = WgQuote(shipyardConsoleUid, player, vessel.Price, out var wgRule); // WOLFGATE(ShipCommand): a commanded ship's price rules
 
         if (_station.GetOwningStation(shipyardConsoleUid) is not { Valid: true } station)
         {
@@ -171,6 +186,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             PlayDenySound(player, shipyardConsoleUid, component);
             return;
         }
+
+        // WOLFGATE(Performance) START: the hull's file is parsed off the main thread first; the purchase runs again once it is
+        if (WGDeferPurchase(shipyardConsoleUid, component, args, player, vessel))
+            return;
+        // WOLFGATE END
 
         if (!TryPurchaseShuttle(station, vessel.ShuttlePath, out var shuttleUidOut))
         {
@@ -220,7 +240,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
 			if (_timing.CurTime >= voucher.NextBuyAt)
 			{
-				voucher.NextBuyAt = _timing.CurTime + voucher.Cooldown;
+				// voucher.NextBuyAt = _timing.CurTime + voucher.Cooldown; // WOLFGATE(Shipyard): set below, so a refused redemption starts no cooldown
 			}
 			else
 			{
@@ -242,14 +262,8 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 }
                 return;
             }
-            else if (voucher!.ConsoleType != (ShipyardConsoleUiKey)args.UiKey)
-            {
-                Del(shuttleUid);
-                ConsolePopup(player, Loc.GetString("shipyard-console-invalid-voucher-type"));
-                PlayDenySound(player, shipyardConsoleUid, component);
-                return;
-            }
             voucher.RedemptionsLeft--;
+            voucher.NextBuyAt = _timing.CurTime + voucher.Cooldown; // WOLFGATE(Shipyard): the cooldown starts only with a redemption that goes through
             voucherUsed = true;
         }
         else
@@ -267,21 +281,23 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             //     cashBalance = Math.Max(cashBalance - vessel.Price,0);
             // if (remainingDebt > 0) // Mono
             //     _bank.TryBankWithdraw(player, remainingDebt); // Mono
-            var fromCash = Math.Min(cashBalance, vessel.Price);
-            var fromBank = vessel.Price - fromCash;
+            var fromCash = Math.Min(cashBalance, wgPrice); // WOLFGATE(ShipCommand): what this buyer is charged
+            var fromBank = wgPrice - fromCash; // WOLFGATE(ShipCommand)
             _bank.TryGetBalance(player, out var bankFunds);
 
             // The bank goes first, so a refused withdrawal leaves the cash in the slot.
+            using var wgLedgerReason = _wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipPurchase, vessel.Name); // WOLFGATE(BankLedger): the withdrawal buys the ship
             if (bankFunds < fromBank || fromBank > 0 && !_bank.TryBankWithdraw(player, fromBank))
             {
                 Del(shuttleUid);
-                ConsolePopup(player, Loc.GetString("cargo-console-insufficient-funds", ("cost", vessel.Price)));
+                ConsolePopup(player, Loc.GetString("cargo-console-insufficient-funds", ("cost", wgPrice))); // WOLFGATE(ShipCommand)
                 PlayDenySound(player, shipyardConsoleUid, component);
                 return;
             }
 
             if (fromCash > 0 && TryTakeConsoleCash(shipyardConsoleUid, player, fromCash)) // WOLFGATE(Traders): the cash share comes off a hosting trader's counter
                 cashBalance -= fromCash;
+            WgRecordPurchase(shipyardConsoleUid, player, shuttleUid, vessel.ID, vessel.Price, wgPrice, wgRule); // WOLFGATE(ShipCommand)
             // WOLFGATE END
         }
 
@@ -385,36 +401,51 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         // and not entirely dependent upon linking ID card entity to station records key lookups
         // its just bad
 
-        var stationList = EntityQueryEnumerator<StationRecordsComponent>();
-
+        // Monolith: It could be less fucking bad though
+        var stations = EntityQueryEnumerator<StationRecordsComponent>();
         if (TryComp<StationRecordKeyStorageComponent>(targetId, out var keyStorage)
                 && shuttleStation != null
                 && keyStorage.Key != null)
         {
-            bool recSuccess = false;
-            while (stationList.MoveNext(out var stationUid, out var stationRecComp))
+            var success = false;
+            while (stations.MoveNext(out _, out _))
             {
                 if (!_records.TryGetRecord<GeneralStationRecord>(keyStorage.Key.Value, out var record))
                     continue;
 
                 //_records.RemoveRecord(keyStorage.Key.Value);
                 _records.AddRecordEntry(shuttleStation.Value, record);
-                recSuccess = true;
+                success = true;
                 break;
             }
 
-            if (!recSuccess &&
-                _mind.TryGetMind(player, out var mindUid, out var mindComp)
-                && _prefManager.GetPreferencesOrNull(mindComp.UserId)?.SelectedCharacter is HumanoidCharacterProfile profile)
+            if (!success &&
+                _mind.TryGetMind(player, out _, out var mind)
+                && _prefManager.GetPreferencesOrNull(mind.UserId)?.SelectedCharacter is HumanoidCharacterProfile profile)
             {
-                TryComp<FingerprintComponent>(player, out var fingerprintComponent);
-                TryComp<DnaComponent>(player, out var dnaComponent);
-                TryComp<StationRecordsComponent>(shuttleStation, out var stationRec);
-                _records.CreateGeneralRecord(shuttleStation.Value, targetId, profile.Name, profile.Age, profile.Species, profile.Gender, $"Captain", fingerprintComponent!.Fingerprint, dnaComponent!.DNA, profile, stationRec!);
+                // Monolith start: WHY USE TRYCOMP IF YOU'RE GONNA ! IT ANYWAY
+                if (TryComp<FingerprintComponent>(player, out var fingerprint)
+                    && TryComp<DnaComponent>(player, out var dna)
+                    && TryComp<StationRecordsComponent>(shuttleStation, out var records)
+                )
+                {
+                    ProtoId<JobPrototype>? job = "Contractor";
+                    if (_idSystem.TryFindIdCard(player, out var card))
+                        job = _manifest.GetJobFromID(card);
+
+                    _records.CreateGeneralRecord(shuttleStation.Value, targetId, profile.Name, profile.Age, profile.Species, profile.Gender, job ?? "Contractor", fingerprint!.Fingerprint, dna!.DNA, profile, records!);
+                }
+                // Monolith end. Agony.
             }
         }
+        // WOLFGATE(Shipyard) START: a buying card with no crew record (an agent ID) gets one, so ship doors can be keyed to it
+        else if (shuttleStation != null && CompOrNull<StationRecordKeyStorageComponent>(targetId) is { Key: null })
+            WGCreateBuyerRecord(shuttleStation.Value, targetId, player);
+        // WOLFGATE END
         _records.Synchronize(shuttleStation!.Value);
-        _records.Synchronize(station);
+        // WOLFGATE(LiveFixes): a ship console can stand on a station that keeps no crew records
+        // _records.Synchronize(station);
+        if (HasComp<StationRecordsComponent>(station)) _records.Synchronize(station);
 
         EntityManager.AddComponents(shuttleUid, vessel.AddComponents);
 
@@ -434,7 +465,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         {
             // Get the price of the ship
             if (TryComp<ShuttleDeedComponent>(targetId, out var deed))
-                sellValue = (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp);
+                sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
 
             // Adjust for taxes
             sellValue = CalculateShipResaleValue((shipyardConsoleUid, component), sellValue);
@@ -463,7 +494,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         if (voucherUsed)
             _adminLogger.Add(LogType.ShipYardUsage, LogImpact.Low, $"{ToPrettyString(player):actor} used {ToPrettyString(targetId)} to purchase shuttle {ToPrettyString(shuttleUid)} with a voucher via {ToPrettyString(shipyardConsoleUid)}");
         else
-            _adminLogger.Add(LogType.ShipYardUsage, LogImpact.Low, $"{ToPrettyString(player):actor} used {ToPrettyString(targetId)} to purchase shuttle {ToPrettyString(shuttleUid)} for {vessel.Price} credits via {ToPrettyString(shipyardConsoleUid)}");
+            _adminLogger.Add(LogType.ShipYardUsage, LogImpact.Low, $"{ToPrettyString(player):actor} used {ToPrettyString(targetId)} to purchase shuttle {ToPrettyString(shuttleUid)} for {wgPrice} credits via {ToPrettyString(shipyardConsoleUid)}"); // WOLFGATE(ShipCommand): the price actually paid
 
         // Adding the record to the shuttle records system makes them eligible to be copied.
         // Can be set on the component of the shipyard.
@@ -476,10 +507,12 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                     ownerName: shuttleOwner,
                     entityUid: _entityManager.GetNetEntity(shuttleUid),
                     purchasedWithVoucher: voucherUsed,
-                    purchasePrice: (uint)vessel.Price
+                    purchasePrice: (uint)(voucherUsed ? vessel.Price : wgPrice) // WOLFGATE(ShipCommand): the price actually paid
                 )
             );
         }
+
+        EntityManager.System<Content.Server._WG.Shipyard.WGShipAirSystem>().Order(shuttleUid, args.WGAir); // WOLFGATE(Shipyard): cold or warm air, if the buyer picked it
 
         var purchaseEv = new ShipyardShuttlePurchaseEvent(shuttleUid, player); // Mono: half of this shit could be an event.
         RaiseLocalEvent(purchaseEv);
@@ -509,6 +542,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         if (attemptEv.Cancelled)
             return;
         // WOLFGATE END
+
+        if (WgRefuses(uid, player, component)) // WOLFGATE(ShipCommand): a commanded ship's shipyards turn the barred away
+            return; // WOLFGATE(ShipCommand)
 
         if (component.TargetIdSlot.ContainerSlot?.ContainedEntity is not { Valid: true } targetId)
         {
@@ -560,6 +596,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             _records.Synchronize(stationUid);
         }
 
+        _wgStasis.Wake(shuttleUid); // WOLFGATE(ColdStorage): the sale prechecks look at the hull's items, which are paused in stasis
         var shuttleName = ToPrettyString(shuttleUid); // Grab the name before it gets 1984'd
 
         // Check for shipyard blacklisting components
@@ -573,6 +610,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return;
         }
 
+        var wgSoldStation = _station.GetOwningStation(shuttleUid); // WOLFGATE(Shipyard): read before the sale takes the ship apart
         var saleResult = TrySellShuttle(stationUid, shuttleUid, uid, out var bill);
         if (saleResult.Error != ShipyardSaleError.Success)
         {
@@ -596,6 +634,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         }
 
         RemComp<ShuttleDeedComponent>(targetId);
+        WGReleaseSoldShipKey(targetId, wgSoldStation); // WOLFGATE(Shipyard): a card keyed to the sold ship's records goes back to having none
 
         if (!voucherUsed)
         {
@@ -610,6 +649,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 bill -= tax;
             }
             bill = int.Max(0, bill);
+            bill = WGLessBroken(shuttleUid, bill); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
 
             if (HasComp<IronmanComponent>(args.Actor)) // Mono start - Ironman players cannot access their bank, so they need physical money
             {
@@ -626,7 +666,12 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
             else
             {
-                _bank.TryBankDeposit(player, bill);
+                using (_wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipSale)) // WOLFGATE(BankLedger): the deposit is a ship sale
+                // WOLFGATE(ShipAi) START: an AI selling its ship is told what it got
+                // _bank.TryBankDeposit(player, bill);
+                if (_bank.TryBankDeposit(player, bill) || bill == 0)
+                    _wgAiPaid = bill;
+                // WOLFGATE END
                 PlayConfirmSound(player, uid, component);
             } // Mono end
         }
@@ -708,8 +753,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         int sellValue = 0;
         if (deed?.ShuttleUid != null)
         {
-            sellValue = (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp);
-            sellValue = CalculateShipResaleValue((uid, component), sellValue);
+            // WOLFGATE(Performance) START: the console shows an appraisal up to 15 s old; the sale itself appraises afresh
+            // sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
+            sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
+            // WOLFGATE END
+            sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
         }
 
         var fullName = deed != null ? GetFullName(deed) : null;
@@ -817,8 +865,11 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             int sellValue = 0;
             if (deed?.ShuttleUid != null)
             {
-                sellValue = (int)_pricing.AppraiseGrid(deed.ShuttleUid.Value, LacksPreserveOnSaleComp);
-                sellValue = CalculateShipResaleValue((uid, component), sellValue);
+                // WOLFGATE(Performance) START: the console shows an appraisal up to 15 s old; the sale itself appraises afresh
+                // sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, (int)_pricing.AppraiseGrid(deed.ShuttleUid.Value, LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
+                sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
+                // WOLFGATE END
+                sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
             }
 
             var cashBalance = 0;
@@ -869,15 +920,23 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
     /// <param name="mobQuery">A query to get the MobState from an entity</param>
     /// <param name="xformQuery">A query to get the transform component of an entity</param>
     /// <returns>The name of the sapient being if one was found, null otherwise.</returns>
-    public string? FoundOrganics(EntityUid uid, EntityQuery<MobStateComponent> mobQuery, EntityQuery<TransformComponent> xformQuery)
+    public string? FoundOrganics(EntityUid uid, EntityQuery<MobStateComponent> mobQuery, EntityQuery<TransformComponent> xformQuery,
+        bool wgStoring = false) // WOLFGATE(RaceDiona): asked about a body that goes into cryosleep
     {
         var xform = xformQuery.GetComponent(uid);
         var childEnumerator = xform.ChildEnumerator;
 
         while (childEnumerator.MoveNext(out var child))
         {
+            if (wgStoring && HasComp<Content.Server._WG.RaceDiona.WGCouncilSeatComponent>(child)) // WOLFGATE(RaceDiona): a mind in this body's own seat is put out when it is stored
+                continue;
+
             // Ghosts don't stop a ship sale.
             if (HasComp<GhostComponent>(child))
+                continue;
+
+            // WOLFGATE(ShipAi): an AI selling its own ship is aboard it
+            if (child == _wgSellingAi)
                 continue;
 
             // Check if we have a player entity that's either still around or alive and may come back
@@ -970,19 +1029,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         if (TryComp<ShipyardVoucherComponent>(targetId, out var voucher))
         {
             voucherAllowed = voucher.Vessels;
-            if (voucher.ConsoleType == key)
-            {
-                accesses.Tags = voucher.Access;
-                accesses.Groups = voucher.AccessGroups;
-                // if we're not access-based we must be vessel-based instead
-                initialHasAccess = voucher.Access.Any() || voucher.AccessGroups.Any();
-            }
-            else
-            {
-                accesses.Tags = new HashSet<ProtoId<AccessLevelPrototype>>();
-                accesses.Groups = new HashSet<ProtoId<AccessGroupPrototype>>();
-                initialHasAccess = false;
-            }
+            accesses.Tags = new HashSet<ProtoId<AccessLevelPrototype>>();
+            accesses.Groups = new HashSet<ProtoId<AccessGroupPrototype>>();
+            initialHasAccess = false;
         }
 
         else if (TryComp<AccessComponent>(targetId, out var accessComponent))
@@ -1053,6 +1102,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             uiKey.ToString(),
             freeListings,
             CalculateSellRate(uid));
+        newState.PriceMultiplier = WgPriceMultiplier(uid, uiKey); // WOLFGATE(ShipCommand): shows what a commanded ship's rules charge
 
         _ui.SetUiState(uid, uiKey, newState);
     }
@@ -1267,7 +1317,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         var shipName = GetFullName(deed);
 
         // Remove the deed component from the ID card
+        var wgUnassigned = new _WG.Shipyard.ShipDeedUnassignedEvent(deed.ShuttleUid.Value, player); // WOLFGATE(RoundSetup): read before the deed goes
         RemComp<ShuttleDeedComponent>(targetId);
+        RaiseLocalEvent(ref wgUnassigned); // WOLFGATE(RoundSetup): a crew lets go of a ship its owner unassigned
 
         // Set the cooldown
         cooldown.NextUnassignTime = currentTime + cooldown.CooldownDuration;

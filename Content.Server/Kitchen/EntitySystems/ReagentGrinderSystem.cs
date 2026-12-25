@@ -114,8 +114,11 @@ namespace Content.Server.Kitchen.EntitySystems
                             continue;
 
                         // Maximum number of items we can process in the stack without going over AvailableVolume
+                        // WOLFGATE START: the tolerance was 1% of the whole stack, so a big one gave up an item more than fit and lost the lot
                         // We add a small tolerance, because floats are inaccurate.
-                        var fitsCount = (int) (stack.Count * FixedPoint2.Min(containerSolution.AvailableVolume / totalVolume + 0.01, 1));
+                        // var fitsCount = (int) (stack.Count * FixedPoint2.Min(containerSolution.AvailableVolume / totalVolume + 0.01, 1));
+                        var fitsCount = Math.Min(stack.Count, containerSolution.AvailableVolume.Value / solution.Volume.Value);
+                        // WOLFGATE END
                         if (fitsCount <= 0)
                             continue;
 
@@ -197,7 +200,7 @@ namespace Content.Server.Kitchen.EntitySystems
                     _doAfterSystem.TryStartDoAfter(doAfter);
                 }
 
-                else if (!HasComp<FitsInDispenserComponent>(heldEnt)) // Mono end
+                else if (!HasComp<FitsInDispenserComponent>(heldEnt) && !HasComp<Content.Shared.Tools.Components.ToolComponent>(heldEnt)) // Mono end // WOLFGATE: a wrench or drill goes to anchoring, not a "can't put it in" popup
                 {
                     // This is ugly but we can't use whitelistFailPopup because there are 2 containers with different whitelists.
                     _popupSystem.PopupEntity(Loc.GetString("reagent-grinder-component-cannot-put-entity-message"), entity.Owner, args.User);

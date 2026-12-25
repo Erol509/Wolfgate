@@ -130,6 +130,8 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
                 return (false, null);
         }
 
+        // WOLFGATE(Vehicles): melee movement stops at the hull while the plan keeps the entity as its target.
+        var destination = WgMeleeDestination(blackboard, owner, targetCoordinates);
         if (xform.Coordinates.TryDistance(_entManager, targetCoordinates, out var distance)
             && distance <= range)
         {
@@ -154,7 +156,7 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
             && !wgSteering.DirectMove
             && wgSteering.Status == SteeringStatus.Moving
             && wgSteering.CurrentPath.Count > 0
-            && wgSteering.Coordinates.Equals(targetCoordinates))
+            && wgSteering.Coordinates.Equals(destination)) // WOLFGATE(Vehicles): compare the actual approach point.
         {
             return (true, new Dictionary<string, object>()
             {
@@ -169,7 +171,7 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
             var path = await _pathfind.GetPath(
                 blackboard.GetValue<EntityUid>(NPCBlackboard.Owner),
                 xform.Coordinates,
-                    targetCoordinates,
+                    destination, // WOLFGATE(Vehicles): paths to a vehicle end at its surface.
                 range,
                 cancelToken,
                 _pathfind.GetFlags(blackboard));
@@ -198,16 +200,26 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
 
     // Given steering is complicated we'll hand it off to a dedicated system rather than this singleton operator.
 
+    private const string WgTargetLostKey = "WGMoveTargetLost"; // WOLFGATE: set when Startup found no target
+
     public override void Startup(NPCBlackboard blackboard)
     {
         base.Startup(blackboard);
 
         // Need to remove the planning value for execution.
         blackboard.Remove<EntityCoordinates>(NPCBlackboard.OwnerCoordinates);
-        var targetCoordinates = blackboard.GetValue<EntityCoordinates>(TargetKey);
         var uid = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
+        // WOLFGATE START: a target dropped since planning, or on a map since deleted, threw and stopped every NPC that tick
+        if (!blackboard.TryGetValue<EntityCoordinates>(TargetKey, out var targetCoordinates, _entManager)
+            || _entManager.Deleted(targetCoordinates.EntityId))
+        {
+            targetCoordinates = _entManager.GetComponent<TransformComponent>(uid).Coordinates;
+            blackboard.SetValue(WgTargetLostKey, true); // Update fails the move instead of finishing it in place
+        }
+        // WOLFGATE END
 
         // Re-use the path we may have if applicable.
+        targetCoordinates = WgMeleeDestination(blackboard, uid, targetCoordinates); // WOLFGATE(Vehicles): follow the moving hull.
         var comp = _steering.Register(uid, targetCoordinates);
         comp.ArriveOnLineOfSight = StopOnLineOfSight;
 
@@ -245,6 +257,9 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
         if (!_entManager.TryGetComponent<NPCSteeringComponent>(owner, out var steering))
             return HTNOperatorStatus.Failed;
 
+        if (blackboard.ContainsKey(WgTargetLostKey)) // WOLFGATE: the target went before the move started
+            return HTNOperatorStatus.Failed; // WOLFGATE: the target went before the move started
+
         // Just keep moving in the background and let the other tasks handle it.
         if (ShutdownState == HTNPlanState.PlanFinished && steering.Status == SteeringStatus.Moving)
         {
@@ -263,6 +278,7 @@ public sealed partial class MoveToOperator : HTNOperator, IHtnConditionalShutdow
     public void ConditionalShutdown(NPCBlackboard blackboard)
     {
         // Cleanup the blackboard and remove steering.
+        blackboard.Remove<bool>(WgTargetLostKey); // WOLFGATE: a lost target is forgotten with the move
         if (blackboard.TryGetValue<CancellationTokenSource>(MovementCancelToken, out var cancelToken, _entManager))
         {
             cancelToken.Cancel();

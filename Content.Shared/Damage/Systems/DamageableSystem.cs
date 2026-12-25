@@ -71,6 +71,7 @@ namespace Content.Shared.Damage
         [Dependency] private IConfigurationManager _config = default!;
         [Dependency] private SharedChemistryGuideDataSystem _chemistryGuideData = default!;
         [Dependency] private SharedExplosionSystem _explosion = default!;
+        [Dependency] private Content.Shared._WG.NetTraffic.WGDamageNetSystem _wgDamageNet = default!; // WOLFGATE(NetTraffic)
 
         private EntityQuery<AppearanceComponent> _appearanceQuery;
         private EntityQuery<DamageableComponent> _damageableQuery;
@@ -208,9 +209,11 @@ namespace Content.Shared.Damage
         {
             component.Damage.GetDamagePerGroup(_prototypeManager, component.DamagePerGroup);
             component.TotalDamage = component.Damage.GetTotal();
+            var wgDeferred = _wgDamageNet.Defer(uid); // WOLFGATE(NetTraffic): a structure's damage is sent at most once an interval.
+            if (!wgDeferred) // WOLFGATE(NetTraffic)
             Dirty(uid, component);
 
-            if (_appearanceQuery.TryGetComponent(uid, out var appearance) && damageDelta != null)
+            if (!wgDeferred && _appearanceQuery.TryGetComponent(uid, out var appearance) && damageDelta != null) // WOLFGATE(NetTraffic): sent with the deferred damage.
             {
                 var data = new DamageVisualizerGroupData(component.DamagePerGroup.Keys.ToList());
                 _appearance.SetData(uid, DamageVisualizerKeys.DamageUpdateGroups, data, appearance);
@@ -422,7 +425,7 @@ namespace Content.Shared.Damage
             DamageChanged(uid, component, new DamageSpecifier());
 
             // Shitmed Change Start
-            if (HasComp<TargetingComponent>(uid))
+            if (_body.TakesLimbHits(uid)) // WOLFGATE(LimbTargeting): was HasComp<TargetingComponent>, which a cyborg has to aim
             {
                 foreach (var (part, _) in _body.GetBodyChildren(uid))
                 {
@@ -455,7 +458,7 @@ namespace Content.Shared.Damage
             DamageChanged(uid, component, new DamageSpecifier());
 
             // Shitmed Change Start
-            if (!HasComp<TargetingComponent>(uid))
+            if (!_body.TakesLimbHits(uid)) // WOLFGATE(LimbTargeting)
                 return;
 
             foreach (var (part, _) in _body.GetBodyChildren(uid))

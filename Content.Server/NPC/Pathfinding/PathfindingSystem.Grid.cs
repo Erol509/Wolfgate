@@ -51,6 +51,7 @@ public sealed partial class PathfindingSystem
         SubscribeLocalEvent<PhysicsBodyTypeChangedEvent>(OnBodyTypeChange);
         SubscribeLocalEvent<TileChangedEvent>(OnTileChange);
         _transform.OnGlobalMoveEvent += OnMoveEvent;
+        WgInitializeBuild(); // WOLFGATE(Performance): how chunks are dirtied and built
     }
 
     private void OnTileChange(ref TileChangedEvent ev)
@@ -65,7 +66,7 @@ public sealed partial class PathfindingSystem
     }
 
 
-    private void OnGridPathShutdown(EntityUid uid, GridPathfindingComponent component, ComponentShutdown args)
+    private void OnGridPathShutdown(EntityUid uid, GridPathfindingComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         foreach (var chunk in component.Chunks)
         {
@@ -149,8 +150,13 @@ public sealed partial class PathfindingSystem
             // TODO: Inflate grid bounds slightly and get chunks.
             // This is for map <> grid pathfinding
 
+            WgChunksBuilt.Inc(dirt.Length); // WOLFGATE(Performance): counts rebuilds
+
             // Without parallel this is roughly 3x slower on my desktop.
-            Parallel.For(0, dirt.Length, options, i =>
+            // WOLFGATE(Performance) START: a single chunk, the usual case, is built in place
+            // Parallel.For(0, dirt.Length, options, i =>
+            WgFor(dirt.Length, options, i =>
+            // WOLFGATE END
             {
                 BuildBreadcrumbs(dirt[i], (uid, mapGridComp));
             });
@@ -169,7 +175,10 @@ public sealed partial class PathfindingSystem
             {
                 var it1 = it;
 
-                Parallel.For(0, dirt.Length, options, j =>
+                // WOLFGATE(Performance) START: a single chunk is cleared in place
+                // Parallel.For(0, dirt.Length, options, j =>
+                WgFor(dirt.Length, options, j =>
+                // WOLFGATE END
                 {
                     var chunk = dirt[j];
                     // Check if the chunk is safe on this iteration.
@@ -189,7 +198,10 @@ public sealed partial class PathfindingSystem
             {
                 var it1 = it;
 
-                Parallel.For(0, dirt.Length, options, j =>
+                // WOLFGATE(Performance) START: a single chunk is linked in place
+                // Parallel.For(0, dirt.Length, options, j =>
+                WgFor(dirt.Length, options, j =>
+                // WOLFGATE END
                 {
                     var chunk = dirt[j];
                     // Check if the chunk is safe on this iteration.
@@ -251,6 +263,11 @@ public sealed partial class PathfindingSystem
 
     private void OnCollisionChange(ref CollisionChangeEvent ev)
     {
+        // WOLFGATE(Performance) START: every item picked up, bullet and casing raised this and rebuilt the chunk it was in
+        if (WgNeverBlocks(ev.BodyUid, ev.Body))
+            return;
+        // WOLFGATE END
+
         var xform = Transform(ev.BodyUid);
 
         if (xform.GridUid == null)
@@ -263,6 +280,11 @@ public sealed partial class PathfindingSystem
 
     private void OnCollisionLayerChange(ref CollisionLayerChangeEvent ev)
     {
+        // WOLFGATE(Performance) START: a new body has no old layer, so what it blocks now is all there is to ask
+        if (WgBeingMade(ev.Body.Comp) && WgNeverBlocks(ev.Body, ev.Body.Comp))
+            return;
+        // WOLFGATE END
+
         var xform = Transform(ev.Body);
 
         if (xform.GridUid == null)
@@ -274,6 +296,11 @@ public sealed partial class PathfindingSystem
 
     private void OnBodyTypeChange(ref PhysicsBodyTypeChangedEvent ev)
     {
+        // WOLFGATE(Performance) START: anchoring something nobody bumps into changes no path
+        if (WgNeverBlocks(ev.Entity, ev.Component))
+            return;
+        // WOLFGATE END
+
         if (TryComp(ev.Entity, out TransformComponent? xform) &&
             xform.GridUid != null)
         {
@@ -304,7 +331,10 @@ public sealed partial class PathfindingSystem
         var gridUid = ev.Component.GridUid;
         var oldGridUid = ev.OldPosition.EntityId == ev.NewPosition.EntityId
             ? gridUid
-            : _transform.GetGrid((ev.Entity.Owner, ev.Component));
+            // WOLFGATE(Performance) START: that is the grid it is on now, so a deleted wall stayed in the mesh until an item fell nearby
+            // : _transform.GetGrid((ev.Entity.Owner, ev.Component));
+            : WgGridLeft(ev.OldPosition.EntityId);
+            // WOLFGATE END
 
         if (oldGridUid != null && oldGridUid != gridUid)
         {
@@ -450,6 +480,7 @@ public sealed partial class PathfindingSystem
         }
 
         var tilePolys = new ValueList<Box2i>(SubStep);
+        var wgTiles = WgGatherTiles(chunk, grid); // WOLFGATE(Performance): one lookup for the whole chunk, sorted by tile
 
         // Need to get the relevant polygons in each tile.
         // If we wanted to create a larger navmesh we could triangulate these points but in our case we're just going
@@ -464,10 +495,16 @@ public sealed partial class PathfindingSystem
 
                 var tile = _maps.GetTileRef(grid.Owner, grid.Comp, tilePos);
                 var flags = tile.Tile.IsEmpty ? PathfindingBreadcrumbFlag.Space : PathfindingBreadcrumbFlag.None;
+                var wgHazard = wgTiles != null ? WgChunkHazard(x, y) : WgHazardTile(grid, tilePos); // WOLFGATE(Numob): anchored hazards such as lava
                 // var isBorder = x < 0 || y < 0 || x == ChunkSize - 1 || y == ChunkSize - 1;
 
                 tileEntities.Clear();
-                var available = _lookup.GetLocalEntitiesIntersecting(tile, flags: LookupFlags.Dynamic | LookupFlags.Static);
+                // WOLFGATE(Performance) START: was a lookup a tile, 64 a chunk
+                // var available = _lookup.GetLocalEntitiesIntersecting(tile, flags: LookupFlags.Dynamic | LookupFlags.Static);
+                var available = wgTiles != null
+                    ? wgTiles[GetIndex(x, y)]
+                    : _lookup.GetLocalEntitiesIntersecting(tile, flags: LookupFlags.Dynamic | LookupFlags.Static);
+                // WOLFGATE END
 
                 foreach (var ent in available)
                 {
@@ -521,8 +558,12 @@ public sealed partial class PathfindingSystem
                         var collisionMask = 0x0;
                         var collisionLayer = 0x0;
                         var damage = 0f;
-                        // WOLFGATE(NpcCrew): whether only loose crates block this point
+                        // WOLFGATE(Numob): whether only loose crates block this point
                         var movable = (bool?) null;
+                        // WOLFGATE(NpcNav): whether everything solid at this point can be climbed
+                        var climbable = (bool?) null;
+                        // WOLFGATE(NpcNav): door, access and climb flags belong to the points an entity covers, not every later point in the tile
+                        flags = tile.Tile.IsEmpty ? PathfindingBreadcrumbFlag.Space : PathfindingBreadcrumbFlag.None;
 
                         // WOLFGATE(Performance) START: wizden#44340, iterate the cached hard fixtures
                         // foreach (var ent in tileEntities)
@@ -542,6 +583,15 @@ public sealed partial class PathfindingSystem
                                 if ((collisionMask & fixture.CollisionMask) == fixture.CollisionMask &&
                                     (collisionLayer & fixture.CollisionLayer) == fixture.CollisionLayer)
                                 {
+                                    continue;
+                                }
+
+                                // WOLFGATE(NpcNav): a fixture thinner than a sample cell can miss every sample point, so it blocks the cells it overlaps
+                                if (WgThinFixtureBlocks(fixture, localPos))
+                                {
+                                    collisionLayer |= fixture.CollisionLayer;
+                                    collisionMask |= fixture.CollisionMask;
+                                    colliding = true;
                                     continue;
                                 }
 
@@ -577,9 +627,16 @@ public sealed partial class PathfindingSystem
 
                             // If entity doesn't intersect this node (e.g. thindows) then ignore it.
                             if (!colliding)
+                            // WOLFGATE(NpcNav) START: one that adds no collision to what is already here may still bar the way over
+                            //     continue;
+                            {
+                                if (climbable == true && WgBarsClimb(ent, xform, fixtures, localPos))
+                                    climbable = false;
                                 continue;
+                            }
+                            // WOLFGATE END
 
-                            // WOLFGATE(NpcCrew): one solid thing that is not a loose crate rules out shoving
+                            // WOLFGATE(Numob): one solid thing that is not a loose crate rules out shoving
                             movable = (movable ?? true) && IsShovable(ent, xform);
 
                             if (_accessQuery.HasComponent(ent))
@@ -592,10 +649,19 @@ public sealed partial class PathfindingSystem
                                 flags |= PathfindingBreadcrumbFlag.Door;
                             }
 
-                            if (_climbableQuery.HasComponent(ent))
-                            {
-                                flags |= PathfindingBreadcrumbFlag.Climb;
-                            }
+                            // WOLFGATE(Numob) START: a blast door shut is no way through for anyone
+                            if (_doorQuery.TryGetComponent(ent, out var wgDoor) && !wgDoor.BumpOpen && !wgDoor.ClickOpen
+                                && !wgDoor.CanPry)
+                                flags |= PathfindingBreadcrumbFlag.Sealed;
+                            // WOLFGATE END
+
+                            // WOLFGATE(NpcNav) START: a window on a table, barbed wire or an autodoc is no way over
+                            // if (_climbableQuery.HasComponent(ent))
+                            // {
+                            //     flags |= PathfindingBreadcrumbFlag.Climb;
+                            // }
+                            climbable = (climbable ?? true) && _climbableQuery.HasComponent(ent) && !WgRefusesClimbers(ent);
+                            // WOLFGATE END
 
                             if (_destructibleQuery.TryGetComponent(ent, out var damageable))
                             {
@@ -611,14 +677,22 @@ public sealed partial class PathfindingSystem
                         }
                         */
 
-                        // WOLFGATE(NpcCrew) START: mark points held only by loose crates; flags carry over between points, this must not
+                        // WOLFGATE(NpcNav) START: set once everything solid here has been seen
+                        if (climbable == true)
+                            flags |= PathfindingBreadcrumbFlag.Climb;
+                        // WOLFGATE END
+
+                        // WOLFGATE(Numob) START: mark points held only by loose crates; flags carry over between points, this must not
                         var pointFlags = movable == true ? flags | PathfindingBreadcrumbFlag.Movable : flags;
                         // WOLFGATE END
+                        // WOLFGATE(Numob): a hazard tile keeps its flag on every point, for opt-in routes
+                        if (wgHazard)
+                            pointFlags |= PathfindingBreadcrumbFlag.Hazard;
 
                         var crumb = new PathfindingBreadcrumb()
                         {
                             Coordinates = new Vector2i(xOffset, yOffset),
-                            // WOLFGATE(NpcCrew): per-point flags
+                            // WOLFGATE(Numob): per-point flags
                             // Data = new PathfindingData(flags, collisionLayer, collisionMask, damage),
                             Data = new PathfindingData(pointFlags, collisionLayer, collisionMask, damage),
                         };
@@ -631,7 +705,17 @@ public sealed partial class PathfindingSystem
                 var data = points[x * SubStep, y * SubStep].Data;
                 var start = Vector2i.Zero;
 
-                for (var i = 0; i < SubStep * SubStep; i++)
+                // WOLFGATE(Performance) START: a tile that is the same all over is one poly, with no lines to find and merge
+                var wgUniform = WgIsUniform(points, x, y);
+                if (wgUniform && WgKeepTile(chunk, GetIndex(x, y), data))
+                    continue;
+
+                if (wgUniform)
+                    tilePolys.Add(new Box2i(Vector2i.Zero, new Vector2i(SubStep - 1, SubStep - 1)));
+
+                // for (var i = 0; i < SubStep * SubStep; i++)
+                for (var i = 0; i < SubStep * SubStep && !wgUniform; i++)
+                // WOLFGATE END
                 {
                     var ix = i / SubStep;
                     var iy = i % SubStep;
@@ -743,6 +827,7 @@ public sealed partial class PathfindingSystem
         // but also we need this entirely done before BuildNavmesh
         var chunkPolys = chunk.Polygons;
         var bufferPolygons = chunk.BufferPolygons;
+        chunk.WgChangedTiles = 0; // WOLFGATE(Performance): only the tiles replaced below are linked again
 
         for (var x = 0; x < ChunkSize; x++)
         {
@@ -777,6 +862,7 @@ public sealed partial class PathfindingSystem
 
                 ClearTilePolys(existing);
                 existing.AddRange(polys);
+                chunk.WgChangedTiles |= 1UL << index; // WOLFGATE(Performance): link this tile again
             }
         }
     }
@@ -799,6 +885,10 @@ public sealed partial class PathfindingSystem
             for (var y = 0; y < ChunkSize; y++)
             {
                 var index = GetIndex(x, y);
+                // WOLFGATE(Performance) START: an unchanged tile's links stand; links go both ways, so a changed neighbour makes its own to this one
+                if ((chunk.WgChangedTiles & (1UL << index)) == 0)
+                    continue;
+                // WOLFGATE END
                 var tile = chunkPolys[index];
 
                 for (byte i = 0; i < tile.Count; i++)

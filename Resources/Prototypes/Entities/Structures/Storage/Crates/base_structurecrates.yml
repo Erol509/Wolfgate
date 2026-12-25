@@ -39,6 +39,7 @@
         layer:
         - MachineLayer
   - type: EntityStorage
+  - type: WGHopOver # WOLFGATE(RaceResomi): low enough to flutter over
   - type: PlaceableSurface
     isPlaceable: false # defaults to closed.
   - type: Damageable
@@ -154,3 +155,8 @@
     - Energy
     reflectProb: 0.2
     spread: 90
+  # WOLFGATE(InteractionParticles) START: electrical structures spark when damaged
+  - type: ESSparkOnHit
+    prob: 0.25
+    count: 2
+  # WOLFGATE END

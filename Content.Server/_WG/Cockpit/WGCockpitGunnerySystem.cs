@@ -12,9 +12,12 @@ using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Interaction;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Silicons.StationAi;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Enums;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Physics;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.Cockpit;
@@ -31,6 +34,8 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
     [Dependency] private FireControlSystem _fireControl = default!;
     [Dependency] private WGCombatConsoleSystem _combat = default!;
     [Dependency] private PowerReceiverSystem _power = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private StationAiVisionSystem _aiVision = default!;
     private readonly Dictionary<EntityUid, Session> _sessions = new();
     private float _accumulator;
 
@@ -66,7 +71,14 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
     private void OnCommand(Entity<ShuttleConsoleComponent> ent, ref WGCockpitGunneryCommandMessage args) =>
         TryCommand(args.Actor, ent, args.Console, args.Command);
 
-    /// <summary>Starts a validated helm session or releases only the requesting helm's existing link.</summary>
+    /// <summary>
+    /// Starts a validated helm session, updates the pilot's request on an existing one, or releases only the requesting
+    /// helm's link. Returns whether the link may be used now.
+    /// </summary>
+    /// <remarks>
+    /// The client sends its request only when it changes, so an existing session takes it even while the pilot is
+    /// briefly ineligible; dropping it left the pilot holding guns the server would not fire.
+    /// </remarks>
     public bool SetSession(EntityUid actor, EntityUid helm, bool active, bool controlling = false)
     {
         if (!active)
@@ -75,18 +87,19 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
                 EndSession(actor, previous);
             return true;
         }
-        if (!CanMaintainSession(actor, helm))
+        var existing = _sessions.TryGetValue(actor, out var session) && session.Helm == helm;
+        if (existing ? !IsSubscribed(actor, helm) : !CanMaintainSession(actor, helm))
             return false;
-        if (!_sessions.TryGetValue(actor, out var session) || session.Helm != helm)
+        if (!existing)
         {
             if (session != null)
                 EndSession(actor, session);
             _sessions[actor] = session = new Session(helm);
             CaptureCamera(actor, helm);
         }
-        session.Controlling = controlling;
+        session!.Controlling = controlling;
         Refresh(actor, session);
-        return true;
+        return CanMaintainSession(actor, helm);
     }
 
     /// <summary>Returns a linked console only while the complete authorization still holds.</summary>
@@ -140,10 +153,14 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
         return true;
     }
 
-    private bool CanMaintainSession(EntityUid actor, EntityUid helm) =>
+    /// <summary>Whether the pilot's player still has this helm open; only losing this ends a session.</summary>
+    private bool IsSubscribed(EntityUid actor, EntityUid helm) =>
         TryComp<ActorComponent>(actor, out var player) && player.PlayerSession.AttachedEntity == actor &&
         player.PlayerSession.Status == SessionStatus.InGame &&
-        _cockpit.CanEnter(actor, helm) && _ui.IsUiOpen(helm, ShuttleConsoleUiKey.Key, actor);
+        !TerminatingOrDeleted(helm) && _ui.IsUiOpen(helm, ShuttleConsoleUiKey.Key, actor);
+
+    private bool CanMaintainSession(EntityUid actor, EntityUid helm) =>
+        IsSubscribed(actor, helm) && _cockpit.CanEnter(actor, helm);
 
     private bool CanUseHelm(EntityUid actor, EntityUid helm) =>
         CanMaintainSession(actor, helm) &&
@@ -182,23 +199,37 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
         return _access.IsAllowed(tags, keys, target, reader);
     }
 
-    /// <summary>Uses body fixtures and line of sight without allowing remote range overrides.</summary>
+    /// <summary>
+    /// Uses body fixtures and line of sight without allowing remote range overrides. An AI reaches what its ship's
+    /// cameras cover, as it does for the consoles' own windows.
+    /// </summary>
     private bool InReach(EntityUid actor, EntityUid target)
     {
         var transform = Transform(target);
+        if (HasComp<StationAiHeldComponent>(actor))
+        {
+            return transform.GridUid is { } ship && ship == Transform(actor).GridUid &&
+                TryComp<BroadphaseComponent>(ship, out var broadphase) && TryComp<MapGridComponent>(ship, out var grid) &&
+                _aiVision.IsAccessible((ship, broadphase, grid), _map.LocalToTile(ship, grid, transform.Coordinates), fastPath: true);
+        }
+
         return _interaction.IsAccessible(actor, target) &&
             _interaction.InRangeUnobstructed(actor, target, transform.Coordinates, transform.LocalRotation);
     }
 
     private EntityUid? FindConsole(EntityUid actor, EntityUid helm)
     {
+        // Only a console on the helm's own grid can link, so the rest are passed over before the full check.
+        if (Transform(helm).GridUid is not { } grid || Transform(actor).GridUid != grid)
+            return null;
+
         EntityUid? nearest = null;
         var best = float.MaxValue;
         var origin = _transform.GetWorldPosition(actor);
         var query = EntityQueryEnumerator<FireControlConsoleComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var control, out var transform))
         {
-            if (!CanAccessConsole(actor, helm, uid))
+            if (transform.GridUid != grid || !CanAccessConsole(actor, helm, uid))
                 continue;
             if (!_combat.TryGetServer(uid, control, out _, out _))
                 _fireControl.WgCockpitDiscoverConsole(uid, control);
@@ -262,7 +293,8 @@ public sealed partial class WGCockpitGunnerySystem : EntitySystem
         _accumulator = 0;
         foreach (var (actor, session) in _sessions.ToArray())
         {
-            if (!CanMaintainSession(actor, session.Helm))
+            // A brief loss of the seat or piloting only withholds the guns; Refresh links them again when it returns.
+            if (!IsSubscribed(actor, session.Helm))
             {
                 EndSession(actor, session);
                 continue;

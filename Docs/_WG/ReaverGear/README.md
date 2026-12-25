@@ -25,6 +25,7 @@ were trimmed to the lit pixels.
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/ReaverGear/clothing.yml`](../../../Resources/Prototypes/_WG/ReaverGear/clothing.yml)
+- [`Resources/Prototypes/_WG/ReaverGear/Weapons/Guns/Turrets/ballistics.yml`](../../../Resources/Prototypes/_WG/ReaverGear/Weapons/Guns/Turrets/ballistics.yml)
 
 ### Textures
 

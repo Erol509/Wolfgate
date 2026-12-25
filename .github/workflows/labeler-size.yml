@@ -2,7 +2,8 @@ name: "Labels: Size"
 on: pull_request_target
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # WOLFGATE(Ci): on pull_request_target the ref is the base branch, so every PR shared one group and cancelled the others
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -14,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: size-label
-        uses: "pascalgn/size-label-action@v0.5.5"
+        uses: "pascalgn/size-label-action@v0.5.7" # WOLFGATE(Ci): v0.5.5 runs on a Node version GitHub dropped
         env:
           GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         with:

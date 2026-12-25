@@ -50,7 +50,7 @@ public sealed partial class WGReaverCampaignSystem
     {
         var now = _timing.CurTime;
         var patrols = Patrols();
-        var cap = Math.Clamp(Players() / PlayersPerPatrol, 1, MaxPatrols);
+        var cap = PatrolCap();
         var each = ByTier(campaign.Patrols, state.Tier, 0) + Bracket(campaign, state).Patrols;
         var active = patrols.Count;
         foreach (var stronghold in Strongholds().OrderBy(entry => entry.Comp1.NextPatrol))
@@ -69,14 +69,23 @@ public sealed partial class WGReaverCampaignSystem
         }
     }
 
+    /// <summary>How many patrols may be out campaign-wide: one per <see cref="PlayersPerPatrol"/> players, within the cap.</summary>
+    private int PatrolCap()
+    {
+        return Math.Clamp(Players() / PlayersPerPatrol, 1, MaxPatrols);
+    }
+
     /// <summary>Sends a patrol from a stronghold now, whatever the caps, through held cells and home.</summary>
     public bool TryLaunchPatrol(EntityUid stronghold)
     {
         return TryLaunchPatrol(stronghold, out _);
     }
 
-    /// <summary>Sends a patrol from a stronghold now, whatever the caps, through held cells and home; gives its encounter.</summary>
-    private bool TryLaunchPatrol(EntityUid stronghold, out EntityUid uid)
+    /// <summary>
+    /// Sends a patrol from a stronghold now, whatever the caps, through held cells and home; gives its encounter. Unless
+    /// <paramref name="reschedule"/> is false, the stronghold's next own patrol waits a full interval.
+    /// </summary>
+    private bool TryLaunchPatrol(EntityUid stronghold, out EntityUid uid, bool reschedule = true)
     {
         uid = default;
         if (Campaign is not { } campaign || State() is { Finished: true }
@@ -116,7 +125,9 @@ public sealed partial class WGReaverCampaignSystem
         patrol.Route = route;
         patrol.Home = home;
         patrol.LastSeen = home;
-        comp.NextPatrol = _timing.CurTime + campaign.PatrolInterval;
+        if (reschedule)
+            comp.NextPatrol = _timing.CurTime + campaign.PatrolInterval;
+
         return true;
     }
 
@@ -193,12 +204,17 @@ public sealed partial class WGReaverCampaignSystem
             var (_, comp, encounter) = patrol;
             if (!encounter.Ships.TryGetValue(comp.Lead, out var lead) || !_encounters.InFight(lead))
             {
-                BreakLead(patrol.Owner, encounter, comp.Lead);
-                continue;
+                if (!TryPromote(patrol))
+                {
+                    BreakLead(patrol.Owner, encounter, comp.Lead);
+                    continue;
+                }
+
+                lead = encounter.Ships[comp.Lead];
             }
 
             comp.LastSeen = _transform.GetWorldPosition(lead.Grid);
-            if (held.Count == 0 || InOrBeside(held, _territory.GridCell(lead.Grid)))
+            if (held.Count == 0 || comp.Recovering || InOrBeside(held, _territory.GridCell(lead.Grid)))
             {
                 comp.OutsideSince = null;
                 continue;
@@ -208,6 +224,72 @@ public sealed partial class WGReaverCampaignSystem
             if (now - comp.OutsideSince >= LeashDelay)
                 CallOff(patrol);
         }
+    }
+
+    /// <summary>
+    /// Hands a patrol whose lead is out of the fight to another of its ships still in it: that one takes the lead's
+    /// orders, and the rest escort it. False if none is left.
+    /// </summary>
+    private bool TryPromote(Entity<WGReaverPatrolComponent, WGEncounterComponent> patrol)
+    {
+        var (uid, comp, encounter) = patrol;
+        string? heir = null;
+        foreach (var (key, ship) in encounter.Ships)
+        {
+            if (key != comp.Lead && !TerminatingOrDeleted(ship.Grid) && _encounters.InFight(ship))
+            {
+                heir = key;
+                break;
+            }
+        }
+
+        if (heir == null)
+            return false;
+
+        var old = comp.Lead;
+        // The lead's own queue may hold an order the heir cannot take, such as one on a target since gone.
+        if ((LeadQueue(patrol) is not { } queue || !_encounters.SetOrders(uid, heir, queue))
+            && !_encounters.SetOrders(uid, heir, FallbackOrders(comp)))
+            return false;
+
+        comp.Lead = heir;
+        comp.OutsideSince = null;
+        var grid = GetNetEntity(encounter.Ships[heir].Grid);
+        foreach (var (key, ship) in encounter.Ships)
+        {
+            if (key != heir && key != old && !TerminatingOrDeleted(ship.Grid))
+                _encounters.SetOrders(uid, key, new List<WGCrewObjective> { new() { Kind = WGCrewObjectiveKind.Escort, Target = grid } });
+        }
+
+        Log.Info($"Reaver patrol {ToPrettyString(uid)} lost its lead {old}; {heir} takes over.");
+        return true;
+    }
+
+    /// <summary>The orders a patrol's lead has left, read from its crew's queue; null if it has none.</summary>
+    private List<WGCrewObjective>? LeadQueue(Entity<WGReaverPatrolComponent, WGEncounterComponent> patrol)
+    {
+        var (_, comp, encounter) = patrol;
+        return encounter.Ships.TryGetValue(comp.Lead, out var lead) && _objectives.TryGetQueue(lead.Grid, lead.Group, out var orders)
+               && orders.Count > 0
+            ? orders
+            : null;
+    }
+
+    /// <summary>A patrol's orders rebuilt from what it was doing: its recall, else its chase and the rest of its route, else home.</summary>
+    private List<WGCrewObjective> FallbackOrders(WGReaverPatrolComponent comp)
+    {
+        if (comp.Recalled && DefendedHub(comp) is { } hub)
+            return RecallOrders(_transform.GetWorldPosition(hub), hub);
+
+        var orders = new List<WGCrewObjective>();
+        if (comp.Intercepting is { } target && !TerminatingOrDeleted(target))
+        {
+            orders.Add(new() { Kind = WGCrewObjectiveKind.GoTo, Position = _transform.GetWorldPosition(target), Range = InterceptApproach });
+            orders.Add(new() { Kind = WGCrewObjectiveKind.Attack, Target = GetNetEntity(target) });
+        }
+
+        orders.AddRange(RouteOrders(comp, comp.Intercepting != null ? comp.Resume : new List<Vector2>()));
+        return orders;
     }
 
     /// <summary>
@@ -248,7 +330,7 @@ public sealed partial class WGReaverCampaignSystem
         var (uid, comp, _) = patrol;
         comp.OutsideSince = null;
         List<WGCrewObjective> orders;
-        if (comp.Recalled && StrongholdLead(comp.Stronghold) is { } hub)
+        if (comp.Recalled && DefendedHub(comp) is { } hub)
             orders = RecallOrders(_transform.GetWorldPosition(hub), hub);
         else
             orders = RouteOrders(comp, comp.Intercepting != null ? comp.Resume.ToList() : RemainingRoute(patrol));
@@ -269,6 +351,9 @@ public sealed partial class WGReaverCampaignSystem
             ? lead.Grid
             : null;
     }
+
+    /// <summary>The lead hull of the stronghold a patrol defends: the one it was called back to, else the one that sent it.</summary>
+    private EntityUid? DefendedHub(WGReaverPatrolComponent patrol) => StrongholdLead(patrol.RecalledTo ?? patrol.Stronghold);
 
     /// <summary>The orders that bring a patrol back to a stronghold's lead and circle it.</summary>
     private List<WGCrewObjective> RecallOrders(Vector2 at, EntityUid hub)
@@ -301,6 +386,7 @@ public sealed partial class WGReaverCampaignSystem
                 continue;
 
             patrol.Comp1.Recalled = true;
+            patrol.Comp1.RecalledTo = uid;
             DropIntercept(patrol.Comp1);
             called++;
             Log.Info($"Reaver patrol {ToPrettyString(patrol.Owner)} recalled to stronghold {ToPrettyString(uid)}.");
@@ -313,7 +399,7 @@ public sealed partial class WGReaverCampaignSystem
     private bool PatrolRoom(WGReaverCampaignPrototype campaign, WGReaverCampaignComponent state, EntityUid stronghold,
         List<Entity<WGReaverPatrolComponent, WGEncounterComponent>> patrols)
     {
-        return patrols.Count < Math.Clamp(Players() / PlayersPerPatrol, 1, MaxPatrols)
+        return patrols.Count < PatrolCap()
             && patrols.Count(patrol => patrol.Comp1.Stronghold == stronghold) < ByTier(campaign.Patrols, state.Tier, 0) + Bracket(campaign, state).Patrols;
     }
 

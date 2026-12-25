@@ -6,6 +6,7 @@ using Content.Server.Physics.Controllers;
 using Content.Server.Shuttles.Components;
 using Content.Shared._NF.Shuttles.Events;
 using Content.Shared._WG.NpcCrew;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Systems;
 using Robust.Shared.Map;
@@ -18,6 +19,8 @@ namespace Content.Server._WG.NpcCrew.Systems;
 public sealed partial class WGPilotDutySystem
 {
     [Dependency] private MoverController _navigationMover = default!;
+    [Dependency] private WGCrewSystem _helmCrew = default!;
+    [Dependency] private WGCrewSecuritySystem _helmSecurity = default!;
 
     /// <summary>Applies independent scenario limits without restarting an objective or losing its hold anchor.</summary>
     public bool SetNavigation(Entity<WGPilotDutyComponent?> ent, WGCrewNavigationSettings settings)
@@ -64,12 +67,13 @@ public sealed partial class WGPilotDutySystem
 
     private static void UpdateOrbitLimits(WGPilotDutyComponent duty)
     {
+        // A pack's plan may bring a ship inside its profile's minimum for a run; hull clearance still holds it off.
         duty.LoiterRadius = duty.OrbitKind == WGCrewObjectiveKind.Attack
-            ? MathF.Max(duty.RequestedLoiterRadius, duty.Navigation.AttackRange) : duty.RequestedLoiterRadius;
+            ? duty.AttackRadius ?? MathF.Max(duty.RequestedLoiterRadius, duty.Navigation.AttackRange) : duty.RequestedLoiterRadius;
         duty.LoiterSpeed = duty.LoiterSpeedOverride ?? (duty.OrbitKind switch
         {
             WGCrewObjectiveKind.Circle => duty.Navigation.CircleSpeed,
-            WGCrewObjectiveKind.Attack => duty.Navigation.AttackSpeed,
+            WGCrewObjectiveKind.Attack => duty.AttackSpeed ?? duty.Navigation.AttackSpeed,
             _ => duty.Navigation.LoiterSpeed,
         });
     }
@@ -80,6 +84,29 @@ public sealed partial class WGPilotDutySystem
         var row = duty.EscortSlot / 2 + 1;
         var center = TryComp<MapGridComponent>(target, out var targetGrid) ? targetGrid.LocalAABB.Center : Vector2.Zero;
         duty.EscortOffset = center + GridForwardAngle(duty, target).RotateVec(new Vector2((duty.EscortSlot % 2 == 0 ? -1 : 1) * spacing, -row * spacing));
+    }
+
+    /// <summary>How long after a person last touched the controls the crewman waits before flying again.</summary>
+    private static readonly TimeSpan PersonFlightGrace = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Whether a player the crew lets fly is working the controls at a shuttle console of this shuttle; sitting at one doesn't
+    /// count. A boarder at the shuttle console is not yielded to, and its input is averaged with the crewman's as before.
+    /// </summary>
+    private bool PersonFlying(EntityUid crewman, EntityUid shuttle)
+    {
+        if (!TryComp<PilotedShuttleComponent>(shuttle, out var piloted))
+            return false;
+
+        foreach (var source in piloted.InputSources)
+        {
+            if (source != crewman && HasComp<ActorComponent>(source)
+                && TryComp<PilotComponent>(source, out var pilot) && pilot.HeldButtons != ShuttleButtons.None
+                && (_helmCrew.SameCrew(crewman, source) || _helmSecurity.IsAuthorized(crewman, source)))
+                return true;
+        }
+
+        return false;
     }
 
     private void CaptureHold(Entity<WGPilotDutyComponent> ent)
@@ -232,6 +259,16 @@ public sealed partial class WGPilotDutySystem
             || !TryComp<PhysicsComponent>(args.ShuttleUid, out var body))
             return;
 
+        // A person working the controls flies the ship; Update has the crewman take up station again once they stop.
+        if (PersonFlying(ent, args.ShuttleUid))
+            ent.Comp.YieldedUntil = _timing.CurTime + PersonFlightGrace;
+
+        if (ent.Comp.YieldedUntil is { } yielded && _timing.CurTime < yielded)
+        {
+            args.Input = null;
+            return;
+        }
+
         var duty = ent.Comp;
         var limits = duty.Navigation;
         var grid = args.ShuttleUid;
@@ -274,8 +311,9 @@ public sealed partial class WGPilotDutySystem
 
         var speed = duty.Orders switch
         {
-            WGPilotOrder.Hold => limits.HoldCorrectionSpeed,
-            WGPilotOrder.Loiter => duty.LoiterSpeed,
+            WGPilotOrder.Hold => duty.HoldSpeed ?? limits.HoldCorrectionSpeed,
+            // A ramming ship has no speed limit.
+            WGPilotOrder.Loiter => duty.Ramming ? 0f : duty.LoiterSpeed,
             WGPilotOrder.Dock => DockSpeed(duty, steerer, shuttle, body, grid, position, limits),
             WGPilotOrder.Undock => limits.UndockSpeed,
             WGPilotOrder.Follow => limits.FollowSpeed,
@@ -297,7 +335,7 @@ public sealed partial class WGPilotDutySystem
                 targetVelocity = targetBody.LinearVelocity;
             // Speeds are relative to the target, so one under way is caught and closed on. A docking run's standoff and
             // final pose already keep clear of the target's hull, so it is not braked for on the way in.
-            if (duty.Orders != WGPilotOrder.Dock)
+            if (duty.Orders != WGPilotOrder.Dock && !duty.Ramming)
             {
                 var center = Vector2.Transform(targetGrid.LocalAABB.Center, _transform.GetWorldMatrix(leader));
                 var toTarget = center - position;
@@ -321,7 +359,7 @@ public sealed partial class WGPilotDutySystem
         if (body.LinearVelocity.Length() > maximumSpeed + limits.SpeedTolerance)
             input = new ShuttleInput(Vector2.Zero, input.Rotation, 1f);
         args.SetMaxVelocity = float.IsFinite(maximumSpeed) ? maximumSpeed : null;
-        var handling = WGCrewSkills.Of(CompOrNull<WGCrewComponent>(ent)?.Skill ?? WGCrewSkill.Veteran).Handling;
+        var handling = (TryComp<WGCrewComponent>(ent, out var pilotCrew) ? WGCrewSkills.Of(pilotCrew) : WGCrewSkills.Of(WGCrewSkill.Veteran)).Handling;
         args.AccelMul *= input.Brakes > 0f ? 1f : limits.ThrustMultiplier * handling;
         args.AngularMul *= input.Brakes > 0f ? 1f : limits.AngularThrustMultiplier * handling;
 

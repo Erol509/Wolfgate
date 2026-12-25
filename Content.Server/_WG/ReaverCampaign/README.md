@@ -8,7 +8,7 @@ the origin) sets a tier from None to Overrun; a rise is announced at once, a fal
 threshold. The sector map shows held cells and a legend line with the tier, strongholds, cells and current bounty.
 The sector watch banners only capital moments: a rising tier, the first stronghold and a regroup, the citadel setting out,
 raised and fallen, and the defeat. Everything else is a line on the Common channel (a falling tier, later strongholds and
-their fall, convoys, blockades, kills, retakes); reinforcements, growth, funding and response packs say nothing, and a
+their fall, convoys, blockades, kills, retakes, smuggling funding); reinforcements, growth and response packs say nothing, and a
 ship a patrol or raid turns on is warned aboard only.
 A cell where a campaign ship and a crewed player ship meet is disputed: the map hatches it, and the stronghold's
 reinforcement clock, the convoy and reinforcement deadlines there hold until one side leaves or dies; spread skips it.
@@ -17,8 +17,16 @@ enemy a crewman sees within 10 m is engaged, aboard or off the ship; the helm, g
 The faction's neutral companies are spared. The sector's random Reaver encounters keep the ordinary rules.
 Their fire is reckless and goes through their own hulls, so campaign ships never count one another as attackers
 (`.FriendlyFire`); otherwise a few stray rounds would set a hub and its reinforcements on each other.
-Campaign crews carry their own NPC faction, `WGAshfallReavers`, hostile to everyone, the Dynasty's people included;
-the Fugitive and Godfather jobs add `WGUnderground` beside `NanoTrasen`, and the two are allies.
+Campaign crews carry their own NPC faction, `WGAshfallReavers`, hostile to everyone, the Dynasty's people included.
+Visiting the Grail or working for Rook gives Vagrants no personal protection from Reavers.
+
+Reaver crews are numob mobs with traits of their own, named on the pirate crew profile (`WGCrewProfilePirate`). On
+foot `WGReaverCrew` (`Resources/Prototypes/_WG/ReaverCampaign/numob.yml`) gives them numob's Raider numbers: three
+walk in on a boarder they cannot see, and they press closer with a gun. Their ships fight by
+`WGShipDoctrineWolfpack` (ShipTactics): a patrol, raid or sortie gathers before it goes in, then surrounds, splits
+into two wings, baits or slashes, picks on the worst hurt ship, shoots for engines and heads off a ship that runs.
+Each ship rolls a temper: most are bold, and about one in ten is reckless and rams once its hull is under 0.45, though
+never a target more than three times its size or one docked at a station.
 
 A stronghold is a hub: a shielded Saintie with docking ports and no guard ships. A hull with no shield generator is
 given one, anchored on a free tile in reach of an APC, when the hub spawns. The first stronghold, and a regrouped one
@@ -28,7 +36,7 @@ warned of it. Arrived, it founds the stronghold; its lead out of the fight on th
 half a stronghold's bounty. One convoy is out at a time. The hub is a gun platform (`platform: true`): once founded it
 never leaves its point, but turns in place to put its guns on the ship that hit it or the nearest ship in its attack zone.
 
-The Underground (company `WGUnderground`, held by the Fugitive and Godfather jobs and the black market station) is
+The Filthy Grail (station company `WGUnderground`, never granted to visitors) is
 neutral to the Reavers (`neutralCompanies`, `neutralStations` on the faction): their zones never warn or fire on its
 ships (the campaign copies the list to each ship's `NeutralCompanies`, and a shot at one is still answered), patrols and
 raids never go after them, they are never marked or counted as presence, and the station's cell is claimed without a
@@ -45,7 +53,10 @@ with the bracket's gun batteries (`battery`, `WGReaverBattery`), gunboats that h
 platforms. While any stands, the hub's shield heals `batteryShieldHeal` times as fast. A destroyed battery pays
 `batteryBounty` and the patrol voucher; the hub rebuilds one lost battery each reinforcement interval while not under
 fire, and its ring grows with the population but never shrinks. Breaking the hub ends its batteries, and their hits
-count for the hub's bounty.
+count for the hub's bounty. Hubs and batteries add `WGShipDoctrineBastion` to their doctrine (ShipTactics, "Defending
+a hull"): each battery guards its hub, and shifts up to 100 degrees round it from its own post to stand in the line
+of fire of the ship doing the hub the most damage, then goes back to its post when that ship stops or its own hull
+or shield gives out.
 
 Strongholds level up the longer they stand. A hub at level 0 sends a reinforcement every `reinforcementInterval`
 while its level is under the cap for the threat tier (`maxLevelByTier`): a convoy that appears 25 to 28 km out on the
@@ -53,11 +64,14 @@ hub's side, flies to the hub and docks. Each dock raises the hub one level (show
 and in the legend), announced to the sector; a reinforcement whose pilot gives up docking holds beside the hub
 and counts all the same, and one that never gets near the hub is ended past its deadline. One lost on the way
 founds nothing and pays the patrol bounty. When the hub is hit by player ships its reinforcements undock and attack
-the ship that is hitting it, and dock again three minutes after the last hit
+the greatest threat near it, the ship that has lately done the hub, its batteries and its reinforcements the most
+damage with a big hull counting for more (`PickAttacker`, ShipTactics' `TopThreat`), and change target only for a
+clearly greater one. With no reinforcement docked a sortie pack goes instead, and while none can be sent one of the
+patrols called back goes for a ship shelling the hub from beyond 1200 m, then returns to circling it. Reinforcements dock again three minutes after the last hit
 with no attacker near. Breaking the hub resolves its reinforcements, which then go through the usual cleanup, and pays `strongholdBounty[tier]` times one plus
 half the level.
 
-At tier 5 the Reavers raise a citadel (`citadel` on the campaign, `WGReaverCitadel`, a Vulture; `.Citadel`). Once the
+At tier 5 the Reavers raise a citadel (`citadel` on the campaign, `WGReaverCitadel`, WGMinerva; `.Citadel`). Once the
 campaign has stood at Overrun for `citadelDelay`, a citadel convoy sets out from the highest-level stronghold to a held
 edge cell, announced in a chimed banner with the gamma alert (`capitalSound`) on top; it stands outside `maxStrongholds` and the one-convoy rule. Raised, it claims
 `citadelRings` rings, grows `citadelExtraLevels` past the tier's level cap and scores ten more than a stronghold. Breaking
@@ -79,7 +93,8 @@ preset `WGContestedSector`; `wg.reavers.enabled` forces it on without the rule),
 the storyteller's side are weighted up by tier through `WGEncounterWeightEvent`.
 
 A lead out of the fight (crew dead, disabled, hull shot to pieces, or no one at the helm for two minutes) breaks its
-patrol, raid, convoy, reinforcement or stronghold. A patrol that chases out of held space and the ring round it is
+raid, convoy, reinforcement or stronghold. A patrol instead hands the lead to its wing, which takes the lead's orders,
+and is broken only once no ship of it is left in the fight. A patrol that chases out of held space and the ring round it is
 called back. A hub hit by a player ship recalls the patrols within two cells and, with no reinforcement docked, sends a
 sortie pack after the attacker every five minutes. A cell sector control gives back to a ship that held it is announced;
 a standing hub's own cell is never given back.
@@ -88,7 +103,9 @@ Reaver space has a cost. A crewed ship that stays a minute in held space (`inter
 within three cells, or a fresh one from the nearest stronghold, turned on it to close and attack, and is warned with
 the patrol's bearing and range; the patrol gives up when the ship is disabled or gone, or has been out of held space
 or out of reach for twenty seconds, then flies the rest of its route, and the ship is left alone for `interceptCooldown`.
-How many intercepts run at once is set by tier (`intercepts`). A ship that hits a stronghold or helps kill a patrol is
+How many intercepts run at once is set by tier (`intercepts`). A campaign hull boarders seize goes on the `Stolen` list
+(`.Stolen`): two patrols, at any range, past the leash and even while it is docked at a station, are kept after it, made up every 30 s, until it is broken or
+back in Reaver hands. A ship that hits a stronghold or helps kill a patrol is
 marked for half an hour: raids weigh it three times as heavy and hunt it anywhere on the map.
 
 `WGReaverCampaignSystem` is the driver, in partials by concern: `.Strongholds` (founding, regroup, breaking),
@@ -123,10 +140,13 @@ and counted for the round summary. `wg_reavers respond <q> <r>` sends one by han
 
 Smuggling funds the Reavers (`.Funding`). Each smuggling crate (the market's `contrabandGoods`) sold at an open chute,
 and each crate of NPC freight (a manifest seal) fenced at a `sealedOnlyChutes` chute (the Underground fence), banks
-toward a war chest; every `fundingCrates` (5) pays out, bringing every stronghold's next reinforcement and the next
-spread forward by `fundingShare` (a quarter) of their intervals, unannounced. The chest holds one
-payout at most and spends it once a stronghold stands, the campaign isn't held and `fundingCooldown` (20 minutes) has
-passed since the last payout; `wg_reavers status` shows it.
+toward a war chest, and so does every `fundingGoodsValue` (5,000) of `fundingGoodsTag` goods (narcotics) sold on a
+cargo pallet (`WGPalletSaleEvent`); every `fundingCrates` (4) make a payout, bringing every stronghold's next
+reinforcement and the next spread forward by `fundingShare` (a quarter) of their intervals and sending a patrol from the
+stronghold with fewest out, up to `fundingPatrols` past the usual patrol cap and without moving that stronghold's own
+patrol clock. Each payout is announced on the common channel. The chest banks up to `fundingBank` (3) payouts, so a bulk
+run keeps paying, and spends one whenever a stronghold stands, the campaign isn't held and `fundingCooldown` (5 minutes)
+has passed since the last; `wg_reavers status` shows it.
 
 Ship raids favour laden ships (up to three times the weight for a hold worth 100,000, through
 `WGCargoValueQueryEvent`), and `RecentlyRaided` tells the market which stations a raid was just sent at.
@@ -173,6 +193,7 @@ Ship raids favour laden ships (up to three times the weight for a hold worth 100
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Retakes.cs`](Systems/WGReaverCampaignSystem.Retakes.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Rewards.cs`](Systems/WGReaverCampaignSystem.Rewards.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Spread.cs`](Systems/WGReaverCampaignSystem.Spread.cs)
+- [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Stolen.cs`](Systems/WGReaverCampaignSystem.Stolen.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Strongholds.cs`](Systems/WGReaverCampaignSystem.Strongholds.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Threat.cs`](Systems/WGReaverCampaignSystem.Threat.cs)
 
@@ -219,6 +240,7 @@ Ship raids favour laden ships (up to three times the weight for a hold worth 100
 - [`Resources/Prototypes/_WG/ReaverCampaign/factions.yml`](../../../Resources/Prototypes/_WG/ReaverCampaign/factions.yml)
 - [`Resources/Prototypes/_WG/ReaverCampaign/game_presets.yml`](../../../Resources/Prototypes/_WG/ReaverCampaign/game_presets.yml)
 - [`Resources/Prototypes/_WG/ReaverCampaign/game_rules.yml`](../../../Resources/Prototypes/_WG/ReaverCampaign/game_rules.yml)
+- [`Resources/Prototypes/_WG/ReaverCampaign/numob.yml`](../../../Resources/Prototypes/_WG/ReaverCampaign/numob.yml)
 - [`Resources/Prototypes/_WG/ReaverCampaign/shields.yml`](../../../Resources/Prototypes/_WG/ReaverCampaign/shields.yml)
 
 ### Localization
@@ -237,12 +259,6 @@ Ship raids favour laden ships (up to three times the weight for a hold worth 100
 - [`Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml): the Contested Sector game mode spawns the same sector as Standard
 - [`Resources/Prototypes/_Mono/PointsOfInterest/underground.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/underground.yml): the station flies the neutral WGUnderground company, so the Reavers leave it and its cell alone
 - [`Resources/Prototypes/_Mono/PointsOfInterest/ussp.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/ussp.yml): the Contested Sector game mode spawns the same sector as Standard
-- [`Resources/Prototypes/_Mono/Roles/Jobs/Underground/fugitive.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Underground/fugitive.yml)
-  - Underground crew fly the neutral WGUnderground company, so the Reavers leave them alone
-  - Underground people are allied with the Reaver campaign's crews
-- [`Resources/Prototypes/_Mono/Roles/Jobs/Underground/godfather.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Underground/godfather.yml)
-  - Underground crew fly the neutral WGUnderground company, so the Reavers leave them alone
-  - Underground people are allied with the Reaver campaign's crews
 - [`Resources/Prototypes/_NF/PointsOfInterest/base.yml`](../../../Resources/Prototypes/_NF/PointsOfInterest/base.yml): the Contested Sector game mode spawns the same sector as Standard
 
 <!-- WOLFGATE-GENERATED END -->

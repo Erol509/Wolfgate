@@ -4,6 +4,11 @@
   name: flippers
   description: A pair of rubber flippers that improves swimming ability when worn.
   components:
+  # WOLFGATE(Liquids) START: configure swimming and buoyancy
+  - type: WGSwimGear
+    speed: 1.55
+    effort: 0.65
+  # WOLFGATE END
   - type: Sprite
     sprite: Clothing/Shoes/Misc/flippers.rsi
   - type: Clothing
@@ -152,6 +157,9 @@
     slots:
       cell_slot:
         name: power-cell-slot-component-slot-name-default
+        blacklist: #Mono
+          tags:
+          - PowerCage
   - type: Tag
     tags: []
 
@@ -200,7 +208,7 @@
     jumpSound: /Audio/Effects/Footsteps/suitstep2.ogg
   - type: ActionGrant
     actions:
-    - ActionGravityJump 
+    - ActionGravityJump
   - type: ItemActionGrant
     actions:
     - ActionGravityJump

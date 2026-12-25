@@ -32,6 +32,7 @@ using Content.Shared._Mono.ShipGuns;
 using Content.Shared.Examine;
 using Content.Server.Salvage.Expeditions;
 using Content.Shared._Crescent.Hardpoints;
+using Content.Shared._Crescent.ShipShields;
 
 namespace Content.Server._Mono.FireControl;
 
@@ -83,7 +84,7 @@ public sealed partial class FireControlSystem : EntitySystem
             Disconnect(uid, component);
     }
 
-    private void OnShutdown(EntityUid uid, FireControlServerComponent component, ComponentShutdown args)
+    private void OnShutdown(EntityUid uid, FireControlServerComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         Disconnect(uid, component);
     }
@@ -116,7 +117,7 @@ public sealed partial class FireControlSystem : EntitySystem
             Unregister(uid, component);
     }
 
-    private void OnControllableShutdown(EntityUid uid, FireControllableComponent component, ComponentShutdown args)
+    private void OnControllableShutdown(EntityUid uid, FireControllableComponent component, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         if (component.ControllingServer != null && TryComp<FireControlServerComponent>(component.ControllingServer, out var server))
         {
@@ -216,8 +217,7 @@ public sealed partial class FireControlSystem : EntitySystem
         server.Controlled.Clear();
         server.UsedProcessingPower = 0;
 
-        var query = EntityQueryEnumerator<FireControllableComponent>();
-
+        var query = AllEntityQuery<FireControllableComponent>(); // WOLFGATE(ColdStorage): paused guns of a grid in stasis still count
         while (query.MoveNext(out var controllable, out var controlComp))
         {
             if (_xform.GetGrid(controllable) == grid && EntityManager.GetComponent<TransformComponent>(controllable).Anchored)
@@ -496,7 +496,7 @@ public sealed partial class FireControlSystem : EntitySystem
             return false;
 
         // Check if the weapon is ready to fire
-        if (!CanFire(weapon, comp, noServer))
+        if (!CanFire(weapon, comp, noServer) || _wgPlanetFire.Restricted(weapon)) // WOLFGATE(ShipCombat): check direct fire before spending the cooldown
             return false;
 
         // Get weapon and target positions
@@ -601,6 +601,10 @@ public sealed partial class FireControlSystem : EntitySystem
         {
             // Always ignore the source weapon itself
             if (entity == sourceWeapon)
+                return true;
+
+            // Always ignore shields, since shields are now opaque and will be caught by the LOS check
+            if (HasComp<ShipShieldComponent>(entity))
                 return true;
 
             // If the weapon isn't on a grid, we'll check against all entities

@@ -1,6 +1,8 @@
+using Content.Server._WG.BankLedger;
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
 using Content.Shared._NF.Bank;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Traders;
 using Content.Shared._WG.Vehicles.Base;
 using Content.Shared._WG.Vehicles.Hardpoint;
@@ -12,7 +14,7 @@ namespace Content.Server._WG.Traders;
 /// A mechanic's repair: the customer's vehicle parked nearby is quoted by how badly it is hurt and what it is worth,
 /// and made whole once they pay.
 /// </summary>
-public sealed class TraderVehicleRepairSystem : EntitySystem
+public sealed partial class TraderVehicleRepairSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private HardpointSystem _hardpoints = default!;
@@ -81,6 +83,7 @@ public sealed class TraderVehicleRepairSystem : EntitySystem
             return;
         }
 
+        using var ledgerReason = EntityManager.System<WGBankLedgerSystem>().Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-bank-ledger-note-vehicle-repair"));
         if (!_trader.TryTakePayment(traderEnt, args.Customer, price))
             return;
 
@@ -131,7 +134,8 @@ public sealed class TraderVehicleRepairSystem : EntitySystem
         if (missing <= 0f || max <= 0f)
             return null;
 
-        var value = _pricing.GetPrice(vehicle, includeContents: false);
+        // A vehicle bought at a bargain is repaired at its full value.
+        var value = _pricing.GetUndiscountedPrice(vehicle, includeContents: false);
         var price = (int) Math.Ceiling(value * ent.Comp.ValueShare * (missing / max));
         return Math.Max(ent.Comp.MinimumPrice, price);
     }

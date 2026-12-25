@@ -1,3 +1,4 @@
+using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.EmoteVoices;
 using Content.Shared._WG.Genitals.Profile;
 using Content.Shared._WG.Voice;
@@ -13,6 +14,8 @@ public sealed class WGCloneTemplate
 
     public List<ProtoId<EmoteVoicePrototype>>? EmoteVoices;
 
+    public float EmotePitch = EmoteVoiceRules.DefaultPitch;
+
     public bool HasSpeech;
 
     public ProtoId<SpeechSoundsPrototype>? SpeechSounds;
@@ -20,4 +23,10 @@ public sealed class WGCloneTemplate
     public bool HasGenitals;
 
     public GenitalProfile? Genitals;
+
+    /// <summary>The custom body, whose hash is in the appearance.</summary>
+    public BodyRigData? Body;
+
+    /// <summary>The height a reshaped slime came with, or null for one that kept it.</summary>
+    public float? OwnHeight;
 }

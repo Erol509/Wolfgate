@@ -55,41 +55,41 @@
   - type: NpcFactionMember
     factions:
     - TSFMC
+  # WOLFGATE(Cyborgs) START: built and ghost-role borgs pass TSF company readers, not only job-spawned ones
+  - type: Company
+    companyName: TSF
+  # WOLFGATE END
   - type: Access
     tags:
-    - Security
-    - Armory
-    - Sergeant
-    - Bailiff
-    - Medical
-    - Chemistry
+    - Tsfmc
+    - TsfmcArmory
+    - TsfmcCaptain
+    - TsfmcColonel
     - TsfmcEngineering
     - Maintenance
     - External
-    - Command
-    - Brig
-    - Mercenary
-    - Captain
   - type: AccessReader
-    access: [["Security"], ["Armory"], ["Sergeant"], ["Bailiff"], ["TsfmcEngineering"], ["Brig"]]
+    access: [["Tsfmc"]]
   - type: IntrinsicRadioTransmitter
     channels:
     - Common
     - Nfsd
+    - Command
     - Traffic
   - type: ActiveRadio
     channels:
     - Common
     - Nfsd
+    - Command
     - Traffic
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine # WOLFGATE(Synthetics): every machine speaks one language
     - SolCommon
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine # WOLFGATE(Synthetics): every machine speaks one language
     - SolCommon
   - type: CollectiveMind
     channels:
@@ -101,6 +101,31 @@
     speechSounds: SyndieBorg
     allowedEmotes:
     - Laugh
+    # WOLFGATE(Cyborgs) START: Harpy noise emotes for TSF cyborgs
+    - Meow
+    - Hiss
+    - Mew
+    - Purr
+    - Growl
+    - Bark
+    - Snarl
+    - Whine
+    - Howl
+    - Awoo
+    - BorgHarpyHonk
+    - HarpyRing
+    - HarpyPew
+    - HarpyBang
+    - BorgHarpyBeep
+    - HarpyRev
+    - HarpyCaw
+    - Squish
+    - Chitter
+    - Squeak
+    - Click
+    - Belch
+    - Bagawk
+    # WOLFGATE END
   - type: Vocal
     sounds:
       Unsexed: UnisexSiliconSyndicate
@@ -121,14 +146,17 @@
   - type: NpcFactionMember
     factions:
     - PirateNF
+  # WOLFGATE(Cyborgs) START: built and ghost-role borgs pass PDV company readers, not only job-spawned ones
+  - type: Company
+    companyName: PDV
+  # WOLFGATE END
   - type: Access
     tags:
-    - Pirate
+    - PDV
     - PDVCommand
     - GrandVizier
-    - Mercenary
   - type: AccessReader
-    access: [["GrandVizier"]]
+    access: [["PDV"]]
   - type: IntrinsicRadioTransmitter
     channels:
     - Common
@@ -142,11 +170,11 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine # WOLFGATE(Synthetics): every machine speaks one language
     - Freespeak
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine # WOLFGATE(Synthetics): every machine speaks one language
     - Freespeak
   - type: CollectiveMind
     channels:
@@ -158,6 +186,31 @@
     speechSounds: SyndieBorg
     allowedEmotes:
     - Laugh
+    # WOLFGATE(Cyborgs) START: Harpy noise emotes for PDV cyborgs
+    - Meow
+    - Hiss
+    - Mew
+    - Purr
+    - Growl
+    - Bark
+    - Snarl
+    - Whine
+    - Howl
+    - Awoo
+    - BorgHarpyHonk
+    - HarpyRing
+    - HarpyPew
+    - HarpyBang
+    - BorgHarpyBeep
+    - HarpyRev
+    - HarpyCaw
+    - Squish
+    - Chitter
+    - Squeak
+    - Click
+    - Belch
+    - Bagawk
+    # WOLFGATE END
   - type: Vocal
     sounds:
       Unsexed: UnisexSiliconSyndicate
@@ -241,10 +294,10 @@
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic
-    - RobotTalk
+    - Machine # WOLFGATE(Synthetics): every machine speaks one language
     understands:
     - TauCetiBasic
-    - RobotTalk
+    - Machine # WOLFGATE(Synthetics): every machine speaks one language
   - type: CollectiveMind
     channels:
     - Binary
@@ -257,6 +310,31 @@
     speechSounds: Xenoborg
     allowedEmotes:
     - Laugh
+    # WOLFGATE(Cyborgs) START: Harpy noise emotes for xenoborgs
+    - Meow
+    - Hiss
+    - Mew
+    - Purr
+    - Growl
+    - Bark
+    - Snarl
+    - Whine
+    - Howl
+    - Awoo
+    - BorgHarpyHonk
+    - HarpyRing
+    - HarpyPew
+    - HarpyBang
+    - BorgHarpyBeep
+    - HarpyRev
+    - HarpyCaw
+    - Squish
+    - Chitter
+    - Squeak
+    - Click
+    - Belch
+    - Bagawk
+    # WOLFGATE END
   - type: Vocal
     sounds:
       Unsexed: UnisexSiliconSyndicate

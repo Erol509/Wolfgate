@@ -8,14 +8,24 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.BattleLoad;
 
-/// <summary>Deletes the tiny grids a hull sheds as it breaks up, unless a player or a mob is aboard.</summary>
+/// <summary>Deletes the tiny grids a hull sheds as it breaks up, unless a player or a mob is aboard or over it.</summary>
 public sealed partial class WGFragmentCleanupSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedMapSystem _map = default!;
 
     private readonly List<EntityUid> _pending = new();
+    private readonly HashSet<Entity<MobStateComponent>> _mobsOver = new();
     private int _maxTiles;
+
+    /// <summary>How far past a fragment's edge a mob still counts as about to step onto it.</summary>
+    private const float MobMargin = 0.5f;
+
+    /// <summary>Time a tick may spend judging fragments.</summary>
+    private static readonly TimeSpan Budget = TimeSpan.FromMilliseconds(4);
+
+    private readonly System.Diagnostics.Stopwatch _timer = new();
 
     public override void Initialize()
     {
@@ -39,18 +49,23 @@ public sealed partial class WGFragmentCleanupSystem : EntitySystem
         if (_pending.Count == 0)
             return;
 
-        foreach (var uid in _pending)
+        // A hull breaking up sheds hundreds of pieces at once; each is judged with a tile count and an area lookup, so
+        // the rest wait for the next tick once the budget is spent.
+        _timer.Restart();
+        var judged = 0;
+        while (judged < _pending.Count && (judged == 0 || _timer.Elapsed < Budget))
         {
+            var uid = _pending[judged++];
             if (TerminatingOrDeleted(uid) || !TryComp<MapGridComponent>(uid, out var grid))
                 continue;
 
-            if (!IsSmall((uid, grid)) || HasSomeoneAboard(uid))
+            if (!IsSmall((uid, grid)) || HasSomeoneAboard(uid) || HasSomeoneOver(uid))
                 continue;
 
             QueueDel(uid);
         }
 
-        _pending.Clear();
+        _pending.RemoveRange(0, judged);
     }
 
     /// <summary>Whether a grid has at most the configured number of tiles.</summary>
@@ -65,6 +80,18 @@ public sealed partial class WGFragmentCleanupSystem : EntitySystem
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Whether a mob is over or beside the grid without being on it yet, such as someone in space stepping onto a
+    /// tile they just placed. Deleting the grid would take them along once they land on it.
+    /// </summary>
+    private bool HasSomeoneOver(EntityUid uid)
+    {
+        var xform = Transform(uid);
+        _mobsOver.Clear();
+        _lookup.GetEntitiesIntersecting(xform.MapID, _lookup.GetWorldAABB(uid, xform).Enlarged(MobMargin), _mobsOver);
+        return _mobsOver.Count > 0;
     }
 
     private bool HasSomeoneAboard(EntityUid uid)

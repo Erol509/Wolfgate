@@ -1056,7 +1056,7 @@ entities:
       rot: 3.141592653589793 rad
       pos: -0.5,-6.5
       parent: 1
-- proto: ClosetWall
+- proto: CabinetWall
   entities:
   - uid: 234
     components:
@@ -1108,7 +1108,7 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
-- proto: DefibrillatorCabinet
+- proto: DefibrillatorCabinetFilled
   entities:
   - uid: 106
     components:

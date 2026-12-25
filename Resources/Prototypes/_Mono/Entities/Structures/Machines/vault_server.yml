@@ -2,7 +2,7 @@
   parent: BaseMachine
   id: DataChitStorageServer
   name: solarian data chit storage server
-  description: Contains approximately 500 data chits worth of confiscated data, often found within heavily armoured Solarian vaults. The Phaethon Dynasty would love to reclaim this.
+  description: Contains approximately 500 data chits worth of confiscated data, often found within heavily armoured UN vaults. The Phaethon Dynasty would love to reclaim this. # WOLFGATE(LoreBook): the UN name; was "Solarian"
   suffix: 500 DC
   components:
   - type: Sprite # pending a custom sprite
@@ -53,9 +53,10 @@
     anchored: true
   - type: Pullable
   - type: CurrencyInjectionOnSell
-    company: PDV
-    amount:
-      Doubloon: 150 # less than 1/3rd of if it's brought to Helios
+    injection:
+      company: PDV
+      amount:
+        Doubloon: 150 # less than 1/3rd of if it's brought to Helios
   - type: StaticPrice
     price: 300000 # too significant a part of the vault for the TSF to try bring to Halcyon. also gives civilians more of a reason to raid the vault
   - type: Contraband

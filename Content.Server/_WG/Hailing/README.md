@@ -8,7 +8,7 @@ can close the channel, and it drops if a pilot leaves the console, a console los
 
 A ship can be hailed if it has a powered shuttle console and this console's radar would show it: same map, inside
 `wg.hailing.range`, not cloaked. A ship hiding its label is listed, and announced to the ship it hails, as an unknown
-vessel. Tuning is in `HailingCVars`.
+vessel. Tuning is in `HailingCVars`. An active admin can hail again without waiting out the console's cooldown.
 
 Entry points: the server `HailingSystem`, which keeps the hail as a `HailConsoleComponent` on each console involved
 (only while it is hailing, ringing or connected) and sends each operator the other one past PVS range for the
@@ -63,6 +63,10 @@ hail after `AnswerDelay` with `AnswerAutomated`, greets the caller with one of i
 services add in `HailServiceGreetEvent`, and `Offer`s its grid's services (four at most) as answers. Picking one
 opens that service on the caller's helm; the answers come back when the window is closed, and the caller can type
 while it is open. `HailingSystem.SayToCaller` lets a service speak on a helm's call.
+
+A console that carries HailService itself can also be worked by a person: on a call there the hail window shows a button
+that offers the caller that service (`HailOfferServiceMessage`, `HailResponderSystem.OfferOwnService`). Other consoles
+don't show it.
 
 To offer a station service, put a shuttle console by an NPC with HailResponder and give the serving entity HailService.
 A station with a shuttle console should get `PreventPilot` so it can't be flown.

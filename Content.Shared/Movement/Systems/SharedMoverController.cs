@@ -36,6 +36,7 @@ namespace Content.Shared.Movement.Systems;
 /// </summary>
 public abstract partial class SharedMoverController : VirtualController
 {
+    [Dependency] private Content.Shared._WG.CharacterSize.SharedCharacterSizeSystem _sizes = default!; // WOLFGATE(CharacterSize)
     [Dependency] private   IConfigurationManager _configManager = default!;
     [Dependency] protected IGameTiming Timing = default!;
     [Dependency] private   ITileDefinitionManager _tileDefinitionManager = default!;
@@ -47,6 +48,7 @@ public abstract partial class SharedMoverController : VirtualController
     [Dependency] private   SharedContainerSystem _container = default!;
     [Dependency] private   SharedMapSystem _mapSystem = default!;
     [Dependency] private   SharedGravitySystem _gravity = default!;
+    [Dependency] private Content.Shared._WG.Liquids.WGLiquidSystem _wgLiquids = default!; // WOLFGATE(Liquids): climb out of recessed floors
     [Dependency] private   SharedTransformSystem _transform = default!;
     [Dependency] private   TagSystem _tags = default!;
     [Dependency] private   IEntityManager _entities = default!; // Delta V-NoShoesSilentFootstepsComponent
@@ -188,6 +190,8 @@ public abstract partial class SharedMoverController : VirtualController
         if (!XformQuery.TryComp(entity.Owner, out var xform))
             return;
 
+        WgTrackGrid(uid, xform); // WOLFGATE(GridMomentum): before the returns below, so a mob pulled off a ship keeps its speed
+
         RelayTargetQuery.TryComp(uid, out var relayTarget);
         var relaySource = relayTarget?.Source;
 
@@ -309,10 +313,24 @@ public abstract partial class SharedMoverController : VirtualController
             friction = Math.Min(friction, accel);
         friction = Math.Max(friction, _minDamping);
         var minimumFrictionSpeed = moveSpeedComponent?.MinimumFrictionSpeed ?? MovementSpeedModifierComponent.DefaultMinimumFrictionSpeed;
+        // WOLFGATE(GridMomentum) START: off a grid, slow down and push off relative to the grid the mob left, not the map
+        var wgFrame = WgGridFrame(uid, xform);
+        if (!weightless && !inAirHelpless)
+            wgFrame = Vector2.Zero;
+        velocity -= wgFrame;
+        // WOLFGATE END
         Friction(minimumFrictionSpeed, frameTime, friction, ref velocity);
 
         if (!weightless || touching)
             Accelerate(ref velocity, in wishDir, accel, frameTime);
+
+        velocity += wgFrame; // WOLFGATE(GridMomentum)
+
+        // WOLFGATE(Liquids) START: hold the mover inside the pool until the rim climb completes
+        if (tileDef is { WGBasinDepth: > 0 } && velocity != Vector2.Zero &&
+            !_wgLiquids.CanLeavePool((uid, mover), xform, tileDef, velocity * frameTime, wishDir))
+            velocity = Vector2.Zero;
+        // WOLFGATE END
 
         SetWishDir((uid, mover), wishDir);
 
@@ -354,18 +372,31 @@ public abstract partial class SharedMoverController : VirtualController
                 var soundModifier = mover.Sprinting ? InputMoverComponent.SprintingSoundModifier
                     : InputMoverComponent.WalkingSoundModifier;
 
+                // WOLFGATE(Numob) START: mobs hear sprinting footsteps
+                // An NPC holds no walk button: it walks when steering moves it only by its walk input.
+                var wgNpcWalking = mover.CurTickWalkMovement != Vector2.Zero && mover.CurTickSprintMovement == Vector2.Zero;
+                if (mover.Sprinting && !wgNpcWalking && !Timing.InPrediction)
+                {
+                    var wgStep = new Content.Shared._WG.Numob.MobFootstepEvent(uid);
+                    RaiseLocalEvent(ref wgStep);
+                }
+                // WOLFGATE END
+
                 var audioParams = sound.Params
                     .WithVolume(sound.Params.Volume + soundModifier)
                     .WithVariation(sound.Params.Variation ?? mobMover.FootstepVariation);
+                audioParams = _sizes.Footstep(uid, audioParams); // WOLFGATE(CharacterSize): scale the resolved step
 
                 // If we're a relay target then predict the sound for all relays.
                 if (relaySource != null)
                 {
-                    _audio.PlayPredicted(sound, uid, relaySource.Value, audioParams);
+                    // _audio.PlayPredicted(sound, uid, relaySource.Value, audioParams);
+                    _wgLightSound.PlayPredicted(sound, uid, relaySource.Value, audioParams); // WOLFGATE(Performance): footsteps make no sound entity
                 }
                 else
                 {
-                    _audio.PlayPredicted(sound, uid, uid, audioParams);
+                    // _audio.PlayPredicted(sound, uid, uid, audioParams);
+                    _wgLightSound.PlayPredicted(sound, uid, uid, audioParams); // WOLFGATE(Performance): footsteps make no sound entity
                 }
             }
         }
@@ -385,7 +416,9 @@ public abstract partial class SharedMoverController : VirtualController
             return;
 
         mover.Comp.WishDir = wishDir;
-        Dirty(mover);
+        // WOLFGATE(Performance): its state doesn't hold this, so only a client, resetting its prediction, marks it
+        if (_wgNet.IsClient)
+            Dirty(mover);
     }
 
     public void LerpRotation(EntityUid uid, InputMoverComponent mover, float frameTime)
@@ -412,7 +445,7 @@ public abstract partial class SharedMoverController : VirtualController
             mover.RelativeRotation = (mover.RelativeRotation + adjustment).FlipPositive();
             Dirty(uid, mover);
         }
-        else if (!angleDiff.Equals(Angle.Zero))
+        else if (!WgRotationSettled(mover)) // WOLFGATE(Performance): an angle off zero by a rounding error was resent every step
         {
             mover.RelativeRotation = mover.TargetRelativeRotation.FlipPositive();
             Dirty(uid, mover);
@@ -557,6 +590,10 @@ public abstract partial class SharedMoverController : VirtualController
             sound = moverModifier.FootstepSoundCollection;
             return sound != null;
         }
+
+        // WOLFGATE(Humanoid): a tail that stands in for the legs makes its own sound, shoes or not
+        if (_wgHumanoids.TryGetMarkingFootsteps(uid, out sound))
+            return true;
 
         if (_inventory.TryGetSlotEntity(uid, "shoes", out var shoes) &&
             FootstepModifierQuery.TryComp(shoes, out var modifier))

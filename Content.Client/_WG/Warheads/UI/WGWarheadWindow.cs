@@ -12,7 +12,7 @@ namespace Content.Client._WG.Warheads.UI;
 /// <summary>
 /// The warhead control panel: a status lamp row, a seven-segment countdown, and a section per fuze it has.
 /// </summary>
-public sealed class WGWarheadWindow : FancyWindow
+public sealed partial class WGWarheadWindow : FancyWindow
 {
     [Dependency] private IGameTiming _timing = default!;
 
@@ -59,7 +59,6 @@ public sealed class WGWarheadWindow : FancyWindow
     private readonly BoxContainer _impactSection = Section();
 
     private readonly GridContainer _specs = new() { Columns = 2, HorizontalExpand = true };
-    private readonly Label _footer = new() { HorizontalAlignment = HAlignment.Center };
 
     public WGWarheadWindow()
     {
@@ -69,8 +68,6 @@ public sealed class WGWarheadWindow : FancyWindow
 
         _classLabel.FontColorOverride = WGWarheadPalette.Hazard;
         _displayCaption.FontColorOverride = Color.Gray;
-        _footer.FontColorOverride = Color.Gray;
-        _footer.Text = Loc.GetString("wg-warhead-ui-footer");
 
         BuildTimerSection();
         BuildKeySection();
@@ -126,7 +123,6 @@ public sealed class WGWarheadWindow : FancyWindow
                 _impactSection,
                 Heading("wg-warhead-ui-specs-heading"),
                 _specs,
-                _footer,
             },
         };
 
@@ -403,9 +399,10 @@ public sealed class WGWarheadWindow : FancyWindow
         _display.Flash = state.State == WGWarheadState.Final;
         _displayCaption.Text = Loc.GetString(counting ? "wg-warhead-ui-caption-counting" : "wg-warhead-ui-caption-timer");
 
-        foreach (var button in _timerButtons)
+        for (var i = 0; i < _timerButtons.Count; i++)
         {
-            button.Disabled = !safe;
+            var delta = TimerSteps[i].Delta;
+            _timerButtons[i].Disabled = !safe || (delta < 0 && state.Timer + delta < state.MinTimer);
         }
 
         foreach (var child in _presetRow.Children)

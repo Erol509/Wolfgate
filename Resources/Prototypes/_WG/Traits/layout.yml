@@ -4,11 +4,7 @@
   groups:
   - name: wg-trait-group-toughness
     traits:
-    - Vigor
-    - Tenacity
-    - WillToLive
     - Steadfast
-    - DermalArmor
   - name: wg-trait-group-healing
     traits:
     - PlateletFactories
@@ -26,13 +22,12 @@
   - name: wg-trait-group-augments
     traits:
     - PrybarProsthetics
-    - BionicLegs
     - BionicSpinarette
+    - WGNeuralJack
     - StrikingCalluses
   - name: wg-trait-group-skills
     traits:
     - Thieving
-    - TrapAvoider
     - SelfAware
     - Voracious
     - Helmsmanship
@@ -44,13 +39,18 @@
     traits:
     - Lethargy
     - GlassJaw
-    - WillToDie
-    - Feeble
-    - OsteogenesisImperfecta
-    - Hemophilia
     - WGFragility
-    - Redshirt
+    - WGFaintOfHeart
     - Uncloneable
+  - name: wg-trait-group-habits
+    traits:
+    - WGDependentStimulant
+    - WGDependentOpioid
+    - WGDependentEmpathogen
+    - WGDependentCannabinoid
+    - WGDependentNicotine
+    - WGDependentAphrodisiac
+    - WGDependentAlcohol
   - name: wg-trait-group-light-sensitivity
     traits:
     - MildLightSensitivity
@@ -60,6 +60,7 @@
     traits:
     - Ironman
     - Heretic
+    - WGShelfBorn
 
 - type: wgTraitLayout
   id: Disabilities
@@ -95,13 +96,24 @@
     - WGPseudobulbarAffect
     - Snoring
     - WGPhotographer
+    - WGPettable
+    - WGTouchAverse
   - name: wg-trait-group-body
     traits:
-    - HighPainThreshold
     - LightweightDrunk
     - WGIlluminated
     - WGHemophagia
     - WGHemophagiaMasquerade
+    - WGTheobromineTolerance
+    - WGGoldenNightEyes
+    - WGClearThrough
+  - name: wg-trait-group-study
+    traits:
+    - WGStudyMedicine
+    - WGStudyStars
+    - WGStudyLife
+    - WGStudyMachines
+    - WGStudyHistory
 
 - type: wgTraitLayout
   id: SpeechTraits
@@ -131,6 +143,9 @@
     - Liar
     - WGCanineTraits
     - WGAvianTraits
+    - WGReptilianTraits
+    - StiltedSpeech
+    - NoContractions
 
 - type: wgTraitLayout
   id: LanguageTraits
@@ -142,11 +157,16 @@
     - SignLanguage
     - SiikMaas
     - NovuNederic
-    - MonoNekomimetic
     - MonoElyran
     - MonoCanilunzt
     - MonoFelyaic
     - MonoClassical
+    - MonoMoffic
+    - MonoScratch
+    - MonoSqueakish
+    - MonoNovaCygniClassical
+    - MonoDraconic
+    - MonoAzaziba
   - name: wg-trait-group-language-drawbacks
     traits:
     - Foreigner
@@ -154,3 +174,34 @@
 - type: wgTraitLayout
   id: Height
   priority: 5
+
+- type: wgTraitLayout
+  id: WGAllergies
+  priority: 6
+  groups:
+  - name: wg-trait-group-allergy-severity
+    traits:
+    - WGAllergyMild
+    - WGAllergySevere
+  - name: wg-trait-group-allergy-food
+    traits:
+    - WGAllergyDairy
+    - WGAllergyEgg
+    - WGAllergyWheat
+    - WGAllergySoy
+    - WGAllergyChocolate
+    - WGAllergyGarlic
+    - WGAllergyChilli
+    - WGAllergyCitrus
+    - WGAllergyAlcohol
+    - WGAllergyNicotine
+  - name: wg-trait-group-allergy-medicine
+    traits:
+    - WGAllergyBicaridine
+    - WGAllergyKelotane
+    - WGAllergyDylovene
+    - WGAllergyInaprovaline
+    - WGAllergyTricordrazine
+    - WGAllergyAntibiotic
+    - WGAllergyPainkiller
+    - WGAllergyOpiate

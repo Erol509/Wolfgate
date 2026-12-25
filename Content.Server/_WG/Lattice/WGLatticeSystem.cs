@@ -68,12 +68,21 @@ public sealed partial class WGLatticeSystem : EntitySystem
             _fading.Clear();
             _implosions.Clear();
             _unstrungAt.Clear();
+            _latticeWaves.Clear();
+            _nextRally.Clear();
+            _nextBurn.Clear();
+            _rejects.Clear();
+            _rejected.Clear();
+            _loosed.Clear();
+            _damagedParts.Clear();
         });
         InitializeStations();
         InitializeDefence();
         InitializeFtl();
         InitializeRelayFuel();
         InitializeEndgame();
+        InitializeRejection();
+        InitializeWrath();
     }
 
     public override void Update(float frameTime)
@@ -81,6 +90,9 @@ public sealed partial class WGLatticeSystem : EntitySystem
         base.Update(frameTime);
         UpdateDefence(frameTime);
         HoldBarriers();
+        UpdateRejection();
+        ReseatCores();
+        UpdateMending();
         HoldScions();
         UpdateImplosions();
 
@@ -202,6 +214,12 @@ public sealed partial class WGLatticeSystem : EntitySystem
         return BandOf(point, out _)?.Yield ?? 1f;
     }
 
+    /// <summary>Exotic matter shards per vein a rock broken at a point drops, on average. Zero outside the Coda.</summary>
+    public float ExoticAt(MapCoordinates point)
+    {
+        return BandOf(point, out _)?.Exotic ?? 0f;
+    }
+
     /// <summary>
     /// Drops the exotic matter a rock of this many veins holds, if the band where it broke has any: at the rock, or at
     /// <paramref name="dropAt"/> when the loot goes straight to a ship drill.
@@ -229,6 +247,13 @@ public sealed partial class WGLatticeSystem : EntitySystem
         {
             into.Add(new MapCoordinates(Vector2.Zero, xform.MapID));
         }
+    }
+
+    /// <summary>Whether a point lies inside the ring of primary anchors round the map's origin, or within a margin outside it.</summary>
+    public bool NearRing(MapId map, Vector2 point, float margin)
+    {
+        return _maps.TryGetMap(map, out var uid) && TryComp<WGLatticeFieldComponent>(uid, out var field)
+               && _proto.TryIndex(field.Profile, out var profile) && point.Length() < profile.AnchorRadius + margin;
     }
 
     /// <summary>Whether a point is within a distance of any reality anchor on its map: a primary core, Central's or a relay.</summary>
@@ -342,6 +367,8 @@ public sealed partial class WGLatticeSystem : EntitySystem
             var rate = WGLatticeMath.DriftRate(band, depth);
             if (rate > 0f && TryComp<WGLatticeShelterComponent>(carrier, out var shelter))
                 rate *= 1f - Math.Clamp(shelter.Shelter, 0f, 1f);
+            if (rate > 0f)
+                rate *= GainMultiplier(aboard);
 
             // Each band has its ceiling: only the Coda takes Drift to the top, and coming back in lets it ease down.
             var cap = band.MaxDrift >= 0f ? Math.Min(band.MaxDrift, profile.DriftMax) : profile.DriftMax;
@@ -350,10 +377,11 @@ public sealed partial class WGLatticeSystem : EntitySystem
                 : Math.Clamp(drift.Drift + rate * seconds, 0f, cap);
             Soak(carrier, drift, index, profile, seconds);
             var level = (int) (drift.Drift / WGDriftComponent.LevelStep);
-            if (drift.Band != index || drift.Level != level || MathF.Abs(drift.Depth - depth) >= 0.05f || drift.NoFtl == band.Ftl)
+            var noFtl = !band.Ftl || FtlDeadBeneath(map, position, map.Comp, profile);
+            if (drift.Band != index || drift.Level != level || MathF.Abs(drift.Depth - depth) >= 0.05f || drift.NoFtl != noFtl)
             {
                 drift.Band = index;
-                drift.NoFtl = !band.Ftl;
+                drift.NoFtl = noFtl;
                 drift.Level = level;
                 drift.Depth = depth;
                 Dirty(carrier, drift);
@@ -400,6 +428,11 @@ public sealed partial class WGLatticeSystem : EntitySystem
     private bool TryGetCarrier(EntityUid mob, EntityUid sector, out EntityUid carrier, out Vector2 position)
     {
         var xform = Transform(mob);
+        // A vehicle's crew sit on its interior map and go wherever the vehicle is.
+        if (TryComp<Content.Shared._WG.Vehicles.Core.VehicleInteriorLinkComponent>(xform.MapUid, out var link)
+            && link.Vehicle != mob && Exists(link.Vehicle) && !TerminatingOrDeleted(link.Vehicle))
+            return TryGetCarrier(link.Vehicle, sector, out carrier, out position);
+
         carrier = xform.GridUid ?? mob;
         position = default;
         if (xform.MapUid is not { } map)
@@ -441,10 +474,31 @@ public sealed partial class WGLatticeSystem : EntitySystem
         return !TerminatingOrDeleted(body);
     }
 
+    /// <summary>The anchors gathered last whose hold doesn't mend FTL drives.</summary>
+    private readonly List<(Vector2 Position, float Strength)> _unmending = new();
+
+    /// <summary>The map whose anchors were gathered last.</summary>
+    private EntityUid _gathered;
+
+    /// <summary>Whether drives are dead at a point of a map; a well that doesn't mend drives leaves them dead.</summary>
+    private bool FtlDeadBeneath(EntityUid map, Vector2 position, WGLatticeFieldComponent field, WGLatticeProfilePrototype profile)
+    {
+        if (_gathered != map)
+            GatherAnchors(map);
+
+        if (_unmending.Count == 0 || profile.Bands.Count == 0)
+            return false;
+
+        var beneath = WGLatticeMath.Field(position, _anchors, profile.Reach) - WGLatticeMath.Field(position, _unmending, profile.Reach);
+        return !profile.Bands[Math.Min(WGLatticeMath.Band(beneath, field.Thresholds), profile.Bands.Count - 1)].Ftl;
+    }
+
     private void GatherAnchors(EntityUid map)
     {
         _anchors.Clear();
+        _unmending.Clear();
         _primaries = 0;
+        _gathered = map;
 
         // Unstrung, only a mobile relay still holds; a station's own anchor doesn't. What held fades out below.
         var unstrung = TryComp<WGLatticeFieldComponent>(map, out var field) && field.Unstrung;
@@ -456,6 +510,8 @@ public sealed partial class WGLatticeSystem : EntitySystem
 
             // Secondary anchors carry their strength negated: they hold a local well, not the bands.
             _anchors.Add((_transform.GetWorldPosition(xform), anchor.Primary ? anchor.Strength : -anchor.Strength));
+            if (!anchor.MendsFtl)
+                _unmending.Add(_anchors[^1]);
             if (anchor.Primary)
                 _primaries++;
         }

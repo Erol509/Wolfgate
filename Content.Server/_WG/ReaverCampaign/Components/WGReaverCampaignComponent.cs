@@ -50,6 +50,10 @@ public sealed partial class WGReaverCampaignComponent : Component
     [ViewVariables]
     public int Funding;
 
+    /// <summary>Value of tagged goods sold on pallets that hasn't made up a whole crate yet.</summary>
+    [ViewVariables]
+    public double FundingGoods;
+
     /// <summary>Funding payouts the Reavers have spent this round.</summary>
     [ViewVariables]
     public int Funded;
@@ -69,6 +73,10 @@ public sealed partial class WGReaverCampaignComponent : Component
     /// <summary>Since when each crewed player ship has been in held space.</summary>
     [ViewVariables]
     public Dictionary<EntityUid, TimeSpan> InsideSince = new();
+
+    /// <summary>Hulls boarders took from the campaign, and when patrols are next sent after each.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, TimeSpan> Stolen = new();
 
     /// <summary>When each player ship may next be intercepted.</summary>
     [ViewVariables]

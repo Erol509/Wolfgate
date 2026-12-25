@@ -1,10 +1,14 @@
 #nullable enable
+using Content.Shared._Mono.Store;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._Mono.Cargo;
 using Content.Server._Mono.Store.Components;
+using Content.Server._NF.Bank;
+using Content.Server._NF.SectorServices;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Cargo.Systems;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.BUI;
@@ -17,7 +21,10 @@ using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.CargoSales;
 
-/// <summary>A pallet over a MaxPerSale limit is refused whole, and appraising a pallet changes nothing on the goods.</summary>
+/// <summary>
+/// A pallet over a MaxPerSale limit is refused whole, appraising a pallet changes nothing on the goods, and taxed
+/// goods pay their tax inside a container.
+/// </summary>
 [TestFixture]
 [TestOf(typeof(CargoSystem))]
 public sealed class SaleLimitTest
@@ -30,12 +37,12 @@ public sealed class SaleLimitTest
     private static Setup Build(IEntityManager entMan, TestMapData map)
     {
         var pad = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
-        var pallet = entMan.SpawnEntity("CargoPalletSell", pad);
+        var pallet = entMan.SpawnAttachedTo("CargoPalletSell", pad);
         var xform = entMan.GetComponent<TransformComponent>(pallet);
         if (!xform.Anchored)
             entMan.System<SharedTransformSystem>().AnchorEntity((pallet, xform));
 
-        var console = entMan.SpawnEntity("ComputerPalletConsole", pad);
+        var console = entMan.SpawnAttachedTo("ComputerPalletConsole", pad);
         return new Setup(console, map.Grid.Owner, pad);
     }
 
@@ -61,8 +68,8 @@ public sealed class SaleLimitTest
         await server.WaitAssertion(() =>
         {
             var setup = Build(entMan, map);
-            var goods = Enumerable.Range(0, Limit + 1).Select(_ => entMan.SpawnEntity(Limited, setup.Pad)).ToList();
-            var other = entMan.SpawnEntity("CrateTradeSecureHigh", setup.Pad);
+            var goods = Enumerable.Range(0, Limit + 1).Select(_ => entMan.SpawnAttachedTo(Limited, setup.Pad)).ToList();
+            var other = entMan.SpawnAttachedTo("CrateTradeSecureHigh", setup.Pad);
             var good = entMan.GetComponent<WGTradeCrateMarketComponent>(other).Good;
             var pressure = market.Pressure(setup.Grid, good);
             var stacks = Stacks(entMan);
@@ -105,15 +112,56 @@ public sealed class SaleLimitTest
         await server.WaitAssertion(() =>
         {
             var setup = Build(entMan, map);
-            var crate = entMan.SpawnEntity("CrateGenericSteel", setup.Pad);
+            var crate = entMan.SpawnAttachedTo("CrateGenericSteel", setup.Pad);
             for (var i = 0; i <= Limit; i++)
             {
-                var item = entMan.SpawnEntity(Limited, setup.Pad);
+                var item = entMan.SpawnAttachedTo(Limited, setup.Pad);
                 Assert.That(storage.Insert(item, crate), "The crate should take the crystal.");
             }
 
             Sell(entMan, setup);
             Assert.That(entMan.EntityExists(crate), "A crate over the limit must be refused.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A taxed good pays the same tax inside an untaxed crate as it does loose.</summary>
+    [Test]
+    public async Task TaxedGoodsInsideContainersPayTax()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var storage = entMan.System<SharedEntityStorageSystem>();
+        var bank = entMan.System<BankSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var setup = Build(entMan, map);
+            // The sector bank only exists once a station hosts the sector services.
+            var host = entMan.SpawnAttachedTo(null, setup.Pad.Offset(new System.Numerics.Vector2(5f, 5f)));
+            entMan.AddComponent<StationSectorServiceHostComponent>(host);
+
+            int BlackMarket()
+            {
+                Assert.That(bank.TryGetBalance(SectorBankAccount.BlackMarket, out var balance));
+                return balance;
+            }
+
+            var start = BlackMarket();
+            entMan.SpawnAttachedTo(Limited, setup.Pad);
+            Sell(entMan, setup);
+            var loose = BlackMarket() - start;
+            Assert.That(loose, Is.GreaterThan(0), "A loose crystal pays the black market its share.");
+
+            var crate = entMan.SpawnAttachedTo("CrateGenericSteel", setup.Pad);
+            Assert.That(storage.Insert(entMan.SpawnAttachedTo(Limited, setup.Pad), crate));
+            Sell(entMan, setup);
+            Assert.That(entMan.EntityExists(crate), Is.False);
+            Assert.That(BlackMarket() - start - loose, Is.EqualTo(loose), "A crated one pays the same.");
+            entMan.DeleteEntity(host);
         });
 
         await pair.CleanReturnAsync();
@@ -131,7 +179,7 @@ public sealed class SaleLimitTest
         await server.WaitAssertion(() =>
         {
             var setup = Build(entMan, map);
-            var goods = Enumerable.Range(0, Limit + 1).Select(_ => entMan.SpawnEntity(Limited, setup.Pad)).ToList();
+            var goods = Enumerable.Range(0, Limit + 1).Select(_ => entMan.SpawnAttachedTo(Limited, setup.Pad)).ToList();
 
             entMan.EventBus.RaiseLocalEvent(setup.Console, new CargoPalletAppraiseMessage());
             Assert.That(ui.TryGetUiState<CargoPalletConsoleInterfaceState>(setup.Console, CargoPalletConsoleUiKey.Sale, out var refused));
@@ -161,7 +209,7 @@ public sealed class SaleLimitTest
             var goods = new List<EntityUid>();
             foreach (var limit in new[] { 0, 1, 0, 5 })
             {
-                var item = entMan.SpawnEntity(Limited, setup.Pad);
+                var item = entMan.SpawnAttachedTo(Limited, setup.Pad);
                 var alert = entMan.GetComponent<SoldAlertComponent>(item);
                 alert.GroupId = "WGTestGroup";
                 alert.MaxPerSale = limit;
@@ -190,10 +238,13 @@ public sealed class SaleLimitTest
             var comps = new List<CurrencyInjectionOnSellComponent>();
             for (var i = 0; i < 3; i++)
             {
-                var item = entMan.SpawnEntity(Limited, setup.Pad);
+                var item = entMan.SpawnAttachedTo(Limited, setup.Pad);
                 var comp = entMan.AddComponent<CurrencyInjectionOnSellComponent>(item);
-                comp.Company = "PDV";
-                comp.Amount = new Dictionary<string, FixedPoint2> { ["Doubloon"] = 10 };
+                comp.Injection = new CurrencyInjection
+                {
+                    Company = "PDV",
+                    Amount = new Dictionary<string, FixedPoint2> { ["Doubloon"] = 10 },
+                };
                 comps.Add(comp);
             }
 
@@ -204,7 +255,7 @@ public sealed class SaleLimitTest
 
             foreach (var comp in comps)
             {
-                Assert.That(comp.Amount["Doubloon"], Is.EqualTo(FixedPoint2.New(10)));
+                Assert.That(comp.Injection.Amount["Doubloon"], Is.EqualTo(FixedPoint2.New(10)));
             }
         });
 

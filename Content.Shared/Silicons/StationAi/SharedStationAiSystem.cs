@@ -29,6 +29,8 @@ using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared._CorvaxNext.Silicons.Borgs;
+using Content.Shared._WG.Performance; // WOLFGATE(Performance)
+using Content.Shared._WG.Cyborgs; // WOLFGATE(Cyborgs)
 
 namespace Content.Shared.Silicons.StationAi;
 
@@ -167,6 +169,15 @@ public abstract partial class SharedStationAiSystem : EntitySystem
     {
         if (!HasComp<StationAiHeldComponent>(args.Actor))
             return;
+
+        // WOLFGATE(Performance) START: camera vision is worked out only on the tick the player's windows are checked
+        // Same tick and period as SharedInteractionSystem.HandleUserInterfaceRangeCheck, which passes the rest.
+        if (_net.IsServer && !WGTickSpread.Due(args.Actor.Owner, _timing.CurTick, 5))
+        {
+            args.Result = BoundUserInterfaceRangeResult.Pass;
+            return;
+        }
+        // WOLFGATE END
 
         args.Result = BoundUserInterfaceRangeResult.Fail;
 
@@ -383,7 +394,10 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         ent.Comp.Remote = isRemote;
 
-        EntityCoordinates? coords = ent.Comp.RemoteEntity != null ? Transform(ent.Comp.RemoteEntity.Value).Coordinates : null;
+        // WOLFGATE(Cyborgs) START: a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
+        // EntityCoordinates? coords = ent.Comp.RemoteEntity != null ? Transform(ent.Comp.RemoteEntity.Value).Coordinates : null;
+        EntityCoordinates? coords = ent.Comp.RemoteEntity is { } remote && !TerminatingOrDeleted(remote) ? Transform(remote).Coordinates : null;
+        // WOLFGATE END
 
         // Attach new eye
         ClearEye(ent);
@@ -417,6 +431,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         if (proto != null)
         {
             ent.Comp.RemoteEntity = SpawnAtPosition(proto, coords.Value);
+            EnsureComp<WGAiEyeComponent>(ent.Comp.RemoteEntity.Value).Core = ent; // WOLFGATE(Cyborgs): the core hears when its eye is deleted
             Dirty(ent);
         }
 
@@ -541,6 +556,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
         entity.Comp.Enabled = value;
         Dirty(entity);
+
+        // WOLFGATE(Cyborgs) START: a cut AI wire also takes away the window an AI has open
+        if (!value)
+            WGCloseAiWindows(entity);
+        // WOLFGATE END
 
         return true;
     }

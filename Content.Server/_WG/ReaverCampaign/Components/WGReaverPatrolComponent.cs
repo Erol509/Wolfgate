@@ -24,9 +24,13 @@ public sealed partial class WGReaverPatrolComponent : Component
     [ViewVariables]
     public Vector2 LastSeen;
 
-    /// <summary>Whether it was called back to defend its stronghold.</summary>
+    /// <summary>Whether it was called back to defend a stronghold.</summary>
     [ViewVariables]
     public bool Recalled;
+
+    /// <summary>The stronghold it was called back to, which need not be the one that sent it.</summary>
+    [ViewVariables]
+    public EntityUid? RecalledTo;
 
     /// <summary>The player ship it was sent to intercept, if any.</summary>
     [ViewVariables]
@@ -47,6 +51,10 @@ public sealed partial class WGReaverPatrolComponent : Component
     /// <summary>Since when the intercepted ship has been more than three cells off.</summary>
     [ViewVariables]
     public TimeSpan? TargetFarSince;
+
+    /// <summary>Whether it hunts a hull boarders took from the campaign: followed anywhere, never leashed back.</summary>
+    [ViewVariables]
+    public bool Recovering;
 
     /// <summary>Whether it was sent out from a stronghold under attack, to hunt the ship that hit it and fly home.</summary>
     [ViewVariables]

@@ -54,6 +54,54 @@
     state: back_stripe_head
 
 - type: marking
+  id: WGMeridianMarkingBatHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: bat_head
+
+- type: marking
+  id: WGMeridianMarkingBeeHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: bee_head
+
+- type: marking
+  id: WGMeridianMarkingBellySlimHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: belly_slim_head
+
+- type: marking
   id: WGMeridianMarkingBlankRoundFaceUseWithMonsterMouthHead
   bodyPart: Head
   markingCategory: Head
@@ -190,6 +238,22 @@
     state: dalmatian_head
 
 - type: marking
+  id: WGMeridianMarkingDatasharkHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: datashark_head
+
+- type: marking
   id: WGMeridianMarkingDeathheadGrayscaleHead
   bodyPart: Head
   markingCategory: Head
@@ -314,6 +378,22 @@
     state: fennec_head
 
 - type: marking
+  id: WGMeridianMarkingFloofHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: floof_head
+
+- type: marking
   id: WGMeridianMarkingFlushedCheeksHead
   bodyPart: Head
   markingCategory: Head
@@ -388,6 +468,22 @@
     state: guilmon_mark_head
 
 - type: marking
+  id: WGMeridianMarkingHarlequinHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: harlequin_head
+
+- type: marking
   id: WGMeridianMarkingHarlequinReversedHead
   bodyPart: Head
   markingCategory: Head
@@ -418,6 +514,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_head.rsi
     state: hawk_head
+
+- type: marking
+  id: WGMeridianMarkingHuskyHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: husky_head
 
 - type: marking
   id: WGMeridianMarkingHyenaHead
@@ -506,6 +618,20 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_head.rsi
     state: lightbearer_head
+
+- type: marking
+  id: WGMeridianMarkingLoversGrayscaleHead
+  bodyPart: Head
+  markingCategory: Head
+  speciesRestriction: [Avali, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, Shadekin, Skeleton, Skrell, SlimePerson, Vulpkanin, WGCanine]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_head.rsi
+    state: lovers_grayscale_head
 
 - type: marking
   id: WGMeridianMarkingMonsterMouthHead

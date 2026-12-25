@@ -33,7 +33,7 @@ namespace Content.Server._WG.Remade.Siege;
 /// corruption, carrying Remade. A flesh ship near its anchor bleeds the anchor's shield, then the core once the shield is
 /// down, and puts boarding parties on the station. The anchor's own defence answers it.
 /// </summary>
-public sealed class WGSiegeSystem : EntitySystem
+public sealed partial class WGSiegeSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -51,6 +51,7 @@ public sealed class WGSiegeSystem : EntitySystem
     [Dependency] private WGEncounterSchedulerSystem _scheduler = default!;
     [Dependency] private WGEncounterSystem _encounters = default!;
     [Dependency] private WGLatticeSystem _lattice = default!;
+    [Dependency] private Content.Server._WG.Ghost.GhostNoticeSystem _ghostNotice = default!;
 
     private const string FleetPrototype = "WGEncounterNecroticFleet";
     private static readonly TimeSpan TickRate = TimeSpan.FromSeconds(1);
@@ -79,6 +80,7 @@ public sealed class WGSiegeSystem : EntitySystem
     /// <summary>Most boarders alive on one station from one ship, and how far from the core they land, in tiles.</summary>
     private const int MaxBoarders = 6;
     private const int BoardReach = 12;
+    private static readonly TimeSpan BoardRetry = TimeSpan.FromSeconds(1);
 
     private TimeSpan _next;
 
@@ -282,6 +284,7 @@ public sealed class WGSiegeSystem : EntitySystem
                 Overgrow(state.Grid);
                 _meta.SetEntityName(state.Grid, Loc.GetString("wg-siege-ship-name"));
                 _shuttle.SetIFFColor(state.Grid, FleshColor);
+                _ghostNotice.Notify(state.Grid, Content.Server._WG.Ghost.GhostNoticeKind.Monolith, Loc.GetString("wg-ghost-notice-flesh-ship", ("anchor", core)));
             }
 
             return true;
@@ -377,8 +380,8 @@ public sealed class WGSiegeSystem : EntitySystem
 
             if (now >= ship.NextBoard)
             {
-                ship.NextBoard = now + TimeSpan.FromSeconds(_config.GetCVar(WGSiegeCVars.BoardInterval));
-                Board(ship);
+                // A boarding that found no open floor tries again shortly instead of a full interval later.
+                ship.NextBoard = now + (Board(ship) ? TimeSpan.FromSeconds(_config.GetCVar(WGSiegeCVars.BoardInterval)) : BoardRetry);
             }
         }
     }
@@ -407,13 +410,17 @@ public sealed class WGSiegeSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Puts two Remade on open floor near the core, while the ship has fewer than its share alive there.</summary>
-    private void Board(WGNecroticShipComponent ship)
+    /// <summary>
+    /// Puts two Remade on open floor near the core, while the ship has fewer than its share alive there.
+    /// False when it wanted to board and found no floor.
+    /// </summary>
+    private bool Board(WGNecroticShipComponent ship)
     {
         ship.Boarders.RemoveAll(b => TerminatingOrDeleted(b) || _mobs.IsDead(b));
         if (ship.Boarders.Count >= MaxBoarders || !TryComp<MapGridComponent>(ship.Station, out var grid))
-            return;
+            return true;
 
+        var landed = false;
         var centre = _maps.TileIndicesFor(ship.Station, grid, Transform(ship.Core).Coordinates);
         for (var i = 0; i < 2 && ship.Boarders.Count < MaxBoarders; i++)
         {
@@ -424,10 +431,13 @@ public sealed class WGSiegeSystem : EntitySystem
                     || _turf.IsTileBlocked(tileRef, Content.Shared.Physics.CollisionGroup.MobMask))
                     continue;
 
-                var boarder = Spawn(_random.Pick(Boarders), _maps.GridTileToLocal(ship.Station, grid, tile));
+                var boarder = SpawnAttachedTo(_random.Pick(Boarders), _maps.GridTileToLocal(ship.Station, grid, tile));
                 ship.Boarders.Add(boarder);
+                landed = true;
                 break;
             }
         }
+
+        return landed;
     }
 }

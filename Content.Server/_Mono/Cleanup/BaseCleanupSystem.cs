@@ -36,6 +36,11 @@ public abstract partial class BaseCleanupSystem<TComp> : EntitySystem
     {
         base.Update(frameTime);
 
+        // WOLFGATE(Cleanup) START: an interval cvar of zero or less turns this system's passes off
+        if (WGSkipPasses())
+            return;
+        // WOLFGATE END
+
         // delete one queued entity per update
         if (_checkQueue.Count != 0)
         {
@@ -70,8 +75,10 @@ public abstract partial class BaseCleanupSystem<TComp> : EntitySystem
             return;
         var interval = !_doDebug ? _cleanupInterval : _debugCleanupInterval;
         _nextCleanup = curTime + interval;
+        _wgPassStep = _cleanupInterval; // WOLFGATE(Cleanup): the time this pass stands for, whatever the cvar does meanwhile
 
         _checkQueue.Clear();
+        var wgWalk = System.Diagnostics.Stopwatch.GetTimestamp(); // WOLFGATE(Cleanup): see the log line below
         // queue the next batch
         var query = EntityQueryEnumerator<TComp>();
         while (query.MoveNext(out var uid, out _))
@@ -81,18 +88,21 @@ public abstract partial class BaseCleanupSystem<TComp> : EntitySystem
         if (_checkQueue.Count != 0)
             _cleanupDeferDuration = interval * 0.9 / _checkQueue.Count;
 
-        Log.Debug($"Ran cleanup queue, found: {_checkQueue.Count}, deleting over {_cleanupDeferDuration}");
+        // WOLFGATE(Cleanup) START: at info and with the time, since this walk is the one part of a pass that takes a single tick
+        // Log.Debug($"Ran cleanup queue, found: {_checkQueue.Count}, deleting over {_cleanupDeferDuration}");
+        Log.Info($"Ran cleanup queue, found: {_checkQueue.Count} in {System.Diagnostics.Stopwatch.GetElapsedTime(wgWalk).TotalMilliseconds:0} ms, deleting over {_cleanupDeferDuration}");
+        // WOLFGATE END
     }
 
     protected void CleanupEnt(EntityUid uid)
     {
         var coord = Transform(uid).Coordinates;
         var world = _transform.ToMapCoordinates(coord);
-        if (_doLog)
+        if (_doLog && WGLogsEach) // WOLFGATE(Cleanup): space cleanup deletes hundreds a pass, so it logs only their count
             Log.Info($"Cleanup deleting entity {ToPrettyString(uid)} at {coord} (world {world})");
 
         _delCount += 1;
-        QueueDel(uid);
+        WGDelete(uid); // WOLFGATE(Cleanup): grid cleanup deletes a hull over several ticks; was QueueDel(uid)
     }
 
     protected abstract bool ShouldEntityCleanup(EntityUid uid);

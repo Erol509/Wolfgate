@@ -1,6 +1,6 @@
 # ShipAccess
 
-Owners select Private, Crew or (on company ships) Faction from the console access mode selector. Crew adds the linked crew's issued ID cards to default readers without granting ownership. The per-door Crew rule admits only owners and that crew, regardless of ship mode or lock state. Scenario ships link at launch; an owner in a spawned crew can also select Crew on another ship to link it. Crew credentials update on arrival, leaving and respawning, survive temporary disconnects, and stay separate from explicit guest permissions. Resale clears the link.
+Owners select Private, Crew or (on company ships) Faction from the console access mode selector. Crew adds the linked crew's issued ID cards to default readers without granting ownership. The per-door Crew rule admits only owners and that crew, regardless of ship mode or lock state. Scenario ships link at launch; an owner in a spawned crew can also select Crew on another ship to link it. Crew credentials update on arrival, leaving and respawning, survive temporary disconnects, and stay separate from explicit guest permissions. Resale clears the link. Public is a mode only staff set, from Shipmaster: every door without a rule of its own admits anyone, locked ship or not, while lockers stay as they were; the console lists it only while it is on, so the owner can switch away from it.
 
 Per-card access control for purchased ships, built on the normal airlock access system: every door, locker and
 lockable button on the ship is gated by its own access reader (an airlock's door electronics), and this module
@@ -136,6 +136,14 @@ and `ShipAccessKeypadWindow` (the keypad). The `WGShipLocked` access level is in
 `Resources/Prototypes/_WG/ShipAccess/access.yml`. The admin vessel spawner and ERT builder
 (`Content.Server/_WG/Administration`) register their ships through `SetupRegisteredShip` and `AddOwnerUser`.
 
+## Zones
+
+A commanded ship (ShipCommand) groups its doors into zones: a door names its zone in
+`WGDoorAccessRuleComponent.Zone`, saved with the grid. Switching a zone gives its doors Public, Sealed or the
+Zone rule (`ApplyZoneRule`). A Zone door's reader holds the owner keys plus whatever the grid answers to
+`WGDoorZoneKeysEvent`; with no answer, only the owner. The access tab shows a zone's doors in their own colour
+with no rule picker, the server refuses per-door edits to them, and the All doors control skips them.
+
 A ship that breaks apart keeps its helm lock on every piece (`WGShipGridLockSplitSystem`), so a wreck's owner isn't
 shut out of a helm that ended up on a broken-off section.
 
@@ -146,13 +154,16 @@ shut out of a helm that ended up on a broken-off section.
 
 ### Server
 
+- [`Content.Server/_WG/ShipAccess/WGDoorZoneKeysEvent.cs`](WGDoorZoneKeysEvent.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessCodeComponent.cs`](WGShipAccessCodeComponent.cs)
+- [`Content.Server/_WG/ShipAccess/WGShipAccessHold.cs`](WGShipAccessHold.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Ai.cs`](WGShipAccessServerSystem.Ai.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Codes.cs`](WGShipAccessServerSystem.Codes.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Console.cs`](WGShipAccessServerSystem.Console.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Crew.cs`](WGShipAccessServerSystem.Crew.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.cs`](WGShipAccessServerSystem.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Doors.cs`](WGShipAccessServerSystem.Doors.cs)
+- [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Owners.cs`](WGShipAccessServerSystem.Owners.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Readers.cs`](WGShipAccessServerSystem.Readers.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipAccessServerSystem.Stations.cs`](WGShipAccessServerSystem.Stations.cs)
 - [`Content.Server/_WG/ShipAccess/WGShipGridLockSplitSystem.cs`](WGShipGridLockSplitSystem.cs)
@@ -165,6 +176,7 @@ shut out of a helm that ended up on a broken-off section.
 - [`Content.Shared/_WG/ShipAccess/WGShipAccessEvents.cs`](../../../Content.Shared/_WG/ShipAccess/WGShipAccessEvents.cs)
 - [`Content.Shared/_WG/ShipAccess/WGShipAccessSystem.cs`](../../../Content.Shared/_WG/ShipAccess/WGShipAccessSystem.cs)
 - [`Content.Shared/_WG/ShipAccess/WGShipAiAccessSystem.cs`](../../../Content.Shared/_WG/ShipAccess/WGShipAiAccessSystem.cs)
+- [`Content.Shared/_WG/ShipAccess/WGShipManagerEvent.cs`](../../../Content.Shared/_WG/ShipAccess/WGShipManagerEvent.cs)
 
 ### Client
 
@@ -183,6 +195,7 @@ shut out of a helm that ended up on a broken-off section.
 - [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessAiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessAiTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessCodeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessCodeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessCrewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessCrewTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessDeadStationKeyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessDeadStationKeyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessDoorRuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessDoorRuleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessOwnerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessOwnerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAccess/ShipAccessTest.cs)
@@ -212,6 +225,9 @@ shut out of a helm that ended up on a broken-off section.
 - [`Content.Server/Sandbox/SandboxSystem.cs`](../../Sandbox/SandboxSystem.cs): all access is not a key to every locked ship
 - [`Content.Server/Shuttles/Systems/ShuttleConsoleLockSystem.cs`](../../Shuttles/Systems/ShuttleConsoleLockSystem.cs)
   - a guest's card also joins the allow list
+  - a guest the doors can't be keyed to is told why instead
+  - a borg's card joins the allow list too, so its doors open
+  - a borg the doors can't be keyed to is told why instead
   - a held voucher with the deed, or a player the ship is registered to, holds deed access too
   - resetting guests also empties the allow list, and that alone counts as a reset
   - a ship with Wolfgate access keeps its lock on the grid, not in Mono's readers
@@ -222,5 +238,6 @@ shut out of a helm that ended up on a broken-off section.
 - [`Content.Shared/Access/Systems/AccessReaderSystem.cs`](../../../Content.Shared/Access/Systems/AccessReaderSystem.cs): dirty the reader whose lists were cleared (a door's electronics), or clients keep predicting its old access
 - [`Resources/Prototypes/Entities/Mobs/Player/admin_ghost.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/admin_ghost.yml): admin ghosts open locked ship doors, as they open every other airlock
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml): holds the ship key of the grid the core is anchored on
+- [`Resources/Prototypes/Entities/Objects/Devices/door_remote.yml`](../../../Resources/Prototypes/Entities/Objects/Devices/door_remote.yml): the admin remote opens locked ships and zones, as an aghost does
 
 <!-- WOLFGATE-GENERATED END -->

@@ -14,6 +14,9 @@ public sealed partial class WGDrydockSystem
 
     private void OnToggleBerthLights(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockToggleBerthLightsMessage args)
     {
+        if (WalkInLocked(uid, comp, args.Actor))
+            return;
+
         if (comp.BerthLightsUntil != null)
         {
             TurnOffBerthLights(uid, comp);

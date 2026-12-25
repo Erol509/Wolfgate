@@ -6,6 +6,7 @@ using Content.Server.Explosion.EntitySystems;
 using Content.Server.Hands.Systems;
 using Content.Server.PowerCell;
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._NF.Interaction.Systems; // WOLFGATE(Cyborgs)
 using Content.Shared.UserInterface;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
@@ -65,6 +66,7 @@ public sealed partial class BorgSystem : SharedBorgSystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
     [Dependency] private AccessSystem _access = default!; // Frontier
+    [Dependency] private HandPlaceholderSystem _wgPlaceholders = default!; // WOLFGATE(Cyborgs)
 
     [Dependency] private ISharedPlayerManager _player = default!;
 
@@ -199,7 +201,10 @@ public sealed partial class BorgSystem : SharedBorgSystem
         }
 
         // Corvax-Next-AiRemoteControl-Start
-        if (HasComp<AiRemoteBrainComponent>(args.Entity))
+        // WOLFGATE(Cyborgs) START: only its own device; one let go from a gripper hand shut the cyborg down mid-drop and cost it the hand
+        // if (HasComp<AiRemoteBrainComponent>(args.Entity))
+        if (args.Container == component.BrainContainer && HasComp<AiRemoteBrainComponent>(args.Entity))
+        // WOLFGATE END
         {
             BorgDeactivate(uid, component);
             RemComp<AiRemoteControllerComponent>(uid);
@@ -246,13 +251,19 @@ public sealed partial class BorgSystem : SharedBorgSystem
             Toggle.TryActivate(uid);
         }
 
-        UpdateUI(uid, component);
+        // WOLFGATE(Cyborgs) START: the charge changes every tick with the headlight on
+        // UpdateUI(uid, component);
+        WgUpdateChargeUi(uid, component);
+        // WOLFGATE END
     }
 
     private void OnPowerCellSlotEmpty(EntityUid uid, BorgChassisComponent component, ref PowerCellSlotEmptyEvent args)
     {
         Toggle.TryDeactivate(uid);
-        UpdateUI(uid, component);
+        // WOLFGATE(Cyborgs) START: an empty cell raises this on every failed draw
+        // UpdateUI(uid, component);
+        WgUpdateChargeUi(uid, component);
+        // WOLFGATE END
     }
 
     private void OnGetDeadIC(EntityUid uid, BorgChassisComponent component, ref GetCharactedDeadIcEvent args)
@@ -337,7 +348,9 @@ public sealed partial class BorgSystem : SharedBorgSystem
     {
         Popup.PopupEntity(Loc.GetString("borg-mind-added", ("name", Identity.Name(uid, EntityManager))), uid);
 
-        Toggle.TryActivate(uid);
+        // WOLFGATE(Cyborgs) START: a merge leftover switched on every module even without a charged cell
+        // Toggle.TryActivate(uid);
+        // WOLFGATE END
 
         if (_powerCell.HasDrawCharge(uid))
         {

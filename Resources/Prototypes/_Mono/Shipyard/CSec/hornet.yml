@@ -3,10 +3,10 @@
   parent: BaseVessel
   name: CASC Hornet
   description: Short-ranged patrol corvette with limited capabilities. Outfitted with both non-lethal TARNYXs, and lethal missile racks plus plasma cannons.
-  price: 120000
+  price: 126500 # WOLFGATE(Shipyard): price includes its shield
   category: Medium
   group: Sr
-  access: Brig
+  access: Caelestinus
   mapchecker_group_override: Security
   shuttlePath: /SharedMaps/_Mono/Shuttles/CSec/hornet.yml
   guidebookPage: Null

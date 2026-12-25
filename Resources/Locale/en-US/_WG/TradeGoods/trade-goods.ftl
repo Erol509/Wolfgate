@@ -2,6 +2,13 @@ wg-trade-chute-local-goods = This chute only takes goods shipped in from elsewhe
 wg-trade-chute-not-bought = This chute doesn't buy that. Its manifest lists what it takes.
 wg-trade-refuse-shunned = The merchant won't buy from someone who hurt them.
 wg-trade-refuse-unsealed = The fence only takes sealed freight off the haulers.
+wg-trade-refuse-drop = This chute won't take that crate. Vagrants and Mercenaries can ask Mara at the Filthy Grail where the drop is.
+
+wg-trade-faction-stock = Kept from sales here, for ship vouchers only: {$materials}.
+wg-trade-faction-stock-item = { $amount ->
+    [1] {$amount} {$unit} of {$material}
+    *[other] {$amount} {MAKEPLURAL($unit)} of {$material}
+}
 
 wg-encounter-name-merchant = Merchant {$designation}
 wg-encounter-announce-merchant = {$name} is in the sector buying luxury goods, medicine, reactor fuel, weapon parts and fabric at a premium. Bring cargo alongside before it moves on.
@@ -34,6 +41,7 @@ wg-trade-reason-defector = enemy buyer
 wg-trade-reason-scarce = scarce
 wg-trade-reason-restock = restocking
 wg-trade-reason-sealed-only = sealed only
+wg-trade-reason-heat = heat on you
 
 wg-trade-goods-medical = medical supplies
 wg-trade-goods-supplies = supplies
@@ -108,13 +116,15 @@ wg-trade-navy-tsf = the TSF
 wg-trade-navy-pdv = the PDV
 wg-trade-war-effort = War effort: {$navy} adds {$credits} credits.
 wg-trade-defector-warrant = Sold war goods to {$navy} in wartime.
+wg-trade-defector-warrant-paid = Defector warrant on { $name } claimed. { $amount } thlr paid to you.
 
 ## Contraband
 
-wg-trade-contraband-customs = Customs
-wg-trade-contraband-warrant = Sold contraband at {$station}.
-wg-trade-contraband-flagged = Customs flag: {$seller} sold contraband at {$station}. A warrant is posted.
-wg-trade-contraband-flagged-ship = Customs flag: {$seller} of {$ship} sold contraband at {$station}. A warrant is posted.
+wg-trade-contraband-drop = The drop has moved to {$station}. For the next {$minutes} minutes, smuggling crates sell there and nowhere else. The buyer pays 3 TC per crate on top of the cash, or 5 TC while Customs is after you and the trail is hot.
+wg-trade-contraband-drop-leak = Customs tip: smugglers are moving their crates through {$station}.
+wg-trade-contraband-tip-goods = smuggling crates
+wg-trade-tip-carrier = Customs traced a shipment of { $goods } sold at { $place } to { INDEFINITE($ship) } { $ship }-class vessel.
+wg-trade-tip-carrier-hot = Customs traced a shipment of { $goods } sold at { $place } to { INDEFINITE($ship) } { $ship }-class vessel. The seller was { $who }.
 
 ## Priority deliveries
 
@@ -157,6 +167,7 @@ wg-market-tab-alerts-count = Alerts ({$count})
 wg-market-filter = Filter goods...
 wg-market-price-amount = {$amount}
 wg-market-price-stock = {$stock} left
+wg-market-price-wanted = takes {$count}
 wg-market-price-weight = {$tonnes}t · {$perTonne}/t
 wg-market-station-best = ★ best for {$count}
 wg-market-sell-heading = SELL HERE
@@ -165,15 +176,17 @@ wg-market-no-stations = No stations are buying right now.
 wg-market-no-match = No market buys that.
 wg-market-best-sale = Best price for {$item}: {$station}, {$amount}.
 wg-market-best-sale-none = No market would buy {$item} from you right now.
+wg-market-best-sale-drop = Only the current drop buys {$item}. Vagrants and Mercenaries can ask Mara at the Filthy Grail for directions.
 wg-market-tab-underground = Underground
 wg-market-underground-title = UNDERGROUND UPLINK
 wg-market-underground-subtitle = Unlisted buyers, cash only.
 wg-market-faction-caelestinus = Caelestinus
-wg-market-faction-tsf = Trans-Solarian Federation
+wg-market-faction-tsf = United Nations Trans-Solar Federation
 wg-market-faction-ussp = USSP
 wg-market-faction-pdv = Phaethon Dynasty
-wg-market-faction-underground = The Underground
+wg-market-faction-underground = The Filthy Grail
 wg-market-faction-independent = Independent
+wg-market-faction-drop = Smuggling drop, moves in {$minutes} min
 wg-market-no-alerts = Nothing happening in the sector right now.
 wg-market-minutes-left = {$minutes} min left
 wg-market-alert-kind-deal = DEAL
@@ -198,6 +211,7 @@ wg-market-alert-boom = {CAPITALIZE($goods)} boom: +{$percent}% everywhere
 wg-market-alert-war = War demand: the navies pay {$factor}x for munitions and medicine
 wg-market-alert-freight = Freighter {$ship} inbound to {$station} with {$goods}
 wg-market-alert-merchant = Merchant {$ship} buying near {$cell} until it moves on
+wg-market-alert-drop = Smuggling drop at {$station}: smuggling crates sell there and nowhere else until it moves
 wg-market-alert-shunned = {$station} won't trade with you: you hurt its people
 wg-market-alert-war-effort = War effort: {$navy} pays you {$credits} faction credits a crate for munitions and ship parts
 wg-market-alert-defector = {$navy} pays you {$factor}x for war goods
@@ -230,3 +244,5 @@ cmd-wg_trade-consignment-failed = Couldn't post a consignment. It needs two unbl
 cmd-wg_trade-cleared = Ended {$shortages} shortages and booms and {$rushes} rush orders.
 
 wg-trade-chain-radiation-examine = [color=yellow]Its radiation sets off nearby crates like it. Keep them apart, or a pile of them will explode.[/color]
+
+wg-trade-buyer-cap = This station sells you at most {$count} of these every {$minutes} minutes. Come back later.

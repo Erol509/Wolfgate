@@ -1,0 +1,120 @@
+# NPC medics (WGCrewMedicSystem): the paramedic answers the downed and the bleeding aboard and on docked ships, does
+# the lifesaving where they lie, patches minor injuries and brings anyone worse to a bed in Medical; the surgeon works
+# the beds there without the paramedic's limits. Their supplies never run out. Neither carries a weapon, and neither
+# fights unless struck.
+
+- type: entity
+  id: WGCrewKitMedic
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NPCRetaliation
+    attackMemoryLength: 60
+
+- type: entity
+  parent: [ WGCrewKitMedic, WGMobCrewBase ]
+  id: WGMobCrewParamedic
+  name: paramedic
+  description: First on the scene, with gauze in every pocket.
+  components:
+  - type: Loadout
+    prototypes: [ WGCrewParamedicGear ]
+
+- type: entity
+  parent: [ WGCrewKitMedic, WGMobCrewBase ]
+  id: WGMobCrewSurgeon
+  name: surgeon
+  description: Steady hands and a short temper about it.
+  components:
+  - type: Loadout
+    prototypes: [ WGCrewSurgeonGear ]
+  # He scrubs in: without this every hand step at a table would poison the patient for unsterile surgery.
+  - type: Sanitized
+
+# What a surgeon works from at an operating table, held off the map: a pod's library, triage, tools, tray and
+# reservoirs. It never holds a patient, and it says nothing.
+- type: entity
+  parent: WGMachineAutodoc
+  id: WGCrewSurgeonInstruments
+  name: surgeon's instruments
+  categories: [ HideSpawnMenu, DoNotMap ]
+  components:
+  - type: Autodoc
+    voice: WGCrewSurgeonSilent
+    basePrograms:
+    - WGWolfmedAutodocProgramBase
+    - WGWolfmedAutodocProgramTransplant
+    - WGWolfmedAutodocProgramLimb
+    - WGWolfmedAutodocProgramNeuro
+    - WGWolfmedAutodocProgramCavity
+
+- type: autodocVoice
+  id: WGCrewSurgeonSilent
+  lines: {}
+  events: {}
+
+- type: startingGear
+  id: WGCrewParamedicGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitParamedic
+    shoes: ClothingShoesColorWhite
+    ears: WGCrewHeadset
+    gloves: ClothingHandsGlovesNitrile
+    belt: ClothingBeltMedicalFilled
+
+- type: startingGear
+  id: WGCrewSurgeonGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMedicalDoctor
+    outerClothing: ClothingOuterCoatLab
+    shoes: ClothingShoesColorWhite
+    ears: WGCrewHeadset
+    gloves: ClothingHandsGlovesNitrile
+    neck: ClothingNeckStethoscope
+
+- type: wgCrewRole
+  id: WGCrewParamedic
+  kit: WGCrewKitMedic
+  mob: WGMobCrewParamedic
+  duty: Guard
+  engagement: WhenAttacked
+  title: wg-crew-role-paramedic
+  order: 40
+  components:
+  # The role's capabilities (numob's one skill list), which work posts and crew job eligibility read.
+  - type: MobCapabilities
+    skills:
+      Medicine: 1
+  - type: WGCrewMedic
+    rank: Paramedic
+
+- type: wgCrewRole
+  id: WGCrewSurgeon
+  kit: WGCrewKitMedic
+  mob: WGMobCrewSurgeon
+  duty: Guard
+  engagement: WhenAttacked
+  title: wg-crew-role-surgeon
+  order: 41
+  components:
+  - type: MobCapabilities
+    skills:
+      Medicine: 2
+      Surgery: 2
+  - type: WGCrewMedic
+    rank: Surgeon
+
+# Reach the patient, move them to a bed if needed and provide care: numob's shared job steps, for the Medic job. Each
+# step is a walk to the patient or where they go and WGCrewMedicSystem's Act there: the patient in his arms or in tow
+# put in the bed, drawer, pod or table (Carry); the autodoc stocked, run and emptied (Pod); the surgery a step at a time
+# (Table); hold of them again after they slipped it (Hold); a downed patient picked up for a free bed or drawer
+# (TakeIn); a bed patient taken to a free pod (ToPod) or, with none, a free operating table (ToTable); or what can be
+# done where they lie, the most urgent first (Treat).
+- type: htnCompound
+  id: WGCrewMedicCompound
+  branches:
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobJobFilterOperator
+        jobs: [ Medic ]
+    - !type:HTNCompoundTask
+      task: WGNumobJobStepsCompound

@@ -1,4 +1,3 @@
-using Content.Server._Mono.VendingMachine;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Popups;
 using Content.Shared._Crescent.Dispenser;
@@ -8,29 +7,22 @@ namespace Content.Server._Crescent.Dispenser;
 
 public sealed partial class DispenserSystem
 {
+    [Dependency] private Content.Server._WG.Contracts.WGContractSystem _wgContracts = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private VendingMachinePurchaseSystem _vendingPurchase = default!;
     [Dependency] private WGTradeMarketSystem _wgMarket = default!;
     [Dependency] private WGTradeSpecialCrateSystem _wgSpecialCrates = default!;
 
     /// <summary>
     /// Refuses goods bought from a vendor on the dispenser's own grid, or made too close to it, so trade goods only pay
-    /// once hauled elsewhere. A crate already sold this tick, still waiting to be deleted, is refused silently.
+    /// once hauled elsewhere, and contraband anywhere but the drop. A crate already sold this tick, still waiting to be
+    /// deleted, is refused silently.
     /// </summary>
     private bool RefuseLocalGoods(EntityUid uid, DispenserComponent component, EntityUid used, EntityUid user)
     {
         if (WgAlreadySold(used))
             return true;
 
-        LocId? reason;
-        if (_wgMarket.Shunned(uid, user))
-            reason = "wg-trade-refuse-shunned";
-        else if (Transform(uid).GridUid is { } grid && _vendingPurchase.WasPurchasedOnGrid(used, grid))
-            reason = "wg-trade-chute-local-goods";
-        else
-            reason = _wgMarket.CheckSeal(uid, used);
-
-        if (reason is not { } refusal)
+        if (_wgMarket.Refusal(uid, used, user) is not { } refusal)
             return false;
 
         _audioSystem.PlayPvs(component.DenySound, uid);
@@ -63,13 +55,17 @@ public sealed partial class DispenserSystem
     private bool WgTakeSpecialCrate(EntityUid uid, DispenserComponent component, EntityUid used, EntityUid user, VirtualItemComponent? virtualItem, EntityUid usedHand)
     {
         var special = _wgSpecialCrates.IsSpecial(used);
-        if (!special && !_wgMarket.TakesToRestock(uid, used))
+        // The job pays for unlisted freight. Listed crates still receive the usual advance.
+        var drop = !special && _wgContracts.TakesDropFreight(uid, used, user);
+        if (!special && !drop && !_wgMarket.TakesToRestock(uid, used))
             return false;
 
         if (RefuseLocalGoods(uid, component, used, user))
             return true;
 
         var price = special ? _wgSpecialCrates.Price(uid, used) : _wgMarket.Quote(uid, MetaData(used).EntityPrototype!.ID, used, user)?.Amount;
+        if (drop)
+            price ??= 0;
         if (price is not { } amount)
             return true;
 

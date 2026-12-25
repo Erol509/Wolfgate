@@ -1,7 +1,7 @@
 ent-WGNukeKey = warhead key
     .desc = A heavy, numbered arming key on a lanyard, cut for one warhead. Without it the warhead won't arm.
 ent-WGWarheadTacticalKeyed = tactical nuclear device
-    .desc = A faction-procured sub-kiloton warhead on a hand cart. It won't arm without its key in the keyhole.
+    .desc = A faction-procured sub-kiloton warhead on a hand cart. It won't arm without its key in the keyhole. A screwed-down panel covers two fuze wires.
 ent-WGOrdnanceBeaconTactical = nuclear delivery beacon
     .desc = Calls down a tactical nuclear device by drop pod. Set it up, plant it on a deck or open ground, and stand clear.
 ent-WGOrdnanceTerminalBase = ordnance terminal

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Strangers;
+using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.PlanetPois;
 using Content.Shared.NPC.Components;
@@ -25,6 +26,18 @@ public sealed partial class WGPlanetCampComponent : Component
     public ProtoId<WGPlanetCampPrototype> Camp;
 }
 
+/// <summary>The guard or resident who leads an armed camp.</summary>
+[RegisterComponent, UnsavedComponent]
+public sealed partial class WGPlanetCampLeaderComponent : Component
+{
+    [ViewVariables]
+    public ProtoId<WGPlanetCampPrototype> Camp;
+
+    /// <summary>The camp's crew group, shared with its guards.</summary>
+    [ViewVariables]
+    public string Group = string.Empty;
+}
+
 /// <summary>
 /// Armed camps: a ship set down intact off the roads, its crew standing guard on the deck and round the hull behind a
 /// ring of cover. The deck guards come aboard with the ship; the ones outside, and their cover, wait until the ground
@@ -43,11 +56,8 @@ public sealed partial class WGPlanetPoiSystem
     /// <summary>Tiles a roadside camp keeps along the road from its bends, junctions and ends.</summary>
     private const int CampRoadClear = 16;
 
-    /// <summary>Stretches of road tried for a roadside camp before it goes out in the open instead.</summary>
-    private const int RoadsideAttempts = 64;
-
-    /// <summary>Hulls picked for a camp before it is left out.</summary>
-    private const int CampAttempts = 4;
+    /// <summary>Spots beside the road tried for a roadside camp before it goes out in the open instead.</summary>
+    private const int RoadsideAttempts = 1024;
 
     private async Task PlaceCampsAsync(EntityUid ground, MapGridComponent grid, BiomeComponent biome, EntityUid orbit, Vector2 centre, float radius,
         WGPlanetPoiTablePrototype table, WGPlanetPoiComponent record, HashSet<EntityUid> created)
@@ -66,10 +76,20 @@ public sealed partial class WGPlanetPoiSystem
                 await _preload.Breathe();
                 if (TerminatingOrDeleted(ground))
                     return;
-                // A smaller hull of the camp's may fit where the one picked did not.
+                // Every hull of the camp's in a random order: a smaller one may fit where the first did not, and
+                // random picks alone could keep missing it.
+                var hulls = camp.Vessels.Distinct().Select(id => (ProtoId<VesselPrototype>?) id).ToList();
+                if (hulls.Count == 0)
+                    hulls.Add(null);
+                _random.Shuffle(hulls);
                 var placed = false;
-                for (var attempt = 0; attempt < CampAttempts && !placed; attempt++)
-                    placed = await TryPlaceCampAsync(ground, grid, biome, orbit, centre, radius, table, record, camp, created);
+                foreach (var hull in hulls)
+                {
+                    if (placed = await TryPlaceCampAsync(ground, grid, biome, orbit, centre, radius, table, record, camp, hull, created))
+                        break;
+                    if (TerminatingOrDeleted(ground))
+                        return;
+                }
                 if (!placed)
                     Log.Warning($"No {camp.ID} on {ToPrettyString(ground)}; it is skipped.");
             }
@@ -77,11 +97,12 @@ public sealed partial class WGPlanetPoiSystem
     }
 
     private async Task<bool> TryPlaceCampAsync(EntityUid ground, MapGridComponent grid, BiomeComponent biome, EntityUid orbit, Vector2 centre, float radius,
-        WGPlanetPoiTablePrototype table, WGPlanetPoiComponent record, WGPlanetCampPrototype camp, HashSet<EntityUid> created)
+        WGPlanetPoiTablePrototype table, WGPlanetPoiComponent record, WGPlanetCampPrototype camp, ProtoId<VesselPrototype>? hullId,
+        HashSet<EntityUid> created)
     {
-        if (camp.Vessels.Count == 0)
+        if (hullId is not { } vesselId)
             return TryPlaceOpenCamp(ground, grid, biome, orbit, centre, radius, table, record, camp, created);
-        if (!_proto.TryIndex(_random.Pick(camp.Vessels), out var vessel))
+        if (!_proto.TryIndex(vesselId, out var vessel))
             return false;
 
         var stagingMap = _maps.CreateMap(out var stagingId, runMapInit: false);
@@ -125,13 +146,14 @@ public sealed partial class WGPlanetPoiSystem
                     await _preload.Breathe();
                     if (TerminatingOrDeleted(ship))
                         return false;
-                    SpawnCampGuard(camp, new EntityCoordinates(ship.Owner, (Vector2) _random.Pick(deck) + new Vector2(0.5f)), group);
+                    if (SpawnCampGuard(camp, new EntityCoordinates(ship.Owner, (Vector2) _random.Pick(deck) + new Vector2(0.5f)), group) is { } guard)
+                        TryLeadCamp(camp, guard, group);
                 }
 
                 if (camp.Loot is { } loot)
                 {
-                    foreach (var id in _entityTables.GetSpawns(loot))
-                        created.Add(Spawn(id, new EntityCoordinates(ship.Owner, (Vector2) _random.Pick(deck) + new Vector2(0.5f))));
+                    foreach (var id in _entityTables.GetSpawns(loot, _random))
+                        created.Add(SpawnAttachedTo(id, new EntityCoordinates(ship.Owner, (Vector2) _random.Pick(deck) + new Vector2(0.5f))));
                 }
             }
 
@@ -185,10 +207,17 @@ public sealed partial class WGPlanetPoiSystem
 
         // The ring's edge a tile off the shoulder's.
         var off = roads.Width / 2 + roads.ShoulderWidth + camped + 2f;
-        for (var attempt = 0; attempt < RoadsideAttempts; attempt++)
+        // Each side of each straight tile once, in a random order: random picks alone could miss the few free ones.
+        var sides = new List<(Vector2i Tile, Vector2i Across)>(straight.Count * 2);
+        foreach (var (tile, axis) in straight)
         {
-            var (tile, axis) = _random.Pick(straight);
-            var across = WGRoadDressingPlanner.Across(axis) * (_random.Prob(0.5f) ? 1 : -1);
+            sides.Add((tile, WGRoadDressingPlanner.Across(axis)));
+            sides.Add((tile, -WGRoadDressingPlanner.Across(axis)));
+        }
+        _random.Shuffle(sides);
+        for (var attempt = 0; attempt < Math.Min(RoadsideAttempts, sides.Count); attempt++)
+        {
+            var (tile, across) = sides[attempt];
             var candidate = new Vector2(tile.X + 0.5f, tile.Y + 0.5f) + (Vector2) across * off;
             var distance = Vector2.Distance(candidate, centre);
             if (distance + camped > radius - 2f || distance - camped < table.CentreClear || !CampGroundFree(ground, candidate, camped + 1f))
@@ -226,7 +255,7 @@ public sealed partial class WGPlanetPoiSystem
                 continue;
             under.Add(tile);
             anchored.Clear();
-            var enumerator = _maps.GetAnchoredEntitiesEnumerator(ground, grid, tile);
+            var enumerator = _maps.GetAnchoredEntities(ground, grid, tile);
             while (enumerator.MoveNext(out var uid))
                 anchored.Add(uid.Value);
             foreach (var uid in anchored)
@@ -280,7 +309,7 @@ public sealed partial class WGPlanetPoiSystem
                 continue;
 
             bool Open(Vector2i tile) => !_maps.GetTileRef(ground, grid, tile).Tile.IsEmpty
-                                        && !_maps.GetAnchoredEntitiesEnumerator(ground, grid, tile).MoveNext(out _);
+                                        && !_maps.GetAnchoredEntities(ground, grid, tile).MoveNext(out _);
 
             // What the camp has claimed so far: a prop's footprint (a tile unless it says more) is kept clear of the rest.
             var reserved = new List<Box2>();
@@ -309,7 +338,7 @@ public sealed partial class WGPlanetPoiSystem
                 for (var i = 0; i < props; i++)
                 {
                     if (RingTile(pending.Reach + MathF.Min(prop.Distance, CampRing - 1f), prop.Footprint) is { } tile)
-                        Spawn(_random.Pick(prop.Ids), new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)));
+                        SpawnAttachedTo(_random.Pick(prop.Ids), new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)));
                 }
             }
 
@@ -317,7 +346,7 @@ public sealed partial class WGPlanetPoiSystem
             for (var i = 0; i < cover; i++)
             {
                 if (RingTile(pending.Reach + 3f) is { } tile)
-                    Spawn(_random.Pick(camp.Cover), new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)));
+                    SpawnAttachedTo(_random.Pick(camp.Cover), new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)));
             }
 
             var guards = camp.Profile == null ? 0 : _random.Next(camp.MinGroundGuards, camp.MaxGroundGuards + 1);
@@ -326,8 +355,9 @@ public sealed partial class WGPlanetPoiSystem
                 await _preload.Breathe();
                 if (TerminatingOrDeleted(ground))
                     return;
-                if (RingTile(pending.Reach + _random.NextFloat(1.5f, 2.5f)) is { } tile)
-                    SpawnCampGuard(camp, new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)), pending.Group);
+                if (RingTile(pending.Reach + _random.NextFloat(1.5f, 2.5f)) is { } tile
+                    && SpawnCampGuard(camp, new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)), pending.Group) is { } guard)
+                    TryLeadCamp(camp, guard, pending.Group);
             }
 
             if (camp.Home is { } home)
@@ -338,10 +368,10 @@ public sealed partial class WGPlanetPoiSystem
                 var count = _random.Next(camp.MinResidents, camp.MaxResidents + 1);
                 for (var i = 0; i < count; i++)
                 {
-                    foreach (var id in _entityTables.GetSpawns(residents))
+                    foreach (var id in _entityTables.GetSpawns(residents, _random))
                     {
                         if (RingTile(pending.Reach + _random.NextFloat(1.5f, 3f)) is { } tile)
-                            Spawn(id, new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f)));
+                            TryLeadCamp(camp, SpawnAttachedTo(id, new EntityCoordinates(ground, (Vector2) tile + new Vector2(0.5f))), pending.Group);
                     }
                 }
             }
@@ -381,11 +411,34 @@ public sealed partial class WGPlanetPoiSystem
     /// <summary>Marks a camp or house as somewhere strangers live, so whoever lives there guards it.</summary>
     private void SpawnHome(EntProtoId id, EntityCoordinates centre, float radius)
     {
-        var home = Spawn(id, centre);
+        var home = SpawnAttachedTo(id, centre);
         if (!TryComp(home, out WGStrangerHomeComponent? comp))
             return;
         comp.WarnRadius += radius - comp.Radius;
         comp.Radius = radius;
+    }
+
+    /// <summary>Makes a guard or resident the camp's leader if it should have one and has none yet; a guard fights at the leader's skill.</summary>
+    private void TryLeadCamp(WGPlanetCampPrototype camp, EntityUid member, string group)
+    {
+        if (!camp.Leader || TerminatingOrDeleted(member))
+            return;
+
+        var leaders = EntityQueryEnumerator<WGPlanetCampLeaderComponent>();
+        while (leaders.MoveNext(out var leader))
+        {
+            if (leader.Group == group)
+                return;
+        }
+
+        var led = EnsureComp<WGPlanetCampLeaderComponent>(member);
+        led.Camp = camp.ID;
+        led.Group = group;
+        if (TryComp<WGCrewComponent>(member, out var crewman))
+        {
+            crewman.Skill = camp.LeaderSkill;
+            _crew.Apply((member, crewman));
+        }
     }
 
     /// <summary>One guard from the camp's profile, posted where he stands, on the camp's side.</summary>

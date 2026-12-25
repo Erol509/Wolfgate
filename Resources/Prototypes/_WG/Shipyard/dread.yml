@@ -1,0 +1,40 @@
+#Author: SUI(Discord)
+- type: vessel
+  id: WGDread
+  parent: BaseVessel
+  name: 'CASC Dread'
+  description: 'A slow heavy cruiser built to hold one position. Extra plating covers parts of the outer hull and the shield is a small one. The antimatter engine sits right behind the helm, so keep that side out of the line of fire. It carries 2 Bofors, 2 Cyrexas, 4 L85s, 8 Toveks and 2 flare launchers.'
+  limit: 1
+  price: 477013 # appraised at 366933, 30% markup, it's a beeg combat ship
+  category: Large # 1116 tiles
+  group: Sr
+  access: CaelestinusCommand # Overseer only, because they're the goat
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/dread.yml
+  guidebookPage: null
+  class:
+  - Capital
+  - Detainment
+  - Detective
+  - Patrol
+  - Cruiser
+  - Brawler
+  engine:
+  - AME
+
+- type: gameMap
+  id: WGDread
+  mapName: 'Dread'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/dread.yml
+  minPlayers: 0
+  stations:
+    WGDread:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Dread SEC{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]

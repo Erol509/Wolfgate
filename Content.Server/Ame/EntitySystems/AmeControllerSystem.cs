@@ -136,7 +136,16 @@ public sealed partial class AmeControllerSystem : EntitySystem
         if (!_userInterfaceSystem.HasUi(uid, AmeControllerUiKey.Key))
             return;
 
+        // WOLFGATE(NetTraffic) START: a new state goes to everyone who sees the controller; WGUiStateTrimSystem sets it on open
+        if (!_userInterfaceSystem.IsUiOpen(uid, AmeControllerUiKey.Key))
+        {
+            controller.NextUIUpdate = _gameTiming.CurTime + controller.UpdateUIPeriod;
+            return;
+        }
+        // WOLFGATE END
+
         var state = GetUiState(uid, controller);
+        WGFillIreState(uid, state); // WOLFGATE(IreWarnings): core stability and safe injection limit for the window
         _userInterfaceSystem.SetUiState(uid, AmeControllerUiKey.Key, state);
 
         controller.NextUIUpdate = _gameTiming.CurTime + controller.UpdateUIPeriod;

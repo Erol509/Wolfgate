@@ -5,6 +5,7 @@ using Content.Server._CE.ZLevels.Core.Components;
 using Content.Server._WG.Caverns;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.Planets;
+using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.CCVar;
@@ -369,7 +370,7 @@ public sealed partial class WGPlanetPoiSystem
         {
             var swaps = city.ReplaceTiles.ToDictionary(pair => (int) _tiles[pair.Key].TileId, pair => (int) _tiles[pair.Value].TileId);
             var swapped = new List<(Vector2i, Tile)>();
-            var all = _maps.GetAllTilesEnumerator(grid.Owner, grid.Comp);
+            var all = _maps.GetAllTiles(grid.Owner, grid.Comp);
             while (all.MoveNext(out var tileRef))
             {
                 if (swaps.TryGetValue(tileRef.Value.Tile.TypeId, out var swap))
@@ -429,7 +430,7 @@ public sealed partial class WGPlanetPoiSystem
             {
                 if (replacement is { } swap)
                 {
-                    var spawned = Spawn(swap, xform.Coordinates);
+                    var spawned = SpawnAttachedTo(swap, xform.Coordinates);
                     _transform.SetLocalRotation(spawned, xform.LocalRotation);
                 }
                 Del(child);
@@ -463,7 +464,7 @@ public sealed partial class WGPlanetPoiSystem
                 var cell = position + side * offset;
                 cells.Add((cell, tile));
                 paved.Add(cell);
-                var anchored = _maps.GetAnchoredEntitiesEnumerator(grid.Owner, grid.Comp, cell);
+                var anchored = _maps.GetAnchoredEntities(grid.Owner, grid.Comp, cell);
                 while (anchored.MoveNext(out var uid))
                 {
                     if (TryComp<Robust.Shared.Physics.Components.PhysicsComponent>(uid, out var body) && body.Hard && body.CanCollide)
@@ -548,7 +549,8 @@ public sealed partial class WGPlanetPoiSystem
             EnsureComp<RoofComponent>(target);
             await SetRoofsAsync((target, targetGrid, null), tiles, roofs);
 
-            floors.Add(new CityFloor(level.Depth, (target, targetGrid), tiles, tiles.Where(roofs.Contains).ToHashSet()));
+            floors.Add(new CityFloor(level.Depth, (target, targetGrid), tiles, tiles.Where(roofs.Contains).ToHashSet(),
+                level.Paved.Select(tile => tile + origin).ToHashSet()));
             if (TryComp<BiomeComponent>(target, out var targetBiome))
             {
                 using (_preload.Time($"pinning {tiles.Count} tiles of {ToPrettyString(target)}"))
@@ -627,6 +629,10 @@ public sealed partial class WGPlanetPoiSystem
             _meta.SetEntityName(uid, name);
         }
 
+        // Without its jobs the station drops off the join list.
+        if (!city.Joinable)
+            RemComp<StationJobsComponent>(station);
+
         created.Add(station);
         EnsureComp<WGPlanetCitiesComponent>(ground).Stations.Add(station);
         await NextTick();
@@ -657,7 +663,7 @@ public sealed partial class WGPlanetPoiSystem
             if (street.Tiles.Contains(tile))
                 continue;
 
-            var anchored = _maps.GetAnchoredEntitiesEnumerator(under.Grid.Owner, under.Grid.Comp, tile);
+            var anchored = _maps.GetAnchoredEntities(under.Grid.Owner, under.Grid.Comp, tile);
             while (anchored.MoveNext(out var uid))
             {
                 if (!HasComp<CEZLevelHighGroundComponent>(uid))
@@ -707,7 +713,7 @@ public sealed partial class WGPlanetPoiSystem
             if (TerminatingOrDeleted(target))
                 return;
 
-            var spawned = Spawn(proto, new EntityCoordinates(target, position + origin));
+            var spawned = SpawnAttachedTo(proto, new EntityCoordinates(target, position + origin));
             if (rotation != Angle.Zero)
                 _transform.SetLocalRotation(spawned, rotation);
             if (level.Paved.Contains(position.Floored())
@@ -731,7 +737,7 @@ public sealed partial class WGPlanetPoiSystem
         var doomed = new List<EntityUid>();
         foreach (var tile in tiles)
         {
-            var anchored = _maps.GetAnchoredEntitiesEnumerator(target, grid, tile);
+            var anchored = _maps.GetAnchoredEntities(target, grid, tile);
             while (anchored.MoveNext(out var uid))
             {
                 doomed.Add(uid.Value);
@@ -747,7 +753,7 @@ public sealed partial class WGPlanetPoiSystem
     private HashSet<Vector2i> LevelTiles(Entity<MapGridComponent> grid)
     {
         var tiles = new HashSet<Vector2i>();
-        var enumerator = _maps.GetAllTilesEnumerator(grid.Owner, grid.Comp);
+        var enumerator = _maps.GetAllTiles(grid.Owner, grid.Comp);
         while (enumerator.MoveNext(out var tile))
         {
             tiles.Add(tile.Value.GridIndices);

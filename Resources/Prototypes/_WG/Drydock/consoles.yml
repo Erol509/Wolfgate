@@ -5,6 +5,8 @@
   id: WGComputerDrydock
   name: drydock console
   components:
+  - type: StationAiWhitelist
+    wgNeedsCamera: true
   - type: Sprite
     sprite: _NF/Structures/Machines/computers.rsi
     layers:
@@ -26,10 +28,16 @@
     - WGRefitGyroscopes
     - WGRefitPower
     - WGRefitLandingThrusters
+    - WGRefitReinforced
+    - WGRefitPlastitanium
     - WGRefitDurasteel
   - type: DeviceLinkSource
     ports:
       - WGDrydockCraneSender
+  # A drydock terminal can work this berth.
+  - type: DeviceLinkSink
+    ports:
+      - WGDrydockBerthReceiver
   - type: ActivatableUI
     key: enum.WGDrydockConsoleUiKey.Key
   - type: UserInterface

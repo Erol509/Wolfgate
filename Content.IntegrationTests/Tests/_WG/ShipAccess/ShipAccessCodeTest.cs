@@ -185,10 +185,10 @@ public sealed class ShipAccessCodeTest
             for (var x = 1; x <= 2; x++)
                 mapSys.SetTile(map.Grid, new Vector2i(x, 0), map.Tile.Tile);
 
-            door = entMan.SpawnEntity(DoorProto, map.GridCoords);
-            ghost = entMan.SpawnEntity(GhostProto, map.GridCoords);
+            door = entMan.SpawnAttachedTo(DoorProto, map.GridCoords);
+            ghost = entMan.SpawnAttachedTo(GhostProto, map.GridCoords);
             near = SpawnPerson(entMan, map.GridCoords, Visitor);
-            wall = entMan.SpawnEntity(WallProto, new EntityCoordinates(grid, 1.5f, 0.5f));
+            wall = entMan.SpawnAttachedTo(WallProto, new EntityCoordinates(grid, 1.5f, 0.5f));
             walled = SpawnPerson(entMan, new EntityCoordinates(grid, 2.5f, 0.5f), Stranger);
             ship = (grid, entMan.EnsureComponent<WGShipAccessComponent>(grid));
             access.SetDoorRule(ship, door, WGDoorAccessRule.Code);
@@ -228,7 +228,9 @@ public sealed class ShipAccessCodeTest
             Assert.That(typeof(WGShipAccessCodeComponent).Assembly.GetName().Name, Is.EqualTo("Content.Server"), "Codes are stored server-side.");
 
             var members = typeof(WGDoorAccessRuleComponent).GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-            var strings = members.Where(m => m is FieldInfo { FieldType: var ft } && ft == typeof(string) || m is PropertyInfo { PropertyType: var pt } && pt == typeof(string)).Select(m => m.Name).ToList();
+            // Zone is the id of a ShipCommand zone such as "docks", not a code.
+            var strings = members.Where(m => m is FieldInfo { FieldType: var ft } && ft == typeof(string) || m is PropertyInfo { PropertyType: var pt } && pt == typeof(string))
+                .Select(m => m.Name).Where(name => name != nameof(WGDoorAccessRuleComponent.Zone)).ToList();
             Assert.That(strings, Is.Empty, "The networked rule component must not carry a code string.");
 
             var accessStrings = typeof(WGShipAccessComponent).GetFields(BindingFlags.Public | BindingFlags.Instance)
@@ -240,7 +242,7 @@ public sealed class ShipAccessCodeTest
     /// <summary>A shuttle airlock that counts as powered. Server thread only.</summary>
     private static EntityUid SpawnPoweredDoor(IEntityManager entMan, EntityCoordinates coords)
     {
-        var door = entMan.SpawnEntity(DoorProto, coords);
+        var door = entMan.SpawnAttachedTo(DoorProto, coords);
         Power(entMan, door);
         return door;
     }
@@ -258,7 +260,7 @@ public sealed class ShipAccessCodeTest
     /// <summary>A human with a fixed name, since misses are counted by name. Server thread only.</summary>
     private static EntityUid SpawnPerson(IEntityManager entMan, EntityCoordinates coords, string name)
     {
-        var uid = entMan.SpawnEntity(HumanProto, coords);
+        var uid = entMan.SpawnAttachedTo(HumanProto, coords);
         entMan.System<MetaDataSystem>().SetEntityName(uid, name);
         return uid;
     }

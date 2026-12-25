@@ -6,6 +6,8 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Strangers;
 using Content.Server.NPC.HTN;
 using Content.Server.Shuttles.Components;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Hands.EntitySystems;
@@ -41,7 +43,7 @@ public sealed class StrangerTest
             gravity.Enabled = true;
             gravity.Inherent = true;
             server.EntMan.Dirty(map.Grid.Owner, gravity);
-            player = server.EntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            player = server.EntMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
             server.PlayerMan.SetAttachedEntity(pair.Player!, player);
         });
         return (map, player);
@@ -83,7 +85,7 @@ public sealed class StrangerTest
         var entMan = server.EntMan;
         var (map, player) = await Rig(pair);
         EntityUid dealer = default;
-        await server.WaitPost(() => dealer = entMan.SpawnEntity("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 6.5f, 0.5f)));
+        await server.WaitPost(() => dealer = entMan.SpawnAttachedTo("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 6.5f, 0.5f)));
         await RunUntil(pair, () => entMan.GetComponent<WGStrangerComponent>(dealer).Hailed, 45);
 
         var strangers = server.System<WGStrangerSystem>();
@@ -115,9 +117,9 @@ public sealed class StrangerTest
         await server.WaitAssertion(() =>
         {
             var hands = server.System<SharedHandsSystem>();
-            var cash = entMan.SpawnEntity("SpaceCash500", entMan.GetComponent<TransformComponent>(player).Coordinates);
+            var cash = entMan.SpawnAttachedTo("SpaceCash500", entMan.GetComponent<TransformComponent>(player).Coordinates);
             Assert.That(hands.TryPickupAnyHand(player, cash), Is.True);
-            var dealer = entMan.SpawnEntity("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 1.5f, 0.5f));
+            var dealer = entMan.SpawnAttachedTo("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 1.5f, 0.5f));
             var stranger = entMan.GetComponent<WGStrangerComponent>(dealer);
             var strangers = server.System<WGStrangerSystem>();
 
@@ -135,6 +137,46 @@ public sealed class StrangerTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The harder stock is cut: it comes out below standard grade.</summary>
+    [Test]
+    public async Task TheDealerSellsCutHardStock()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, player) = await Rig(pair);
+        await server.WaitAssertion(() =>
+        {
+            var hands = server.System<SharedHandsSystem>();
+            var cash = entMan.SpawnAttachedTo("SpaceCash10000", entMan.GetComponent<TransformComponent>(player).Coordinates);
+            Assert.That(hands.TryPickupAnyHand(player, cash), Is.True);
+            var dealer = entMan.SpawnAttachedTo("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 1.5f, 0.5f));
+            var stranger = entMan.GetComponent<WGStrangerComponent>(dealer);
+            var strangers = server.System<WGStrangerSystem>();
+
+            strangers.StartConversation((dealer, stranger), player);
+            strangers.Choose((dealer, stranger), player, 0);
+            strangers.Choose((dealer, stranger), player, 1);
+
+            Assert.That(entMan.GetComponent<StackComponent>(cash).Count, Is.EqualTo(3000));
+            var bought = hands.EnumerateHeld(player).FirstOrDefault(item => item != cash);
+            Assert.That(bought, Is.Not.EqualTo(default(EntityUid)), "Nothing was handed over.");
+            var solutions = server.System<SharedSolutionContainerSystem>();
+            var graded = false;
+            foreach (var (_, soln) in solutions.EnumerateSolutions(bought))
+            {
+                foreach (var reagent in soln.Comp.Solution.Contents)
+                {
+                    Assert.That(soln.Comp.Solution.GetPurity(reagent.Reagent.Prototype), Is.LessThan(Solution.StandardPurityThreshold));
+                    graded = true;
+                }
+            }
+
+            Assert.That(graded, Is.True, "The stock held no reagent.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task ShotWithAGunHeTurnsAndRemembers()
     {
@@ -144,9 +186,9 @@ public sealed class StrangerTest
         var (map, player) = await Rig(pair);
         await server.WaitAssertion(() =>
         {
-            var gun = entMan.SpawnEntity("WeaponPistolMk58", entMan.GetComponent<TransformComponent>(player).Coordinates);
+            var gun = entMan.SpawnAttachedTo("WeaponPistolMk58", entMan.GetComponent<TransformComponent>(player).Coordinates);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(player, gun), Is.True);
-            var nut = entMan.SpawnEntity("WGStrangerConspiracist", new EntityCoordinates(map.Grid.Owner, 3.5f, 0.5f));
+            var nut = entMan.SpawnAttachedTo("WGStrangerConspiracist", new EntityCoordinates(map.Grid.Owner, 3.5f, 0.5f));
             var stranger = entMan.GetComponent<WGStrangerComponent>(nut);
             var damage = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Piercing"), 5);
             server.System<DamageableSystem>().TryChangeDamage(nut, damage, origin: gun);
@@ -177,9 +219,9 @@ public sealed class StrangerTest
         {
             var xforms = server.System<SharedTransformSystem>();
             xforms.SetCoordinates(player, new EntityCoordinates(map.Grid.Owner, playerX, 0.5f));
-            server.EntMan.SpawnEntity("WGStrangerCampHome", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            server.EntMan.SpawnAttachedTo("WGStrangerCampHome", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
             for (var i = 0; i < members.Length; i++)
-                spawned[i] = server.EntMan.SpawnEntity(members[i].Proto, new EntityCoordinates(map.Grid.Owner, members[i].X, 0.5f));
+                spawned[i] = server.EntMan.SpawnAttachedTo(members[i].Proto, new EntityCoordinates(map.Grid.Owner, members[i].X, 0.5f));
         });
         return spawned;
     }
@@ -308,7 +350,7 @@ public sealed class StrangerTest
         {
             // Out of his sight, close enough to keep him awake.
             server.System<SharedTransformSystem>().SetCoordinates(player, new EntityCoordinates(map.Grid.Owner, -25.5f, 0.5f));
-            roamer = entMan.SpawnEntity("WGStrangerBeggar", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            roamer = entMan.SpawnAttachedTo("WGStrangerBeggar", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
         });
         await RunUntil(pair, () => Vector2.Distance(entMan.GetComponent<TransformComponent>(roamer).LocalPosition, new Vector2(0.5f, 0.5f)) > 2f, 120, delayMs: 100);
         await server.WaitAssertion(() =>
@@ -329,8 +371,8 @@ public sealed class StrangerTest
         EntityUid squatter = default, key = default;
         await server.WaitPost(() =>
         {
-            squatter = entMan.SpawnEntity("WGStrangerSquatter", new EntityCoordinates(map.Grid.Owner, 5.5f, 0.5f));
-            key = entMan.SpawnEntity("RMCVehicleKeyBlank", new EntityCoordinates(map.Grid.Owner, 5.5f, 0.5f));
+            squatter = entMan.SpawnAttachedTo("WGStrangerSquatter", new EntityCoordinates(map.Grid.Owner, 5.5f, 0.5f));
+            key = entMan.SpawnAttachedTo("RMCVehicleKeyBlank", new EntityCoordinates(map.Grid.Owner, 5.5f, 0.5f));
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(squatter, key), Is.True);
         });
         await RunUntil(pair, () => entMan.GetComponent<WGStrangerComponent>(squatter).Hostile, 15);
@@ -361,7 +403,7 @@ public sealed class StrangerTest
         EntityUid stalker = default, ship = default;
         await server.WaitPost(() =>
         {
-            stalker = entMan.SpawnEntity("WGStrangerStalker", new EntityCoordinates(map.Grid.Owner, 7.5f, 0.5f));
+            stalker = entMan.SpawnAttachedTo("WGStrangerStalker", new EntityCoordinates(map.Grid.Owner, 7.5f, 0.5f));
 #pragma warning disable RA0002 // The test shortens his patience.
             entMan.GetComponent<WGStrangerComponent>(stalker).BoardDelay = TimeSpan.FromSeconds(2);
 #pragma warning restore RA0002
@@ -397,7 +439,7 @@ public sealed class StrangerTest
 
     /// <summary>Saying no nicely, or being too broke to buy, isn't worth a fight.</summary>
     [TestCase(new[] { 1 }, TestName = "APoliteNoLeavesTheDealerCalm(NotInterested)")]
-    [TestCase(new[] { 0, 1 }, TestName = "APoliteNoLeavesTheDealerCalm(TooRichForMe)")]
+    [TestCase(new[] { 0, 5 }, TestName = "APoliteNoLeavesTheDealerCalm(TooRichForMe)")]
     public async Task APoliteNoLeavesTheDealerCalm(int[] answers)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
@@ -405,7 +447,7 @@ public sealed class StrangerTest
         var entMan = server.EntMan;
         var (map, player) = await Rig(pair);
         EntityUid dealer = default;
-        await server.WaitPost(() => dealer = entMan.SpawnEntity("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 2.5f, 0.5f)));
+        await server.WaitPost(() => dealer = entMan.SpawnAttachedTo("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 2.5f, 0.5f)));
         await server.WaitRunTicks(2);
         var strangers = server.System<WGStrangerSystem>();
         await server.WaitAssertion(() =>
@@ -431,7 +473,7 @@ public sealed class StrangerTest
         var strangers = server.System<WGStrangerSystem>();
         var (map, player) = await Rig(pair);
         EntityUid dealer = default;
-        await server.WaitPost(() => dealer = entMan.SpawnEntity("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f)));
+        await server.WaitPost(() => dealer = entMan.SpawnAttachedTo("WGStrangerDealer", new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f)));
         await RunUntil(pair, () => entMan.GetComponent<WGStrangerComponent>(dealer).Hailed, 45);
         await server.WaitAssertion(() =>
             Assert.That(entMan.GetComponent<WGStrangerComponent>(dealer).Hailed, Is.True, $"He never hailed: {Stuck(pair, dealer, player)}."));
@@ -460,7 +502,7 @@ public sealed class StrangerTest
         {
             // Out of his sight, close enough to keep him awake.
             server.System<SharedTransformSystem>().SetCoordinates(player, new EntityCoordinates(map.Grid.Owner, -25.5f, 0.5f));
-            roamer = entMan.SpawnEntity("WGStrangerBeggar", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            roamer = entMan.SpawnAttachedTo("WGStrangerBeggar", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
         });
         WGStrangerComponent stranger = default!;
         await server.WaitPost(() =>

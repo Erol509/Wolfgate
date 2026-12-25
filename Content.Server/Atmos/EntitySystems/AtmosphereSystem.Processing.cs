@@ -483,7 +483,8 @@ namespace Content.Server.Atmos.EntitySystems
             if (!atmosphere.ProcessingPaused)
             {
                 atmosphere.DeltaPressureCursor = 0;
-                atmosphere.DeltaPressureDamageResults.Clear();
+                if (!atmosphere.DeltaPressureDamageResults.IsEmpty) // WOLFGATE(Performance): clearing takes a lock, and it is nearly always empty
+                    atmosphere.DeltaPressureDamageResults.Clear();
             }
 
             var remaining = count - atmosphere.DeltaPressureCursor;
@@ -626,11 +627,14 @@ namespace Content.Server.Atmos.EntitySystems
                 _currentRunAtmosphereIndex = 0;
                 _currentRunAtmosphere.Clear();
 
-                var query = EntityQueryEnumerator<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent>();
-                while (query.MoveNext(out var uid, out var atmos, out var overlay, out var grid, out var xform ))
-                {
-                    _currentRunAtmosphere.Add((uid, atmos, overlay, grid, xform));
-                }
+                // WOLFGATE(Performance) START: reuse the grid atmosphere list instead of walking every grid each tick
+                // var query = EntityQueryEnumerator<GridAtmosphereComponent, GasTileOverlayComponent, MapGridComponent, TransformComponent>();
+                // while (query.MoveNext(out var uid, out var atmos, out var overlay, out var grid, out var xform ))
+                // {
+                //     _currentRunAtmosphere.Add((uid, atmos, overlay, grid, xform));
+                // }
+                WGQueueRunAtmospheres();
+                // WOLFGATE END
             }
 
             // We set this to true just in case we have to stop processing due to time constraints.
@@ -654,11 +658,16 @@ namespace Content.Server.Atmos.EntitySystems
 
                 atmosphere.Timer += frameTime;
 
-                if (atmosphere.Timer < AtmosTime)
+                // WOLFGATE(Performance) START: a grid nobody is near runs its atmos slower
+                // if (atmosphere.Timer < AtmosTime)
+                //     continue;
+                var wgStep = WGAtmosStep(owner);
+                if (atmosphere.Timer < wgStep)
                     continue;
+                // WOLFGATE END
 
                 // We subtract it so it takes lost time into account.
-                atmosphere.Timer -= AtmosTime;
+                atmosphere.Timer -= wgStep; // WOLFGATE(Performance): was AtmosTime
 
                 var map = new Entity<MapAtmosphereComponent?>(xform.MapUid.Value, _mapAtmosQuery.CompOrNull(xform.MapUid.Value));
 

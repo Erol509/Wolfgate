@@ -91,7 +91,7 @@ public sealed partial class WGWarheadSystem
 
     private void OnInteractUsing(Entity<WGWarheadComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !_tool.HasQuality(args.Used, ent.Comp.DisarmQuality))
+        if (args.Handled || ent.Comp.DisarmQuality is not { } quality || !_tool.HasQuality(args.Used, quality))
             return;
 
         switch (ent.Comp.State)
@@ -104,7 +104,7 @@ public sealed partial class WGWarheadSystem
                 return;
         }
 
-        args.Handled = _tool.UseTool(args.Used, args.User, ent, ent.Comp.DisarmDelay, ent.Comp.DisarmQuality,
+        args.Handled = _tool.UseTool(args.Used, args.User, ent, ent.Comp.DisarmDelay, quality,
             new WGWarheadDisarmDoAfterEvent());
     }
 
@@ -131,7 +131,7 @@ public sealed partial class WGWarheadSystem
             return;
 
         args.Handled = true;
-        StartCountdown((ent, warhead), args.User);
+        StartCountdown((ent, warhead), args.User, Math.Max(warhead.Timer, ent.Comp.MinTimer));
         _popup.PopupEntity(Loc.GetString("wg-warhead-armed", ("seconds", (int) warhead.Timer)), ent, args.User);
     }
 

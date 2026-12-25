@@ -27,8 +27,13 @@ payload readout (rough blast radius, flash, fallout, EMP, grid deletion).
 Arming mechanisms are separate components: `WGTimerFuze` (set a timer, start the countdown), `WGTwoPersonArming`
 (two different people with access turn keys within a few seconds), `WGRemoteFuze` (take the safety off, then a
 signal on the Detonate port starts a short countdown; link a remote signaller or a `WGDeadManSwitch`), and
-`WGImpactFuze` (goes off when triggered). A multitool disarms a counting warhead until its final phase. Link
-signallers while the safety is on, since a multitool on an armed warhead starts disarming it.
+`WGImpactFuze` (goes off when triggered).
+
+**Defusing.** A multitool no longer disarms a warhead (`DisarmQuality` is null unless a prototype sets one). Unscrew its
+panel and cut one of two fuze wires in the stock wires window, repainted as a fuzing assembly
+(`WGNuclearWiresBoundUserInterface`, `WiresMenu.Nuclear.cs`, wire layout `WGWarheadFuze`). One wire
+(`WGWarheadDisarmWireAction`) makes it safe, even in the final seconds; the other (`WGWarheadDetonateWireAction`) sets
+it off. Colours are random per warhead, so it is a coin flip. Cutting a wire on a safe warhead does nothing.
 
 The station nuke uses Skyrat's sprites and alarm, and `WGNukePayload` gives it the countdown display, the voice and
 the detonation effects on top of its own blast (one marked call in `NukeSystem.ActivateBomb`).
@@ -64,6 +69,7 @@ Entry points: `WGWarheadSystem` (countdowns, detonation, arming, designer spawns
 - [`Content.Server/_WG/Warheads/WGWarheadSystem.Designer.cs`](WGWarheadSystem.Designer.cs)
 - [`Content.Server/_WG/Warheads/WGWarheadSystem.Erase.cs`](WGWarheadSystem.Erase.cs)
 - [`Content.Server/_WG/Warheads/WGWarheadSystem.Ui.cs`](WGWarheadSystem.Ui.cs)
+- [`Content.Server/_WG/Warheads/WGWarheadWireActions.cs`](WGWarheadWireActions.cs)
 
 ### Shared
 
@@ -77,9 +83,11 @@ Entry points: `WGWarheadSystem` (countdowns, detonation, arming, designer spawns
 
 ### Client
 
+- [`Content.Client/_WG/Warheads/UI/WGNuclearWiresBoundUserInterface.cs`](../../../Content.Client/_WG/Warheads/UI/WGNuclearWiresBoundUserInterface.cs)
 - [`Content.Client/_WG/Warheads/UI/WGWarheadBoundUserInterface.cs`](../../../Content.Client/_WG/Warheads/UI/WGWarheadBoundUserInterface.cs)
 - [`Content.Client/_WG/Warheads/UI/WGWarheadControls.cs`](../../../Content.Client/_WG/Warheads/UI/WGWarheadControls.cs)
 - [`Content.Client/_WG/Warheads/UI/WGWarheadWindow.cs`](../../../Content.Client/_WG/Warheads/UI/WGWarheadWindow.cs)
+- [`Content.Client/_WG/Warheads/UI/WiresMenu.Nuclear.cs`](../../../Content.Client/_WG/Warheads/UI/WiresMenu.Nuclear.cs)
 - [`Content.Client/_WG/Warheads/WGCountdownOverlay.cs`](../../../Content.Client/_WG/Warheads/WGCountdownOverlay.cs)
 - [`Content.Client/_WG/Warheads/WGNuclearBlastOverlay.cs`](../../../Content.Client/_WG/Warheads/WGNuclearBlastOverlay.cs)
 - [`Content.Client/_WG/Warheads/WGNuclearFlashOverlay.cs`](../../../Content.Client/_WG/Warheads/WGNuclearFlashOverlay.cs)
@@ -90,6 +98,7 @@ Entry points: `WGWarheadSystem` (countdowns, detonation, arming, designer spawns
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Warheads/WGWarheadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Warheads/WGWarheadTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Warheads/WGWarheadWiresTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Warheads/WGWarheadWiresTest.cs)
 
 ### Prototypes
 

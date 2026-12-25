@@ -28,10 +28,10 @@ public sealed partial class WGWarheadSystem
 
     private void OnSetTimerMessage(Entity<WGWarheadComponent> ent, ref WGWarheadSetTimerMessage args)
     {
-        if (!HasComp<WGTimerFuzeComponent>(ent) || ent.Comp.State != WGWarheadState.Safe || !float.IsFinite(args.Seconds))
+        if (!TryComp<WGTimerFuzeComponent>(ent, out var fuze) || ent.Comp.State != WGWarheadState.Safe || !float.IsFinite(args.Seconds))
             return;
 
-        ent.Comp.Timer = Math.Clamp(args.Seconds, ent.Comp.FinalPhase, MaxTimer);
+        ent.Comp.Timer = Math.Clamp(args.Seconds, Math.Max(ent.Comp.FinalPhase, fuze.MinTimer), MaxTimer);
         Dirty(ent);
         UpdateUi(ent);
     }
@@ -91,13 +91,14 @@ public sealed partial class WGWarheadSystem
             Timer = comp.Timer,
             FinalPhase = comp.FinalPhase,
             YieldClass = comp.YieldClass,
-            DisarmQuality = comp.DisarmQuality,
+            DisarmQuality = comp.DisarmQuality ?? string.Empty,
         };
 
         if (TryComp<WGTimerFuzeComponent>(uid, out var timer))
         {
             state.HasTimerFuze = true;
             state.TimerOptions = new List<float>(timer.Options);
+            state.MinTimer = Math.Max(comp.FinalPhase, timer.MinTimer);
         }
 
         if (TryComp<WGTwoPersonArmingComponent>(uid, out var keys))

@@ -41,7 +41,11 @@ public readonly record struct WolfmedPartDamageEvent(
     FixedPoint2 Amount,
     WolfmedWoundCause Cause,
     EntityUid? Origin,
-    EntityUid? Tool);
+    EntityUid? Tool)
+{
+    /// <summary>Post-mitigation exposure during one continuous chemical splash.</summary>
+    public FixedPoint2 CausticExposure { get; init; }
+}
 
 /// <summary>Which end of a wound's life the lifecycle event reports.</summary>
 public enum WolfmedWoundLifecycle : byte
@@ -72,8 +76,9 @@ public readonly record struct WolfmedWoundLifecycleEvent(
 /// Raised after the part is detached and after the stump's wounds are created, so a handler sees the
 /// finished state. The part is no longer a child of the body.
 /// </remarks>
+/// <param name="Slot">The slot of the parent the part was in.</param>
 [ByRefEvent]
-public readonly record struct WolfmedPartAmputatedEvent(EntityUid Body, EntityUid Part, EntityUid Parent);
+public readonly record struct WolfmedPartAmputatedEvent(EntityUid Body, EntityUid Part, EntityUid Parent, string? Slot = null);
 
 /// <summary>A body has just thrown a blood spurt (GORE G2). Broadcast from <c>WolfmedBleedSpurtSystem.TrySpurt</c>.</summary>
 [ByRefEvent]

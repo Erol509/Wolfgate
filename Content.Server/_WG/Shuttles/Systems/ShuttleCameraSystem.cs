@@ -352,7 +352,7 @@ public sealed partial class ShuttleCameraSystem : EntitySystem
             {
                 // It hangs off the hull over open space, where traversal would hand it to the map.
                 // That has to be off before it's placed, so it can't be spawned straight there.
-                camera = Spawn(CameraProto, new EntityCoordinates(coords.EntityId, Vector2.Zero));
+                camera = SpawnAttachedTo(CameraProto, new EntityCoordinates(coords.EntityId, Vector2.Zero));
                 Transform(camera).GridTraversal = false;
                 _transform.SetCoordinates(camera, coords);
                 comp.Camera = camera;
@@ -368,6 +368,8 @@ public sealed partial class ShuttleCameraSystem : EntitySystem
             // PVS is measured around each viewer, so the range has to grow on the camera, not the pilot.
             _eye.SetPvsScale(camera, pvsScale);
             _eye.SetPvsScale(pilot, 1f);
+            if (TryComp<EyeComponent>(pilot, out var pilotEye) && pilotEye.Target != camera)
+                comp.PreviousTarget = pilotEye.Target;
             _eye.SetTarget(pilot, camera);
         }
 
@@ -494,8 +496,11 @@ public sealed partial class ShuttleCameraSystem : EntitySystem
 
         comp.Camera = null;
 
+        // Back to what the eye followed before, so a station AI keeps its remote eye.
+        var previous = comp.PreviousTarget;
+        comp.PreviousTarget = null;
         if (TryComp<EyeComponent>(pilot, out var eye) && eye.Target == camera)
-            _eye.SetTarget(pilot, null, eye);
+            _eye.SetTarget(pilot, previous is { } back && !TerminatingOrDeleted(back) ? back : null, eye);
 
         if (TerminatingOrDeleted(camera))
             return;

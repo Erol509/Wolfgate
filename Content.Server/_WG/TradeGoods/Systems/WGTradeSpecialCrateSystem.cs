@@ -1,5 +1,4 @@
 using System.Linq;
-using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.TradeGoods.Components;
 using Content.Server.GameTicking;
 using Content.Shared._WG.TradeGoods;
@@ -148,14 +147,7 @@ public sealed partial class WGTradeSpecialCrateSystem : EntitySystem
         if (profile.Consignments.Count == 0)
             return null;
 
-        var blockaded = _sector.Blockaded().ToHashSet();
-        var all = _market.Chutes();
-        var hidden = all.Where(chute => _market.IsHiddenChute(chute.Chute)).Select(chute => chute.Grid).ToHashSet();
-        var chutes = all
-            .Where(chute => !blockaded.Contains(chute.Grid)
-                            && !hidden.Contains(chute.Grid)
-                            && !HasComp<WGEncounterGridComponent>(chute.Grid))
-            .ToList();
+        var chutes = _sector.OpenChutes();
         var taken = new HashSet<EntityUid>();
         var query = EntityQueryEnumerator<WGConsignmentComponent>();
         while (query.MoveNext(out var existing))
@@ -199,7 +191,7 @@ public sealed partial class WGTradeSpecialCrateSystem : EntitySystem
             }
         }
 
-        var crate = Spawn(picked, Transform(chute).Coordinates);
+        var crate = SpawnAttachedTo(picked, Transform(chute).Coordinates);
         var consignment = EnsureComp<WGConsignmentComponent>(crate);
         consignment.Origin = originGrid;
         consignment.Destination = destination;

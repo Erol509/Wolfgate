@@ -1,4 +1,5 @@
 using Content.IntegrationTests.Tests._WG.EngineCompat;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Xenobiology;
@@ -13,6 +14,10 @@ using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Climbing.Events;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Power.EntitySystems;
@@ -42,7 +47,7 @@ public sealed class XenobiologyTest
     private static EntityUid SpawnGrey(IEntityManager entities, Robust.Shared.Map.EntityCoordinates coords)
     {
         var before = entities.EntityQuery<SlimeComponent>().Select(s => s.Uid()).ToHashSet();
-        var marker = entities.SpawnEntity(GreyPending, coords);
+        var marker = entities.SpawnAttachedTo(GreyPending, coords);
         entities.System<XenobiologySystem>().SpawnPending((marker, entities.GetComponent<PendingSlimeSpawnComponent>(marker)));
         return entities.EntityQuery<SlimeComponent>().Select(s => s.Uid()).Single(uid => !before.Contains(uid));
     }
@@ -59,7 +64,7 @@ public sealed class XenobiologyTest
         await server.WaitAssertion(() =>
         {
             var slime = SpawnGrey(entities, map.GridCoords);
-            var monkey = entities.SpawnEntity("MobMonkey", map.GridCoords.Offset(new Vector2(1f, 0)));
+            var monkey = entities.SpawnAttachedTo("MobMonkey", map.GridCoords.Offset(new Vector2(1f, 0)));
             var factions = entities.System<Content.Shared.NPC.Systems.NpcFactionSystem>();
             Assert.That(factions.GetNearbyHostiles(slime, 5f), Does.Contain(monkey));
         });
@@ -108,8 +113,8 @@ public sealed class XenobiologyTest
             var containers = entities.System<SharedContainerSystem>();
             var latch = entities.System<SlimeLatchSystem>();
             var slime = SpawnGrey(entities, map.GridCoords);
-            var victim = entities.SpawnEntity("MobHuman", map.GridCoords);
-            var tank = entities.SpawnEntity("ClothingBackpackXenoBioTank", map.GridCoords);
+            var victim = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var tank = entities.SpawnAttachedTo("ClothingBackpackXenoBioTank", map.GridCoords);
             var ent = new Entity<SlimeComponent>(slime, entities.GetComponent<SlimeComponent>(slime));
 
             latch.Latch(ent, victim);
@@ -124,6 +129,49 @@ public sealed class XenobiologyTest
                 Assert.That(containers.IsEntityInContainer(slime), "The slime isn't in the tank.");
                 Assert.That(latch.CanLatch(ent, victim), Is.False, "A slime in a tank can still latch.");
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The xenovac clears up a dead monkey or kobold and refuses a living one.</summary>
+    [TestCase("MobMonkey")]
+    [TestCase("MobKobold")]
+    public async Task XenovacTakesOnlyDeadMonkeys(string mob)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+        EntityUid user = default, target = default, nozzle = default, tank = default;
+
+        void Suck()
+        {
+            entities.EventBus.RaiseLocalEvent(nozzle, new AfterInteractEvent(user, nozzle, target, map.GridCoords, true));
+        }
+
+        bool Stored() => entities.GetComponent<XenoVacuumTankComponent>(tank).StorageTank.Contains(target);
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entities.System<SharedHandsSystem>();
+            user = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            target = entities.SpawnAttachedTo(mob, map.GridCoords);
+            nozzle = entities.SpawnAttachedTo("WeaponXenoVacNozzle", map.GridCoords);
+            tank = entities.SpawnAttachedTo("ClothingBackpackXenoBioTank", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(user, nozzle) && hands.TryPickupAnyHand(user, tank), Is.True);
+
+            Suck();
+            Assert.That(Stored(), Is.False, "It took a living one.");
+            entities.System<MobStateSystem>().ChangeMobState(target, MobState.Dead);
+        });
+
+        await pair.RunSeconds(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Suck();
+            Assert.That(Stored(), Is.True, "It refused a dead one.");
         });
 
         await pair.CleanReturnAsync();
@@ -191,8 +239,8 @@ public sealed class XenobiologyTest
         await server.WaitPost(() =>
         {
             var reactive = entities.System<ReactiveSystem>();
-            reagentExtract = entities.SpawnEntity("GreySlimeExtract", map.GridCoords);
-            spawnExtract = entities.SpawnEntity("GreySlimeExtract", map.GridCoords);
+            reagentExtract = entities.SpawnAttachedTo("GreySlimeExtract", map.GridCoords);
+            spawnExtract = entities.SpawnAttachedTo("GreySlimeExtract", map.GridCoords);
 
             reactive.DoEntityReaction(reagentExtract, new Solution("Water", FixedPoint2.New(5)), ReactionMethod.Injection);
             reactive.DoEntityReaction(spawnExtract, new Solution("Blood", FixedPoint2.New(5)), ReactionMethod.Injection);
@@ -222,6 +270,33 @@ public sealed class XenobiologyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The adamantine extract's plasteel stays below what mining makes.</summary>
+    [Test]
+    public async Task AdamantineExtractMakesTwoPlasteel()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+
+        await server.WaitPost(() =>
+        {
+            var extract = entities.SpawnAttachedTo("AdamantineSlimeExtract", map.GridCoords);
+            entities.System<ReactiveSystem>().DoEntityReaction(extract, new Solution("Plasma", FixedPoint2.New(5)), ReactionMethod.Injection);
+        });
+
+        await server.WaitRunTicks(2);
+        await server.WaitAssertion(() =>
+        {
+            var sheets = entities.EntityQuery<Content.Shared.Stacks.StackComponent>()
+                .Where(s => s.StackTypeId == "Plasteel" && OnMap(entities, s.Owner, map.MapId))
+                .Sum(s => s.Count);
+            Assert.That(sheets, Is.EqualTo(2));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task GrinderTurnsDeadSlimesIntoExtracts()
     {
@@ -234,7 +309,7 @@ public sealed class XenobiologyTest
         var produced = 0;
         await server.WaitPost(() =>
         {
-            grinder = entities.SpawnEntity("SlimeGrinder", map.GridCoords);
+            grinder = entities.SpawnAttachedTo("SlimeGrinder", map.GridCoords);
             // No power net on the test map; a grinder without a receiver always runs.
             entities.RemoveComponent<Content.Server.Power.Components.ApcPowerReceiverComponent>(grinder);
         });
@@ -278,7 +353,7 @@ public sealed class XenobiologyTest
         await server.WaitPost(() =>
         {
             var slime = SpawnGrey(entities, map.GridCoords);
-            target = entities.SpawnEntity("MobMonkey", map.GridCoords.Offset(new Vector2(0.5f, 0)));
+            target = entities.SpawnAttachedTo("MobMonkey", map.GridCoords.Offset(new Vector2(0.5f, 0)));
             var comp = entities.GetComponent<SlimeComponent>(slime);
             entities.System<SlimeLatchSystem>().Latch((slime, comp), target);
             entities.System<XenobiologySystem>().DoMitosis((slime, comp));
@@ -307,7 +382,7 @@ public sealed class XenobiologyTest
         await server.WaitPost(() =>
         {
             slime = SpawnGrey(entities, map.GridCoords);
-            target = entities.SpawnEntity("MobMonkey", map.GridCoords.Offset(new Vector2(0.5f, 0)));
+            target = entities.SpawnAttachedTo("MobMonkey", map.GridCoords.Offset(new Vector2(0.5f, 0)));
             entities.System<SlimeLatchSystem>().Latch((slime, entities.GetComponent<SlimeComponent>(slime)), target);
             startHunger = entities.System<HungerSystem>().GetHunger(entities.GetComponent<HungerComponent>(slime));
         });
@@ -331,8 +406,9 @@ public sealed class XenobiologyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Steroid and boost jelly are capped on the slime that is dosed and stop there, so a line can't snowball.</summary>
     [Test]
-    public async Task PurpleJellyMakesASlimeYieldMore()
+    public async Task JellyBonusIsCappedAndNotInherited()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -340,20 +416,44 @@ public sealed class XenobiologyTest
         var entities = server.ResolveDependency<IEntityManager>();
 
         EntityUid slime = default;
-        var before = 0;
+        int extracts = 0, offspring = 0;
         await server.WaitPost(() =>
         {
             slime = SpawnGrey(entities, map.GridCoords);
-            before = entities.GetComponent<SlimeComponent>(slime).ExtractsProduced;
-            Assert.That(entities.System<BloodstreamSystem>().TryAddToChemicals(slime,
-                new Solution("XenobioJellyPurple", FixedPoint2.New(2))), Is.True);
+            var comp = entities.GetComponent<SlimeComponent>(slime);
+            extracts = comp.ExtractsProduced;
+            offspring = comp.MaxOffspring;
+
+            // Twice the dose the caps allow.
+            var jelly = new Solution("XenobioJellyPurple", FixedPoint2.New(XenobiologySystem.MaxJellyExtracts * 2));
+            jelly.AddReagent("XenobioJellyCerulean", FixedPoint2.New(XenobiologySystem.MaxJellyOffspring));
+            Assert.That(entities.System<BloodstreamSystem>().TryAddToChemicals(slime, jelly), Is.True);
         });
 
-        await server.WaitRunTicks(150);
+        await server.WaitRunTicks(450);
         await server.WaitAssertion(() =>
         {
-            Assert.That(entities.GetComponent<SlimeComponent>(slime).ExtractsProduced, Is.GreaterThan(before),
-                "The slime metabolises the steroid jelly.");
+            var comp = entities.GetComponent<SlimeComponent>(slime);
+            Assert.Multiple(() =>
+            {
+                Assert.That(comp.ExtractsProduced, Is.EqualTo(extracts + XenobiologySystem.MaxJellyExtracts),
+                    "Steroid jelly adds extracts up to its cap.");
+                Assert.That(comp.MaxOffspring, Is.EqualTo(offspring + XenobiologySystem.MaxJellyOffspring),
+                    "Boost jelly adds offspring up to its cap.");
+            });
+
+            entities.System<XenobiologySystem>().DoMitosis((slime, comp));
+            var children = entities.EntityQuery<SlimeComponent>().Where(s => s.Uid() != slime && OnMap(entities, s.Uid(), map.MapId)).ToList();
+            Assert.That(children, Is.Not.Empty);
+            foreach (var child in children)
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(child.ExtractsProduced, Is.EqualTo(extracts), "Offspring don't inherit the steroid bonus.");
+                    Assert.That(child.MaxOffspring, Is.EqualTo(offspring), "Offspring don't inherit the boost bonus.");
+                });
+                entities.DeleteEntity(child.Uid());
+            }
         });
 
         await pair.CleanReturnAsync();
@@ -390,7 +490,7 @@ public sealed class XenobiologyTest
         var entities = server.ResolveDependency<IEntityManager>();
 
         EntityUid crate = default;
-        await server.WaitPost(() => crate = entities.SpawnEntity("WGCrateXenobiologyStarter", map.GridCoords));
+        await server.WaitPost(() => crate = entities.SpawnAttachedTo("WGCrateXenobiologyStarter", map.GridCoords));
         await server.WaitRunTicks(5);
         await server.WaitAssertion(() =>
         {
@@ -404,8 +504,49 @@ public sealed class XenobiologyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>One board per research server: a second console adds no bounties, and a skip swaps only the one skipped.</summary>
     [Test]
-    public async Task BountyConsoleListsBountiesAndChecksItems()
+    public async Task BountyBoardIsSharedByAServersConsoles()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+
+        await server.WaitAssertion(() =>
+        {
+            entities.SpawnAttachedTo("ResearchAndDevelopmentServer", map.GridCoords);
+            var first = entities.SpawnAttachedTo("ComputerScienceXenobiologyBounty", map.GridCoords);
+            var second = entities.SpawnAttachedTo("ComputerScienceXenobiologyBounty", map.GridCoords);
+            var system = entities.System<XenobiologyBountyConsoleSystem>();
+
+            Assert.That(system.TryGetBoard(first, out _, out var board), Is.True, "A console links to its grid's research server.");
+            Assert.That(system.TryGetBoard(second, out _, out var other), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(other, Is.SameAs(board), "Both consoles show the server's one board.");
+                Assert.That(board!.Bounties, Has.Count.EqualTo(board.BoardSize));
+                Assert.That(board.Bounties.Select(b => b.Bounty).Distinct().Count(), Is.EqualTo(board.BoardSize));
+            });
+
+            var skipped = board!.Bounties[0];
+            var kept = board.Bounties.Skip(1).Select(b => b.Id).ToList();
+            Assert.That(system.TrySkip(board, skipped.Id, first), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(board.Bounties, Has.Count.EqualTo(board.BoardSize), "A skip swaps the bounty for another.");
+                Assert.That(board.Bounties.Select(b => b.Bounty), Does.Not.Contain(skipped.Bounty));
+                Assert.That(kept.All(id => board.Bounties.Any(b => b.Id == id)), Is.True, "A skip leaves the other bounties alone.");
+                Assert.That(system.TrySkip(board, board.Bounties[0].Id, first), Is.False, "Skipping has a cooldown.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A spent extract isn't worth points, and a bounty handed in stays off the board until the next refresh.</summary>
+    [Test]
+    public async Task BountyPaysOnceForUnspentExtracts()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -415,21 +556,46 @@ public sealed class XenobiologyTest
 
         await server.WaitAssertion(() =>
         {
-            var console = entities.SpawnEntity("ComputerScienceXenobiologyBounty", map.GridCoords);
-            var comp = entities.GetComponent<XenobiologyBountyConsoleComponent>(console);
-            Assert.That(comp.Bounties, Has.Count.EqualTo(protos.EnumeratePrototypes<XenobiologyBountyPrototype>().Count()));
+            var research = entities.SpawnAttachedTo("ResearchAndDevelopmentServer", map.GridCoords);
+            var console = entities.SpawnAttachedTo("ComputerScienceXenobiologyBounty", map.GridCoords);
+            var system = entities.System<XenobiologyBountyConsoleSystem>();
+            var any = protos.Index(BountyExtractAnyThreeProto);
+            Assert.That(system.TryGetBoard(console, out _, out var board), Is.True);
+            board!.Bounties.Clear();
+            board.Bounties.Add(new XenobiologyBountyData(any, 1));
+            var id = board.Bounties[0].Id;
 
-            var bag = entities.SpawnEntity("ClothingBackpack", map.GridCoords);
+            var bag = entities.SpawnAttachedTo("ClothingBackpack", map.GridCoords);
             var storage = entities.System<Content.Shared.Storage.EntitySystems.SharedStorageSystem>();
+            var extracts = new List<EntityUid>();
             for (var i = 0; i < 3; i++)
             {
-                storage.Insert(bag, entities.SpawnEntity("GreySlimeExtract", map.GridCoords), out _, playSound: false);
+                extracts.Add(entities.SpawnAttachedTo("GreySlimeExtract", map.GridCoords));
+                storage.Insert(bag, extracts[i], out _, playSound: false);
             }
 
-            var any = protos.Index<XenobiologyBountyPrototype>(BountyExtractAnyThreeProto);
-            var system = entities.System<XenobiologyBountyConsoleSystem>();
             Assert.That(system.IsBountyComplete(bag, any.Entries, out var handedIn), Is.True);
             Assert.That(handedIn, Has.Count.EqualTo(3));
+
+            var points = entities.GetComponent<Content.Shared.Research.Components.ResearchServerComponent>(research);
+            var before = points.Points;
+            var spent = entities.GetComponent<SlimeExtractComponent>(extracts[0]);
+            spent.Spent = true;
+            entities.EventBus.RaiseLocalEvent(console, new XenobiologyBountyFulfillMessage(id) { Actor = bag });
+            Assert.Multiple(() =>
+            {
+                Assert.That(system.IsBountyComplete(bag, any.Entries, out _), Is.False, "A spent extract doesn't count.");
+                Assert.That(points.Points, Is.EqualTo(before));
+                Assert.That(board.Bounties, Has.Count.EqualTo(1));
+            });
+
+            spent.Spent = false;
+            entities.EventBus.RaiseLocalEvent(console, new XenobiologyBountyFulfillMessage(id) { Actor = bag });
+            Assert.Multiple(() =>
+            {
+                Assert.That(points.Points, Is.EqualTo(before + (int) any.PointsAwarded));
+                Assert.That(board.Bounties, Is.Empty, "A bounty handed in isn't replaced before the refresh.");
+            });
         });
 
         await pair.CleanReturnAsync();

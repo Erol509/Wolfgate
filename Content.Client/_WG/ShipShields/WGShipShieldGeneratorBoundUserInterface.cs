@@ -22,8 +22,10 @@ public sealed class WGShipShieldGeneratorBoundUserInterface : BoundUserInterface
         _window.ShieldPanel.AllocationRequested += (direction, concentration, arc) =>
             SendMessage(new WGShipShieldSetShuntMessage(direction, concentration, arc));
         _window.ShieldPanel.OnSetEnabled += enabled => SendMessage(new WGShipShieldSetEnabledMessage(enabled));
+        _window.ShieldPanel.OnVent += () => SendMessage(new WGShipShieldVentMessage());
+        _window.StrengthRequested += strength => SendMessage(new WGShipShieldSetStrengthMessage(strength));
         if (State is WGShipShieldGeneratorUiState state)
-            _window.ShieldPanel.UpdateState(state.ShieldShunt, 0f);
+            Show(state);
         _window.OpenCentered();
     }
 
@@ -31,6 +33,16 @@ public sealed class WGShipShieldGeneratorBoundUserInterface : BoundUserInterface
     {
         base.UpdateState(state);
         if (state is WGShipShieldGeneratorUiState shield)
-            _window?.ShieldPanel.UpdateState(shield.ShieldShunt, 0f);
+            Show(shield);
+    }
+
+    private void Show(WGShipShieldGeneratorUiState state)
+    {
+        if (_window == null)
+            return;
+
+        _window.ShieldPanel.UpdateState(state.ShieldShunt, 0f);
+        if (EntMan.HasComponent<WGShipShieldStrengthControlComponent>(Owner) && state.ShieldShunt.Stats is { } stats)
+            _window.ShowStrength(stats.DamageLimit);
     }
 }

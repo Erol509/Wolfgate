@@ -13,7 +13,6 @@
       shader: unshaded
   - type: ShipyardVoucher
     destroyOnEmpty: true
-    consoleType: Custom
     companyName: WGAsf
     vessels:
     - WGAsfGleaner
@@ -35,7 +34,6 @@
       shader: unshaded
   - type: ShipyardVoucher
     destroyOnEmpty: true
-    consoleType: Custom
     companyName: WGAsf
     vessels:
     - WGAsfVigil
@@ -56,7 +54,6 @@
       shader: unshaded
   - type: ShipyardVoucher
     destroyOnEmpty: true
-    consoleType: Custom
     companyName: WGAsf
     vessels:
     - WGAsfLodestar

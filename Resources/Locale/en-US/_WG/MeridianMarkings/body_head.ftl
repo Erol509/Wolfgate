@@ -10,6 +10,15 @@ marking-WGMeridianMarkingAnimeEyesInnerHead-anime_eyes_inner_head = Anime Eyes (
 marking-WGMeridianMarkingBackStripeHead = Back Stripe (Head)
 marking-WGMeridianMarkingBackStripeHead-back_stripe_head = Back Stripe (Head)
 
+marking-WGMeridianMarkingBatHead = Bat (Head)
+marking-WGMeridianMarkingBatHead-bat_head = Bat (Head)
+
+marking-WGMeridianMarkingBeeHead = Bee (Head)
+marking-WGMeridianMarkingBeeHead-bee_head = Bee (Head)
+
+marking-WGMeridianMarkingBellySlimHead = Belly Slim (Head)
+marking-WGMeridianMarkingBellySlimHead-belly_slim_head = Belly Slim (Head)
+
 marking-WGMeridianMarkingBlankRoundFaceUseWithMonsterMouthHead = Blank round face (use with monster mouth) (Head)
 marking-WGMeridianMarkingBlankRoundFaceUseWithMonsterMouthHead-blank_round_face_use_with_monster_mouth_head = Blank round face (use with monster mouth) (Head)
 
@@ -36,6 +45,9 @@ marking-WGMeridianMarkingCorvidHead-corvid_head = Corvid (Head)
 
 marking-WGMeridianMarkingDalmatianHead = Dalmatian (Head)
 marking-WGMeridianMarkingDalmatianHead-dalmatian_head = Dalmatian (Head)
+
+marking-WGMeridianMarkingDatasharkHead = Datashark (Head)
+marking-WGMeridianMarkingDatasharkHead-datashark_head = Datashark (Head)
 
 marking-WGMeridianMarkingDeathheadGrayscaleHead = Deathhead Grayscale (Head)
 marking-WGMeridianMarkingDeathheadGrayscaleHead-deathhead_grayscale_head = Deathhead Grayscale (Head)
@@ -64,6 +76,9 @@ marking-WGMeridianMarkingEyelinerHead-eyeliner_head = Eyeliner (Head)
 marking-WGMeridianMarkingFennecHead = Fennec (Head)
 marking-WGMeridianMarkingFennecHead-fennec_head = Fennec (Head)
 
+marking-WGMeridianMarkingFloofHead = Floof (Head)
+marking-WGMeridianMarkingFloofHead-floof_head = Floof (Head)
+
 marking-WGMeridianMarkingFlushedCheeksHead = Flushed Cheeks (Head)
 marking-WGMeridianMarkingFlushedCheeksHead-flushed_cheeks_head = Flushed Cheeks (Head)
 
@@ -79,11 +94,17 @@ marking-WGMeridianMarkingGothicGrayscaleHead-gothic_grayscale_head = Gothic Gray
 marking-WGMeridianMarkingGuilmonMarkHead = Guilmon Mark (Head)
 marking-WGMeridianMarkingGuilmonMarkHead-guilmon_mark_head = Guilmon Mark (Head)
 
+marking-WGMeridianMarkingHarlequinHead = Harlequin (Head)
+marking-WGMeridianMarkingHarlequinHead-harlequin_head = Harlequin (Head)
+
 marking-WGMeridianMarkingHarlequinReversedHead = Harlequin Reversed (Head)
 marking-WGMeridianMarkingHarlequinReversedHead-harlequin_reversed_head = Harlequin Reversed (Head)
 
 marking-WGMeridianMarkingHawkHead = Hawk (Head)
 marking-WGMeridianMarkingHawkHead-hawk_head = Hawk (Head)
+
+marking-WGMeridianMarkingHuskyHead = Husky (Head)
+marking-WGMeridianMarkingHuskyHead-husky_head = Husky (Head)
 
 marking-WGMeridianMarkingHyenaHead = Hyena (Head)
 marking-WGMeridianMarkingHyenaHead-hyena_head = Hyena (Head)
@@ -102,6 +123,9 @@ marking-WGMeridianMarkingLargeEyesHead-large_eyes_head = Large Eyes (Head)
 
 marking-WGMeridianMarkingLightbearerHead = Lightbearer (Head)
 marking-WGMeridianMarkingLightbearerHead-lightbearer_head = Lightbearer (Head)
+
+marking-WGMeridianMarkingLoversGrayscaleHead = Lovers Grayscale (Head)
+marking-WGMeridianMarkingLoversGrayscaleHead-lovers_grayscale_head = Lovers Grayscale (Head)
 
 marking-WGMeridianMarkingMonsterMouthHead = Monster Mouth (Head)
 marking-WGMeridianMarkingMonsterMouthHead-monster_mouth_head = Monster Mouth (Head)

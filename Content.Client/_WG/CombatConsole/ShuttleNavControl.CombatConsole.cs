@@ -21,11 +21,15 @@ public partial class ShuttleNavControl
 
         _radarModeButtons.Name = "WgRadarModes";
         _radarModeButtons.SeparationOverride = 4;
-        _radarModeButtons.MinSize = _radarModeButtons.MaxSize = new Vector2(140, 32);
+        _radarModeButtons.MinSize = _radarModeButtons.MaxSize = new Vector2(212, 32);
         WgStyleMode(_radarAzimuthButton!, "WgRadarAzimuth", () => _azimuthMode != RadarAzimuthMode.Off);
         WgStyleMode(_radarRotationButton!, "WgRadarRotation", () => _angleFollow);
         WgStyleMode(_radarAnchorButton!, "WgRadarAnchor", () => _relativePanning);
         WgStyleMode(_radarResetButton!, "WgRadarReset", () => false);
+        if (_wgZoomToMouseButton != null)
+            WgStyleMode(_wgZoomToMouseButton, "WgRadarZoomToMouse", () => _wgZoomToMouse);
+        if (_wgAllNamesButton != null)
+            WgStyleMode(_wgAllNamesButton, "WgRadarAllNames", () => _wgAllNames);
         Move(_radarModeButtons, LayoutContainer.LayoutPreset.BottomLeft);
         if (_wgTerrainButton != null)
         {
@@ -130,6 +134,12 @@ public partial class ShuttleNavControl
                     Line(-0.15f, -0.9f, -0.55f, -0.5f);
                     Line(-0.15f, -0.9f, 0.25f, -0.5f);
                     WGConsoleDigital.Dot(handle, center, 1.5f * UIScale, ink, ref _wgVertices);
+                    break;
+                case RadarModeButtonIcon.WgZoomToMouse:
+                    WgDrawZoomToMouse(handle, center, radius, ink);
+                    break;
+                case RadarModeButtonIcon.WgAllNames:
+                    WgDrawAllNames(handle, center, radius, ink);
                     break;
             }
             if (active)

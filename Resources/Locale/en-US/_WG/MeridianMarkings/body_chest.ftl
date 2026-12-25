@@ -61,6 +61,9 @@ marking-WGMeridianMarkingColorBandsChest-color_bands_chest = Color Bands (Chest)
 marking-WGMeridianMarkingCorgiChest = Corgi (Chest)
 marking-WGMeridianMarkingCorgiChest-corgi_chest = Corgi (Chest)
 
+marking-WGMeridianMarkingCorvidChest = Corvid (Chest)
+marking-WGMeridianMarkingCorvidChest-corvid_chest = Corvid (Chest)
+
 marking-WGMeridianMarkingCorvidChestFeminine = Corvid (Chest, Feminine)
 marking-WGMeridianMarkingCorvidChestFeminine-corvid_chest_f = Corvid (Chest, Feminine)
 
@@ -69,6 +72,9 @@ marking-WGMeridianMarkingDalmatianChest-dalmatian_chest = Dalmatian (Chest)
 
 marking-WGMeridianMarkingDatasharkChest = Datashark (Chest)
 marking-WGMeridianMarkingDatasharkChest-datashark_chest = Datashark (Chest)
+
+marking-WGMeridianMarkingDeathheadGrayscaleChest = Deathhead Grayscale (Chest)
+marking-WGMeridianMarkingDeathheadGrayscaleChest-deathhead_grayscale_chest = Deathhead Grayscale (Chest)
 
 marking-WGMeridianMarkingDeerChest = Deer (Chest)
 marking-WGMeridianMarkingDeerChest-deer_chest = Deer (Chest)
@@ -124,6 +130,12 @@ marking-WGMeridianMarkingHarlequinReversedChestFeminine-harlequin_reversed_chest
 marking-WGMeridianMarkingHawkChest = Hawk (Chest)
 marking-WGMeridianMarkingHawkChest-hawk_chest = Hawk (Chest)
 
+marking-WGMeridianMarkingHuskyChest = Husky (Chest)
+marking-WGMeridianMarkingHuskyChest-husky_chest = Husky (Chest)
+
+marking-WGMeridianMarkingHuskyChestFeminine = Husky (Chest, Feminine)
+marking-WGMeridianMarkingHuskyChestFeminine-husky_chest_f = Husky (Chest, Feminine)
+
 marking-WGMeridianMarkingHyenaChest = Hyena (Chest)
 marking-WGMeridianMarkingHyenaChest-hyena_chest = Hyena (Chest)
 
@@ -160,11 +172,20 @@ marking-WGMeridianMarkingLightBellyChest-light_belly_chest = Light Belly (Chest)
 marking-WGMeridianMarkingLightbearerChest = Lightbearer (Chest)
 marking-WGMeridianMarkingLightbearerChest-lightbearer_chest = Lightbearer (Chest)
 
+marking-WGMeridianMarkingLoversGrayscaleChest = Lovers Grayscale (Chest)
+marking-WGMeridianMarkingLoversGrayscaleChest-lovers_grayscale_chest = Lovers Grayscale (Chest)
+
 marking-WGMeridianMarkingMoonflyGrayscaleChest = Moonfly Grayscale (Chest)
 marking-WGMeridianMarkingMoonflyGrayscaleChest-moonfly_grayscale_chest = Moonfly Grayscale (Chest)
 
 marking-WGMeridianMarkingOakwormGrayscaleChest = Oakworm Grayscale (Chest)
 marking-WGMeridianMarkingOakwormGrayscaleChest-oakworm_grayscale_chest = Oakworm Grayscale (Chest)
+
+marking-WGMeridianMarkingOrcaChest = Orca (Chest)
+marking-WGMeridianMarkingOrcaChest-orca_chest = Orca (Chest)
+
+marking-WGMeridianMarkingOrcaChestFeminine = Orca (Chest, Feminine)
+marking-WGMeridianMarkingOrcaChestFeminine-orca_chest_f = Orca (Chest, Feminine)
 
 marking-WGMeridianMarkingOtieChest = Otie (Chest)
 marking-WGMeridianMarkingOtieChest-otie_chest = Otie (Chest)
@@ -177,6 +198,12 @@ marking-WGMeridianMarkingOtieSpotChest-otie_spot_chest = Otie Spot (Chest)
 
 marking-WGMeridianMarkingOtieSpotChestFeminine = Otie Spot (Chest, Feminine)
 marking-WGMeridianMarkingOtieSpotChestFeminine-otie_spot_chest_f = Otie Spot (Chest, Feminine)
+
+marking-WGMeridianMarkingOtterChest = Otter (Chest)
+marking-WGMeridianMarkingOtterChest-otter_chest = Otter (Chest)
+
+marking-WGMeridianMarkingOtterChestFeminine = Otter (Chest, Feminine)
+marking-WGMeridianMarkingOtterChestFeminine-otter_chest_f = Otter (Chest, Feminine)
 
 marking-WGMeridianMarkingPantherChest = Panther (Chest)
 marking-WGMeridianMarkingPantherChest-panther_chest = Panther (Chest)
@@ -250,11 +277,23 @@ marking-WGMeridianMarkingSynthCollarLightsChest-synth_collar_lights_chest = Synt
 marking-WGMeridianMarkingSynthLightsChest = Synth Lights (Chest)
 marking-WGMeridianMarkingSynthLightsChest-synth_lights_chest = Synth Lights (Chest)
 
+marking-WGMeridianMarkingSynthPecsChest = Synth Pecs (Chest)
+marking-WGMeridianMarkingSynthPecsChest-synth_pecs_chest = Synth Pecs (Chest)
+
 marking-WGMeridianMarkingSynthPecsChestFeminine = Synth Pecs (Chest, Feminine)
 marking-WGMeridianMarkingSynthPecsChestFeminine-synth_pecs_chest_f = Synth Pecs (Chest, Feminine)
 
+marking-WGMeridianMarkingSynthScutesChest = Synth Scutes (Chest)
+marking-WGMeridianMarkingSynthScutesChest-synth_scutes_chest = Synth Scutes (Chest)
+
 marking-WGMeridianMarkingSynthScutesChestFeminine = Synth Scutes (Chest, Feminine)
 marking-WGMeridianMarkingSynthScutesChestFeminine-synth_scutes_chest_f = Synth Scutes (Chest, Feminine)
+
+marking-WGMeridianMarkingTajaranChest = Tajaran (Chest)
+marking-WGMeridianMarkingTajaranChest-tajaran_chest = Tajaran (Chest)
+
+marking-WGMeridianMarkingTajaranChestFeminine = Tajaran (Chest, Feminine)
+marking-WGMeridianMarkingTajaranChestFeminine-tajaran_chest_f = Tajaran (Chest, Feminine)
 
 marking-WGMeridianMarkingTattooButterflyChest = Tattoo - Butterfly (Chest)
 marking-WGMeridianMarkingTattooButterflyChest-tattoo_butterfly_chest = Tattoo - Butterfly (Chest)
@@ -273,6 +312,9 @@ marking-WGMeridianMarkingTattooTigerChest-tattoo_tiger_chest = Tattoo - Tiger (C
 
 marking-WGMeridianMarkingTattooTigerGroinChest = Tattoo - Tiger (Groin) (Chest)
 marking-WGMeridianMarkingTattooTigerGroinChest-tattoo_tiger_groin_chest = Tattoo - Tiger (Groin) (Chest)
+
+marking-WGMeridianMarkingTigerSpotChest = Tiger Spot (Chest)
+marking-WGMeridianMarkingTigerSpotChest-tiger_spot_chest = Tiger Spot (Chest)
 
 marking-WGMeridianMarkingTigerSpotChestFeminine = Tiger Spot (Chest, Feminine)
 marking-WGMeridianMarkingTigerSpotChestFeminine-tiger_spot_chest_f = Tiger Spot (Chest, Feminine)

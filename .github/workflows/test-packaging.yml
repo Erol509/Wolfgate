@@ -8,7 +8,11 @@ on:
       - '**.csproj'
       - '**.sln'
       - '**.git**'
-      - '**.yml'
+      # WOLFGATE(Ci) START: prototype and map edits don't change packaging; build files do
+      # - '**.yml'
+      - '**.props'
+      - '**.targets'
+      # WOLFGATE END
       # no docs on which one of these is supposed to work, so
       # why not just do both
       - 'RobustToolbox'
@@ -22,7 +26,11 @@ on:
       - '**.csproj'
       - '**.sln'
       - '**.git**'
-      - '**.yml'
+      # WOLFGATE(Ci) START: prototype and map edits don't change packaging; build files do
+      # - '**.yml'
+      - '**.props'
+      - '**.targets'
+      # WOLFGATE END
       - 'RobustToolbox'
       - 'RobustToolbox/**'
 
@@ -38,7 +46,7 @@ jobs:
 
     steps:
       - name: Checkout Master
-        uses: actions/checkout@v4.2.2
+        uses: actions/checkout@v5 # WOLFGATE(Ci): v4.2.2 runs on a Node version GitHub dropped
 
       - name: Setup Submodule
         run: |
@@ -53,7 +61,7 @@ jobs:
           git submodule update --init --recursive
 
       - name: Setup .NET Core
-        uses: actions/setup-dotnet@v4.1.0
+        uses: actions/setup-dotnet@v5 # WOLFGATE(Ci): v4.1.0 runs on a Node version GitHub dropped
         with:
           dotnet-version: 10.0.x
 

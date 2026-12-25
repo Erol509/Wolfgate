@@ -33,6 +33,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
     private List<string> _lastAvailableProtos = new();
     private List<string> _lastUnavailableProtos = new();
     private bool _freeListings = false;
+    private float _wgPriceMultiplier = 1f; // WOLFGATE(ShipCommand)
     private bool _validId = false;
 
     public ShipyardConsoleMenu(ShipyardConsoleBoundUserInterface owner)
@@ -46,6 +47,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
         Classes.OnItemSelected += OnClassItemSelected;
         Engines.OnItemSelected += OnEngineItemSelected;
         InitClassicFilter(); // WOLFGATE(OldVessels): classic ships filter
+        WgInitAir(); // WOLFGATE(Shipyard): the air a bought ship is delivered with
         SellShipButton.OnPressed += (args) => { OnSellShip?.Invoke(args); };
         UnassignDeedButton.OnPressed += (args) => { OnUnassignDeed?.Invoke(args); };
         RenameButton.OnPressed += OnRenameButtonPressed;
@@ -178,7 +180,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
             else if (prototype != null && !prototype.Purchasable) // Mono
                 priceText = Loc.GetString("shipyard-console-menu-listing-voucher");
             else
-                priceText = BankSystemExtensions.ToSpesoString(prototype!.Price);
+                priceText = BankSystemExtensions.ToSpesoString((int) MathF.Round(prototype!.Price * _wgPriceMultiplier)); // WOLFGATE(ShipCommand): a commanded ship's price rules
 
             var vesselEntry = new VesselRow
             {
@@ -189,6 +191,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
                 Guidebook = { Disabled = prototype.GuidebookPage is null, TooltipDelay = 0.2f, ToolTip = prototype.Description },
                 Price = { Text = priceText },
             };
+            MarkHullProgress(vesselEntry); // WOLFGATE(Contracts): show Rook's standing requirement
             MarkClassic(vesselEntry); // WOLFGATE(OldVessels): marks a classic ship
             vesselEntry.Purchase.OnPressed += (args) => { OnOrderApproved?.Invoke(args); };
             vesselEntry.Preview.OnPressed += (args) => { OnPreviewShip?.Invoke(args); };
@@ -349,6 +352,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
             DeedTitle.Text = $"None";
         }
         _freeListings = state.FreeListings;
+        _wgPriceMultiplier = state.PriceMultiplier; // WOLFGATE(ShipCommand)
         _validId = state.IsTargetIdPresent;
         PopulateProducts(_lastAvailableProtos, _lastUnavailableProtos, _freeListings, _validId);
     }

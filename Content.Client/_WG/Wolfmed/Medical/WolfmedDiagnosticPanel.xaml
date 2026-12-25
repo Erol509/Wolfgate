@@ -1,5 +1,7 @@
 <BoxContainer xmlns="https://spacestation14.io"
               xmlns:graphics="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+              xmlns:augments="clr-namespace:Content.Client._WG.Augments.UI"
+              xmlns:bio="clr-namespace:Content.Client._WG.BioAugments"
               Orientation="Vertical"
               HorizontalExpand="True"
               VerticalExpand="True">
@@ -20,6 +22,11 @@
                 StyleClasses="OpenBoth" />
         <Button Name="ChemicalsButton"
                 Text="{Loc 'health-analyzer-window-chemicals-tab'}"
+                MinHeight="24"
+                HorizontalExpand="True"
+                StyleClasses="OpenBoth" />
+        <Button Name="ConditionsButton"
+                Text="{Loc 'wg-analyzer-conditions-tab'}"
                 MinHeight="24"
                 HorizontalExpand="True"
                 StyleClasses="OpenLeft" />
@@ -60,11 +67,21 @@
                 </ScrollContainer>
 
                 <ScrollContainer Name="OrgansTab" VerticalExpand="True" HorizontalExpand="True" Visible="False" HScrollEnabled="False">
-                    <BoxContainer Name="OrgansContainer" Orientation="Vertical" HorizontalExpand="True" />
+                    <BoxContainer Orientation="Vertical" HorizontalExpand="True">
+                        <BoxContainer Name="OrgansContainer" Orientation="Vertical" HorizontalExpand="True" />
+                        <!-- The cyberware in the body, under the organs. -->
+                        <augments:WGAugmentScanList Name="CyberwareList" />
+                        <bio:WGBioScanList Name="MutationsList" />
+                    </BoxContainer>
                 </ScrollContainer>
 
                 <ScrollContainer Name="ChemicalsTab" VerticalExpand="True" HorizontalExpand="True" Visible="False" HScrollEnabled="False">
                     <BoxContainer Name="ChemicalsContainer" Orientation="Vertical" HorizontalExpand="True" />
+                </ScrollContainer>
+
+                <!-- Narcotics: drug levels, held effects, crashes and dependence, with what clears each. -->
+                <ScrollContainer Name="ConditionsTab" VerticalExpand="True" HorizontalExpand="True" Visible="False" HScrollEnabled="False">
+                    <BoxContainer Name="ConditionsContainer" Orientation="Vertical" HorizontalExpand="True" />
                 </ScrollContainer>
 
             </BoxContainer>

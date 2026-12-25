@@ -145,13 +145,12 @@
   description: Used to purchase and sell "shuttles".
   components:
   - type: ShipyardListing
-    #hullmods: # Dont uncomment until wall rotations from replacement are fixed. I'm piss lazy right now.
-    #- DecayedHull
+    hullmods:
+    - DecayedHull
     shuttles:
     - Horsefly
-    - Mite
-    - Mudskipper
-    - Tick
+    # - Mudskipper # WOLFGATE(Shipyard): Mudskipper is a UBM ship, removes it from Zvezda
+    - Tick # WOLFGATE(OldVessels): remove Mite from Zvezda's listing
     - Sellsword
     - Xinhua
     - Duran

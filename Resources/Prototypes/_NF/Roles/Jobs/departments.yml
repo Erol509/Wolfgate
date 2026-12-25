@@ -25,6 +25,10 @@
   - SecurityGuard
   - DirectorOfCare
   - MdMedic
+  - Chemist # Mono start
+  - MedicalDoctor
+  - Paramedic
+  - MedicalIntern
 
 - type: department
   id: Antag
@@ -39,6 +43,7 @@
   - PirateFirstMate
   - PDVDenasvar # Mono
   - WGPdvJarrah # WOLFGATE(PdvMedic): PDV field medic
+  - WGPdvArtificer # WOLFGATE(PdvArtificer): PDV engineer
   - Pirate
   - PDVInfiltrator # Mono
   - PdvBorg # Mono

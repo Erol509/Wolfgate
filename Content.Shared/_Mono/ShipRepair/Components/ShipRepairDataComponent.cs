@@ -1,3 +1,4 @@
+using Content.Shared.Atmos.Components; // WOLFGATE(ShipRepair)
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
@@ -22,6 +23,8 @@ public sealed partial class ShipRepairDataComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public List<EntProtoId> EntityPalette = new();
+
+    public override bool SessionSpecific => true; // WOLFGATE(NetTraffic): WGRepairDataNetSystem sends the snapshot only to repair tool users
 }
 
 [DataDefinition, Serializable, NetSerializable]
@@ -66,4 +69,18 @@ public sealed partial class ShipRepairEntitySpecifier
     /// </summary>
     [DataField]
     public NetEntity? OriginalEntity;
+
+    // WOLFGATE(ShipRepair) START: a part its owner paid to record leaves the snapshot once it is rebuilt
+    /// <summary>
+    /// Whether this entry covers one rebuild only.
+    /// </summary>
+    [DataField]
+    public bool WgOnce;
+
+    /// <summary>
+    /// The pipe layer the part was on, for parts that have one.
+    /// </summary>
+    [DataField]
+    public AtmosPipeLayer? WgPipeLayer;
+    // WOLFGATE END
 }

@@ -1,6 +1,6 @@
 # Ordnance
 
-Faction nuclear weapons. Each faction station (PDV Helios, TSFMC Halcyon, USSP Camelot, the Underground, MMC Hokkaido)
+Faction nuclear weapons. Each faction station (PDV Helios, TSFMC Halcyon, USSP Camelot, MMC Hokkaido)
 gets an ordnance terminal (`WGOrdnanceTerminal*`), placed by `WGOrdnanceSystem` on a free floor tile beside the computer
 nearest the middle of the station (or the free tile nearest the middle) unless one is mapped there; the POIs name theirs
 in `WGOrdnanceStation`. It is a vehicle shop terminal open only to that faction's command access, selling
@@ -8,13 +8,17 @@ in `WGOrdnanceStation`. It is a vehicle shop terminal open only to that faction'
 whole sector under the faction's name.
 
 **The beacon** (`WGOrdnanceBeaconTactical`, `WGOrdnanceSystem.Beacon.cs`). Before it is planted, its verbs set it up:
-the fuze (timer, remote, or both), the warhead's timer (30 s to 10 min) and the drop delay (30 s to 5 min). Used in
+the fuze (timer, remote, or both), the warhead's timer (90 s to 10 min) and the drop delay (30 s to 5 min). Used in
 hand on any deck or planet ground (not Caelestinus Central's), it is set down and beeps; a rumble warns 8 s out, then a
 pod lands on it with a `WGWarheadTacticalKeyed` fuzed as set up, its `WGNukeKey`, and for a remote fuze a dead-man
 switch linked to it. The key and switch go to whoever planted it if they are within 12 m.
 
 **The key.** A keyed warhead (`WGWarheadKeyLock`, Warheads module) won't start its timer, take its safety off or turn
 keys without its own key in its keyhole (an item slot). The key is cut for that one warhead.
+
+**Defusing.** While armed, the warhead sounds a klaxon that only carries about 20 m (`WGOrdnanceKlaxon`,
+`WGOrdnanceSystem.Klaxon.cs`). Its countdown is never under 90 s, the remote fuze's included. Like every warhead, it is
+disarmed only by its fuze wires (see the Warheads module).
 
 **DEFCON.** Arming any warhead (`WGWarheadArmedEvent`) sends DEFCON straight to 1 unless an admin has locked it, and
 while any warhead or station nuke is armed the level can't fall from 1. Each bought device not yet set off (a beacon or
@@ -35,10 +39,12 @@ at once.
 - [`Content.Server/_WG/Ordnance/WGOrdnanceComponents.cs`](WGOrdnanceComponents.cs)
 - [`Content.Server/_WG/Ordnance/WGOrdnanceSystem.Beacon.cs`](WGOrdnanceSystem.Beacon.cs)
 - [`Content.Server/_WG/Ordnance/WGOrdnanceSystem.cs`](WGOrdnanceSystem.cs)
+- [`Content.Server/_WG/Ordnance/WGOrdnanceSystem.Klaxon.cs`](WGOrdnanceSystem.Klaxon.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Ordnance/WGOrdnanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ordnance/WGOrdnanceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ordnance/WGOrdnanceTimerKlaxonTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ordnance/WGOrdnanceTimerKlaxonTest.cs)
 
 ### Prototypes
 
@@ -48,12 +54,16 @@ at once.
 
 - [`Resources/Locale/en-US/_WG/Ordnance/ordnance.ftl`](../../../Resources/Locale/en-US/_WG/Ordnance/ordnance.ftl)
 
+### Audio
+
+- [`Resources/Audio/_WG/Ordnance/attributions.yml`](../../../Resources/Audio/_WG/Ordnance/attributions.yml)
+- [`Resources/Audio/_WG/Ordnance/nukeklaxon.ogg`](../../../Resources/Audio/_WG/Ordnance/nukeklaxon.ogg)
+
 ## Non-modular edits
 
 - [`Resources/Prototypes/_Mono/PointsOfInterest/hokkaido.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/hokkaido.yml): the faction's ordnance terminal
 - [`Resources/Prototypes/_Mono/PointsOfInterest/pdvhelios.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/pdvhelios.yml): the faction's ordnance terminal
 - [`Resources/Prototypes/_Mono/PointsOfInterest/tsfmchalcyon.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/tsfmchalcyon.yml): the faction's ordnance terminal
-- [`Resources/Prototypes/_Mono/PointsOfInterest/underground.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/underground.yml): the faction's ordnance terminal
 - [`Resources/Prototypes/_Mono/PointsOfInterest/ussp.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/ussp.yml): the faction's ordnance terminal
 
 <!-- WOLFGATE-GENERATED END -->

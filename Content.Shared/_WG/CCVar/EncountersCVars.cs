@@ -18,9 +18,9 @@ public sealed class EncountersCVars
     public static readonly CVarDef<bool> Vote =
         CVarDef.Create("wg.encounters.vote", true, CVar.SERVERONLY);
 
-    /// <summary>The most spesos encounter rewards pay one player in an hour.</summary>
+    /// <summary>The most thalers encounter rewards pay one player in an hour.</summary>
     public static readonly CVarDef<int> PayoutHourlyCap =
-        CVarDef.Create("wg.encounters.payout_hourly_cap", 250000, CVar.SERVERONLY);
+        CVarDef.Create("wg.encounters.payout_hourly_cap", 1000000, CVar.SERVERONLY);
 
     /// <summary>Shortest wait between scheduled encounters, in seconds.</summary>
     public static readonly CVarDef<float> IntervalMin =
@@ -55,8 +55,8 @@ public sealed class EncountersCVars
         CVarDef.Create("wg.encounters.cleanup_delay", 300f, CVar.SERVERONLY);
 
     /// <summary>
-    /// Seconds after an encounter resolves before its ships are removed however near players are; only players
-    /// aboard or docked with a ship keep it longer. A trader that should jump out waits this long for its customers.
+    /// Seconds before a resolved encounter's ships are removed however near players are, counted from when it resolved
+    /// or from the last visit to or fight with any of them, whichever came last.
     /// </summary>
     public static readonly CVarDef<float> CleanupLinger =
         CVarDef.Create("wg.encounters.cleanup_linger", 1200f, CVar.SERVERONLY);
@@ -71,6 +71,13 @@ public sealed class EncountersCVars
     /// </summary>
     public static readonly CVarDef<float> CombatGrace =
         CVarDef.Create("wg.encounters.combat_grace", 600f, CVar.SERVERONLY);
+
+    /// <summary>
+    /// How near, in metres between their bounding boxes, a player-owned ship keeps a wreck from being removed, until
+    /// <see cref="CleanupLinger"/> runs out; 0 never does.
+    /// </summary>
+    public static readonly CVarDef<float> WreckRange =
+        CVarDef.Create("wg.encounters.wreck_range", 500f, CVar.SERVERONLY);
 
     /// <summary>
     /// Stations no encounter is placed at or routed to, and that open-space encounters keep clear of: a comma-separated
@@ -109,4 +116,16 @@ public sealed class EncountersCVars
     /// <summary>Seconds a simulated fight between two even ships takes, on average, before one of them is lost.</summary>
     public static readonly CVarDef<float> DuelMeanSeconds =
         CVarDef.Create("wg.encounters.duel_mean_seconds", 120f, CVar.SERVERONLY);
+
+    /// <summary>Metres around a new encounter's origin counted for crowding; 0 turns the check off.</summary>
+    public static readonly CVarDef<float> CrowdRadius =
+        CVarDef.Create("wg.encounters.crowd_radius", 5000f, CVar.SERVERONLY);
+
+    /// <summary>A new encounter is not placed where this many unresolved encounters already have a ship within the crowd radius.</summary>
+    public static readonly CVarDef<int> CrowdMax =
+        CVarDef.Create("wg.encounters.crowd_max", 2, CVar.SERVERONLY);
+
+    /// <summary>While this many encounters are fighting, the scheduler skips its turn; 0 never skips.</summary>
+    public static readonly CVarDef<int> BusyFights =
+        CVarDef.Create("wg.encounters.busy_fights", 3, CVar.SERVERONLY);
 }

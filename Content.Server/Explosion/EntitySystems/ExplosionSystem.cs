@@ -29,6 +29,7 @@ using Content.Shared.Projectiles;
 using Content.Shared.Throwing;
 using Robust.Server.GameStates;
 using Robust.Server.Player;
+using Robust.Shared.Audio; // WOLFGATE(NetTraffic)
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
@@ -83,6 +84,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
     [Dependency] private FlammableSystem _flammableSystem = default!;
     [Dependency] private DestructibleSystem _destructibleSystem = default!;
     [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private Content.Server._WG.NetTraffic.WGNetExplosionSystem _wgNetExplosion = default!; // WOLFGATE(NetTraffic)
 
     private EntityQuery<FlammableComponent> _flammableQuery;
     private EntityQuery<PhysicsComponent> _physicsQuery;
@@ -136,6 +138,7 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
         // handled in ExplosionSystemAirtight.cs
         SubscribeLocalEvent<AirtightComponent, DamageChangedEvent>(OnAirtightDamaged);
         SubscribeCvars();
+        InitializeWallCover(); // WOLFGATE(Explosion)
         InitAirtightMap();
         InitVisuals();
 
@@ -302,7 +305,10 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
     /// <summary>
     ///     Queue an explosions, centered on some entity.
     /// </summary>
-    public void QueueExplosion(EntityUid uid,
+    // WOLFGATE(LiveFixes) START: overrides the shared stub, which did nothing when shared code called it
+    // public void QueueExplosion(EntityUid uid,
+    public override void QueueExplosion(EntityUid uid,
+    // WOLFGATE END
         string typeId,
         float totalIntensity,
         float slope,
@@ -409,11 +415,16 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
 
         WGRecordExplosion(epicenter); // WOLFGATE(BattleLoad): counts towards battle heat
 
+        var wgCrew = _wgCrewFire.CrewOf(cause); // WOLFGATE(NpcCrew): whose allies the blast spares
         // try to combine explosions on the same tile if they are the same type
         foreach (var queued in _queuedExplosions)
         {
             // ignore different types or those on different maps
             if (queued.Proto.ID != type.ID)
+                continue;
+
+            // WOLFGATE(NpcCrew): blasts that spare different ships stay apart
+            if (queued.WgCrew != wgCrew)
                 continue;
 
             var dst = queued.Proto.MaxCombineDistance;
@@ -440,8 +451,9 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             CanCreateVacuum = canCreateVacuum,
             // WOLFGATE(Planets) START: carries the silent flag into the queued explosion.
             Cause = cause,
-            Silent = silent
+            Silent = silent,
             // WOLFGATE END
+            WgCrew = wgCrew, // WOLFGATE(NpcCrew): whose allies the blast spares
         };
         _explosionQueue.Enqueue(boom);
         _queuedExplosions.Add(boom);
@@ -476,6 +488,10 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
         // Frontier - Block explosions on safe zone
 
         var visualEnt = CreateExplosionVisualEntity(pos, queued.Proto.ID, spaceMatrix, spaceData, gridData.Values, iterationIntensity);
+        // WOLFGATE(NetTraffic) START: the sounds go out in the explosion's message instead of as audio entities.
+        SoundSpecifier? wgNearSound = null, wgFarSound = null;
+        Filter? wgNear = null, wgFar = null;
+        // WOLFGATE END
 
         // WOLFGATE(Planets) START: a silent blast still carves its crater, it just does not shake, push or sound.
         // See QueuedExplosion.Silent. The upstream shake, shockwave and sound are only re-indented under this guard.
@@ -507,6 +523,13 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
                 ? queued.Proto.SmallSound
                 : queued.Proto.Sound;
 
+            // WOLFGATE(NetTraffic): sent with the explosion's message when that is on.
+            if (_wgNetExplosion.Enabled)
+            {
+                wgNearSound = sound;
+                wgNear = filter;
+            }
+            else
             _audio.PlayStatic(sound, filter, entPos, true, sound.Params);
 
             // play far sound
@@ -517,9 +540,20 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
                 ? queued.Proto.SmallSoundFar
                 : queued.Proto.SoundFar;
 
+            // WOLFGATE(NetTraffic): sent with the explosion's message when that is on.
+            if (_wgNetExplosion.Enabled)
+            {
+                wgFarSound = farSound;
+                wgFar = farFilter;
+            }
+            else
             _audio.PlayGlobal(farSound, farFilter, true, farSound.Params);
         }
         // WOLFGATE END
+
+        // WOLFGATE(NetTraffic): one message per player carries the overlay and the sound they hear.
+        if (_wgNetExplosion.Enabled)
+            _wgNetExplosion.Send(visualEnt, pos, entPos, wgNearSound, wgNear, wgFarSound, wgFar);
 
         return new Explosion(this,
             queued.Proto,
@@ -537,7 +571,10 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
             visualEnt,
             queued.Cause,
             _map,
-            _damageableSystem);
+            _damageableSystem)
+        {
+            WgCrew = queued.WgCrew, // WOLFGATE(NpcCrew): whose allies the blast spares
+        };
     }
 
     private void CameraShake(float range, MapCoordinates epicenter, float totalIntensity)

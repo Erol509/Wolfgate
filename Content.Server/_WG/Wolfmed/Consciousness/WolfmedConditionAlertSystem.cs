@@ -6,6 +6,7 @@ using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Reagents;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Part;
+using Content.Shared.CCVar;
 using Content.Shared.Alert;
 using Content.Shared.Chat;
 using Content.Shared.Mobs;
@@ -14,6 +15,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Traits.Assorted;
 using Robust.Server.GameObjects;
+using Robust.Shared.Configuration;
 using Robust.Shared.Maths;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -36,6 +38,7 @@ public sealed partial class WolfmedConditionAlertSystem : EntitySystem
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private INetConfigurationManager _netConfig = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private WolfmedConsciousnessSystem _consciousness = default!;
@@ -61,10 +64,12 @@ public sealed partial class WolfmedConditionAlertSystem : EntitySystem
         if (_limbChecks.Count == 0)
             return;
 
-        foreach (var body in _limbChecks)
+        foreach (var body in _limbChecks.ToArray())
+        {
+            _limbChecks.Remove(body);
+            _consciousness.Refresh(body);
             CheckLimbPenalties(body);
-
-        _limbChecks.Clear();
+        }
     }
 
     /// <summary>Hands the body's health alerts to this system. Called from the wound host's startup.</summary>
@@ -159,7 +164,7 @@ public sealed partial class WolfmedConditionAlertSystem : EntitySystem
 
     private void ShowHealth(EntityUid body, ProtoId<AlertPrototype> alert, AlertPrototype prototype)
     {
-        var level = CompOrNull<WolfmedConsciousnessComponent>(body)?.DownLevel ?? 0f;
+        var level = 1f - (CompOrNull<WolfmedConsciousnessComponent>(body)?.Reading.Reserve ?? 100) / 100f;
         // Numb: the doll reads healthy, as the trait promises.
         if (HasComp<PainNumbnessComponent>(body))
             level = 0f;
@@ -412,14 +417,19 @@ public sealed partial class WolfmedConditionAlertSystem : EntitySystem
         return state != WolfmedConsciousness.Up && BlockerLine(body.Comp) is { } blockers ? $"{line} {blockers}" : line;
     }
 
-    /// <summary>A popup over the body for its own player, and the same line in their chat to read back.</summary>
+    /// <summary>
+    /// A popup over the body for its own player, and the same line in their chat to read back, unless their client
+    /// already copies popups into chat.
+    /// </summary>
     public void Tell(Entity<WolfmedConsciousnessComponent> body, string line, PopupType type = PopupType.MediumCaution)
     {
         body.Comp.LastConditionLine = line;
         body.Comp.ConditionLineCount++;
         _popup.PopupEntity(line, body, body, type);
 
-        if (!TryComp(body, out ActorComponent? actor))
+        // A client that logs popups in chat already has the line there.
+        if (!TryComp(body, out ActorComponent? actor)
+            || _netConfig.GetClientCVar(actor.PlayerSession.Channel, CCVars.LogInChat))
             return;
 
         var wrapped = Loc.GetString("wolfmed-condition-chat", ("message", FormattedMessage.EscapeText(line)));

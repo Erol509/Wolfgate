@@ -1,6 +1,4 @@
 using System.Numerics;
-using Content.Server._WG.Encounters.Components;
-using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.PlanetPois;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
@@ -15,7 +13,6 @@ using Content.Shared._WG.Planets;
 using Content.Shared._WG.Xenonids;
 using Content.Shared._WG.Xenonids.Evolution;
 using Content.Shared._WG.Xenonids.Hive;
-using Content.Shared.Anomaly.Components;
 using Content.Shared.Chat;
 using Content.Shared.Damage;
 using Content.Shared.Database;
@@ -38,14 +35,31 @@ using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Content.Shared.GameTicking;
+using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Ghost;
+
+/// <summary>Server cvars for <see cref="GhostOrbitSystem"/>.</summary>
+[CVarDefs]
+public sealed class WGGhostOrbitCVars
+{
+    /// <summary>
+    /// Seconds one built orbit list serves every ghost who asks, admins and others apart; 0 builds one per request.
+    /// Each build walks every mob in the world, and every open menu asks every 5 s.
+    /// </summary>
+    public static readonly CVarDef<float> ShareSeconds =
+        CVarDef.Create("wg.ghost.orbit_share_seconds", 4f, CVar.SERVERONLY);
+}
 
 /// <summary>
 /// Builds the categorised target list for the ghost orbit menu and handles orbit requests.
 /// </summary>
 public sealed partial class GhostOrbitSystem : EntitySystem
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IAdminManager _admin = default!;
     [Dependency] private Content.Shared.Access.Systems.SharedIdCardSystem _idCards = default!;
@@ -53,7 +67,6 @@ public sealed partial class GhostOrbitSystem : EntitySystem
     [Dependency] private FollowerSystem _follower = default!;
     [Dependency] private JobSystem _jobs = default!;
     [Dependency] private MobStateSystem _mobState = default!;
-    [Dependency] private WGEncounterMarkerSystem _markers = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -63,6 +76,12 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
     private EntityQuery<GhostComponent> _ghostQuery;
 
+    private float _shareSeconds;
+
+    /// <summary>The last list built for ordinary ghosts [0] and admins [1], with no viewer left out, and when.</summary>
+    private readonly List<GhostOrbitTarget>?[] _shared = new List<GhostOrbitTarget>?[2];
+    private readonly TimeSpan[] _sharedAt = new TimeSpan[2];
+
     public override void Initialize()
     {
         base.Initialize();
@@ -71,6 +90,8 @@ public sealed partial class GhostOrbitSystem : EntitySystem
 
         SubscribeNetworkEvent<GhostOrbitRequestEvent>(OnRequest);
         SubscribeNetworkEvent<GhostOrbitWarpEvent>(OnWarp);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Array.Clear(_shared));
+        Subs.CVar(_cfg, WGGhostOrbitCVars.ShareSeconds, value => _shareSeconds = value, true);
     }
 
     private void OnRequest(GhostOrbitRequestEvent msg, EntitySessionEventArgs args)
@@ -79,20 +100,47 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return;
 
         var isAdmin = _admin.IsAdmin(viewer);
-        var targets = BuildTargets(viewer, isAdmin);
-
-        var encounters = new List<GhostOrbitEncounterShip>();
-        AddEncounters(encounters, isAdmin);
+        var targets = SharedTargets(viewer, isAdmin);
 
         EntityManager.System<Content.Server._WG.NpcCrew.Systems.WGCrewUiDiagnosticsSystem>().Reply("ghost", args.SenderSession, targets.Count);
-        RaiseNetworkEvent(new GhostOrbitTargetsEvent(targets, encounters, _hives.GetBurrowedLarva()), args.SenderSession.Channel);
+        RaiseNetworkEvent(new GhostOrbitTargetsEvent(targets, burrowedLarva: _hives.GetBurrowedLarva()), args.SenderSession.Channel);
     }
 
     /// <summary>
-    /// Everything the viewer can orbit except encounter ships.
+    /// What <see cref="BuildTargets"/> gives the viewer, from one list shared by every ghost of the same kind for
+    /// <see cref="WGGhostOrbitCVars.ShareSeconds"/>. A shared list leaves out only the viewer, as a fresh one would.
+    /// </summary>
+    public List<GhostOrbitTarget> SharedTargets(EntityUid viewer, bool isAdmin)
+    {
+        if (_shareSeconds <= 0f)
+            return BuildTargets(viewer, isAdmin);
+
+        var slot = isAdmin ? 1 : 0;
+        var now = _timing.CurTime;
+        if (_shared[slot] is not { } list || now - _sharedAt[slot] >= TimeSpan.FromSeconds(_shareSeconds) || now < _sharedAt[slot])
+        {
+            list = BuildTargets(EntityUid.Invalid, isAdmin);
+            _shared[slot] = list;
+            _sharedAt[slot] = now;
+        }
+
+        var self = GetNetEntity(viewer);
+        var copy = new List<GhostOrbitTarget>(list.Count);
+        foreach (var target in list)
+        {
+            if (target.Entity != self)
+                copy.Add(target);
+        }
+
+        return copy;
+    }
+
+    /// <summary>
+    /// Everything the viewer can orbit, each with its faction and place for the menu's two views.
     /// </summary>
     public List<GhostOrbitTarget> BuildTargets(EntityUid viewer, bool isAdmin)
     {
+        BeginGrouping();
         var targets = new List<GhostOrbitTarget>();
         var seen = new HashSet<EntityUid> { viewer };
 
@@ -169,18 +217,23 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             return msg;
 
         return new ChatMessage(msg.Channel, msg.Message, msg.WrappedMessage, GetNetEntity(source), msg.SenderKey,
-            msg.HideChat, msg.MessageColorOverride, msg.AudioPath, msg.AudioVolume);
+            msg.HideChat, msg.MessageColorOverride, msg.AudioPath, msg.AudioVolume)
+        {
+            WgRadioChannel = msg.WgRadioChannel,
+            WgAnnouncer = msg.WgAnnouncer,
+        };
     }
 
     private void AddInterests(List<GhostOrbitTarget> targets, HashSet<EntityUid> seen, bool isAdmin)
     {
         AddInterest<GhostInterestComponent>(targets, seen, isAdmin, null);
+        AddGameModeInterests(targets, seen, isAdmin);
         AddInterest<SingularityComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-singularity");
         AddInterest<TeslaEnergyBallComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-tesla");
         AddInterest<NukeComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-nuke");
         AddInterest<NukeDiskComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-disk");
         AddInterest<DragonRiftComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-rift");
-        AddInterest<AnomalyComponent>(targets, seen, isAdmin, "wg-ghost-orbit-interest-anomaly");
+        AddLiveEvents(targets, isAdmin);
     }
 
     private void AddInterest<T>(List<GhostOrbitTarget> targets, HashSet<EntityUid> seen, bool isAdmin, LocId? kind)
@@ -189,19 +242,22 @@ public sealed partial class GhostOrbitSystem : EntitySystem
         var query = AllEntityQuery<T, TransformComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out _, out var xform, out var meta))
         {
-            if (!Listable(uid, xform, meta) || !seen.Add(uid))
+            if (!Listable(uid, xform, meta) || !InterestActive(uid) || !seen.Add(uid))
                 continue;
 
             var label = CompOrNull<GhostInterestComponent>(uid)?.Label ?? kind;
-            targets.Add(new GhostOrbitTarget
+            var target = new GhostOrbitTarget
             {
                 Entity = GetNetEntity(uid),
                 Name = meta.EntityName,
                 Category = GhostOrbitCategory.Interest,
-                Detail = label != null ? Loc.GetString(label) : meta.EntityPrototype?.Name,
+                Detail = GameModeDetail(uid) ?? (label != null ? Loc.GetString(label) : meta.EntityPrototype?.Name),
                 Prototype = meta.EntityPrototype?.ID,
                 Followers = CountFollowers(uid, isAdmin),
-            });
+                Urgency = InterestUrgency(uid),
+            };
+            SetPlace(ref target, xform);
+            targets.Add(target);
         }
     }
 
@@ -263,7 +319,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             }
 
             seen.Add(uid);
-            targets.Add(new GhostOrbitTarget
+            var target = new GhostOrbitTarget
             {
                 Entity = GetNetEntity(uid),
                 Name = meta.EntityName,
@@ -277,7 +333,10 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 Followers = CountFollowers(uid, isAdmin),
                 Disconnected = playerOwned && !hasClient && !dead,
                 Order = order,
-            });
+            };
+            SetFaction(ref target, uid);
+            SetPlace(ref target, xform);
+            targets.Add(target);
         }
     }
 
@@ -301,7 +360,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 continue;
 
             seen.Add(attached);
-            targets.Add(new GhostOrbitTarget
+            var target = new GhostOrbitTarget
             {
                 Entity = GetNetEntity(attached),
                 Name = meta.EntityName,
@@ -310,44 +369,11 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 Prototype = meta.EntityPrototype?.ID,
                 Followers = CountFollowers(attached, isAdmin),
                 AdminOnly = adminGhost,
-            });
-        }
-    }
-
-    /// <summary>
-    /// One entry per ship of every unresolved encounter, hidden ones included, for the Encounters tab.
-    /// </summary>
-    private void AddEncounters(List<GhostOrbitEncounterShip> ships, bool isAdmin)
-    {
-        var query = EntityQueryEnumerator<WGEncounterComponent>();
-        while (query.MoveNext(out var uid, out var encounter))
-        {
-            if (encounter.Resolution != null)
-                continue;
-
-            var id = GetNetEntity(uid);
-            foreach (var (key, ship) in encounter.Ships)
-            {
-                if (TerminatingOrDeleted(ship.Grid))
-                    continue;
-
-                var meta = MetaData(ship.Grid);
-                if (!Listable(ship.Grid, Transform(ship.Grid), meta))
-                    continue;
-
-                ships.Add(new GhostOrbitEncounterShip
-                {
-                    Grid = GetNetEntity(ship.Grid),
-                    Ship = meta.EntityName.Length > 0 ? meta.EntityName : key,
-                    Encounter = encounter.Name,
-                    EncounterId = id,
-                    Side = ship.Side,
-                    Category = encounter.Category,
-                    Color = _markers.ShipColor(encounter, ship),
-                    Hidden = encounter.Hidden,
-                    Followers = CountFollowers(ship.Grid, isAdmin),
-                });
-            }
+            };
+            if (!isGhost)
+                SetFaction(ref target, attached);
+            SetPlace(ref target, Transform(attached));
+            targets.Add(target);
         }
     }
 
@@ -369,14 +395,16 @@ public sealed partial class GhostOrbitSystem : EntitySystem
             if (!Listable(uid, xform, meta) || TerminatingOrDeleted(signal.Ground) || !seen.Add(uid))
                 continue;
 
-            targets.Add(new GhostOrbitTarget
+            var target = new GhostOrbitTarget
             {
                 Entity = GetNetEntity(uid),
                 Name = Loc.GetString(signal.Name),
                 Category = GhostOrbitCategory.PlanetPoi,
                 Detail = xform.MapUid is { } map ? worlds.GetValueOrDefault(map) : null,
                 Followers = CountFollowers(uid, isAdmin),
-            });
+            };
+            SetPlace(ref target, xform);
+            targets.Add(target);
         }
     }
 
@@ -389,7 +417,7 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 continue;
 
             var deed = CompOrNull<ShuttleDeedComponent>(xform.GridUid);
-            targets.Add(new GhostOrbitTarget
+            var target = new GhostOrbitTarget
             {
                 Entity = GetNetEntity(uid),
                 Name = warp.Location ?? meta.EntityName,
@@ -397,7 +425,11 @@ public sealed partial class GhostOrbitSystem : EntitySystem
                 Detail = deed?.ShuttleOwner is { } owner ? Loc.GetString("wg-ghost-orbit-ship-owner", ("owner", owner)) : null,
                 Followers = CountFollowers(uid, isAdmin),
                 AdminOnly = warp.AdminOnly,
-            });
+            };
+            if (deed != null)
+                SetFaction(ref target, xform.GridUid);
+            SetPlace(ref target, xform);
+            targets.Add(target);
         }
     }
 

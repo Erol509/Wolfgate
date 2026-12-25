@@ -23,9 +23,9 @@ public sealed partial class RadarConsoleWindow : FancyWindow,
         // WOLFGATE(Shuttles) START: the toggles show the player's saved radar display choices.
         IFFToggle.Pressed = RadarScreen.ShowIFF;
         IFFDetailedToggle.Pressed = RadarScreen.ShowIFFDetailed;
-        RadarScreen.WgPinDocks();
         // WOLFGATE END
         RadarScreen.WgEnableWaypoints(RadarConsoleUiKey.Key, canFly: false); // WOLFGATE(Waypoints): a mass scanner can mark waypoints but has no autopilot.
+        WgAttachGhostTeleport(); // WOLFGATE(Administration): a ghost's click on the scanner teleports it there
     }
 
     public void UpdateState(NavInterfaceState scc)

@@ -1,5 +1,6 @@
 using Content.Shared.ActionBlocker;
 using Content.Shared.Administration.Logs;
+using Content.Shared._WG.InteractionParticles; // WOLFGATE(InteractionParticles)
 using Content.Shared.Alert;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Cuffs.Components;
@@ -229,15 +230,22 @@ public sealed partial class PullingSystem : EntitySystem
 
     private void OnRefreshMovespeed(EntityUid uid, PullerComponent component, RefreshMovementSpeedModifiersEvent args)
     {
-        if (TryComp<HeldSpeedModifierComponent>(component.Pulling, out var heldMoveSpeed) && component.Pulling.HasValue)
-        {
-            var (walkMod, sprintMod) =
-                _clothingMoveSpeed.GetHeldMovementSpeedModifiers(component.Pulling.Value, heldMoveSpeed);
-            args.ModifySpeed(walkMod, sprintMod);
-            return;
-        }
+        // WOLFGATE(CharacterSize) START: share drag modifiers with haul frames
+        // if (TryComp<HeldSpeedModifierComponent>(component.Pulling, out var heldMoveSpeed) && component.Pulling.HasValue)
+        // {
+        //     var (walkMod, sprintMod) =
+        //         _clothingMoveSpeed.GetHeldMovementSpeedModifiers(component.Pulling.Value, heldMoveSpeed);
+        //     args.ModifySpeed(walkMod, sprintMod);
+        //     return;
+        // }
 
-        args.ModifySpeed(component.WalkSpeedModifier, component.SprintSpeedModifier);
+        // args.ModifySpeed(component.WalkSpeedModifier, component.SprintSpeedModifier);
+        if (component.Pulling is not { } load)
+            return;
+
+        var (walk, sprint) = WgDragModifiers(uid, component, load);
+        args.ModifySpeed(walk, sprint);
+        // WOLFGATE END
     }
 
     private void OnPullableMoveInput(EntityUid uid, PullableComponent component, ref MoveInputEvent args)
@@ -249,6 +257,10 @@ public sealed partial class PullingSystem : EntitySystem
         var entity = args.Entity;
 
         if (!_blocker.CanMove(entity))
+            return;
+
+        // WOLFGATE(Wolfmed): a Downed body can't crawl out of a grab; it resists instead (WolfmedGrabResistSystem)
+        if (HasComp<Content.Shared._WG.Wolfmed.Consciousness.WolfmedDownedComponent>(entity))
             return;
 
         TryStopPull(uid, component, user: uid);
@@ -479,7 +491,7 @@ public sealed partial class PullingSystem : EntitySystem
 
         // Pulling confirmed
 
-        _interaction.DoContactInteraction(pullableUid, pullerUid);
+        _interaction.DoContactInteraction(pullerUid, pullableUid, null, true, interactionParticleType: InteractionParticleType.Pull); // WOLFGATE(InteractionParticles)
 
         // Use net entity so it's consistent across client and server.
         pullableComp.PullJointId = $"pull-joint-{GetNetEntity(pullableUid)}";

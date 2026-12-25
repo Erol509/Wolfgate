@@ -31,8 +31,18 @@ public sealed partial class WGDrydockConsoleComponent : Component
     /// <summary>When the berth lights go out, or null while they are off. Runtime only.</summary>
     public TimeSpan? BerthLightsUntil;
 
+    /// <summary>When the console next answers a request to record a ship's fit. Runtime only.</summary>
+    public TimeSpan NextRecord;
+
     /// <summary>Last console state pushed to viewers, as a key. Runtime only.</summary>
     public string? LastPushed;
+
+    /// <summary>
+    /// Whether the berth is locked to its drydock terminal: it refuses walk-in work and is left out of bookings, and
+    /// only a linked terminal works it. Bookings already held are kept.
+    /// </summary>
+    [DataField]
+    public bool Locked;
 
     /// <summary>Least fee per repair job, never refunded.</summary>
     [DataField]

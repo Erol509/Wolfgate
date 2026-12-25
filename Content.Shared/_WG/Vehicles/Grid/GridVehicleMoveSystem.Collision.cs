@@ -242,7 +242,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                         continue;
 
                     // The grille a hull window is set on is as safe from a vehicle too light for the window as the window is.
-                    if (applyEffects &&
+                    // A vehicle that never smashes is blocked by each in turn instead, or the two would shelter each other.
+                    if (applyEffects && mover.CanSmash &&
                         IsShelteredFromSmash(uid, mover, fixtures, body, grid, gridComp, gridTx, aabb, movementAabb, hull, operatorUid, hits, ignoredEntities, candidate, mapId))
                     {
                         continue;
@@ -414,6 +415,20 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         return false;
     }
 
+    /// <summary>
+    /// The impact of a vehicle held against something it may not break, at most once per <see cref="ImpactInterval"/> as a
+    /// hard collision's is: raised every step, it wrecked a light vehicle pressed against a hull window in a fraction of a
+    /// second.
+    /// </summary>
+    private void RaiseBlockedImpact(EntityUid vehicle, GridVehicleMoverComponent mover, EntityUid other)
+    {
+        if (_timing.CurTime < mover.NextImpactTime)
+            return;
+
+        mover.NextImpactTime = _timing.CurTime + ImpactInterval;
+        RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+    }
+
     /// <summary>Raises <see cref="VehicleCollisionEvent"/> on the vehicle; server only, since its effects change shared state.</summary>
     private void RaiseVehicleCollision(
         EntityUid vehicle,
@@ -445,6 +460,10 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         var otherXform = Transform(other);
         if (!otherXform.Anchored && HasComp<ItemComponent>(other))
+            return false;
+
+        // What rides on the vehicle (a rider buckled to it) moves with it and is never in its way.
+        if (otherXform.ParentUid == vehicle)
             return false;
 
         if (!physicsQ.TryComp(other, out var otherBody) || !otherBody.CanCollide)
@@ -584,12 +603,26 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return CollisionHandlingResult.Blocked;
         }
 
+        // A vehicle that never smashes, such as the luggage tug, stops at anything the rules would have it break.
+        if (!mover.CanSmash)
+        {
+            if (applyEffects)
+            {
+                PlayCollisionSound(vehicle, ref playedCollisionSound);
+                RaiseBlockedImpact(vehicle, mover, other);
+                RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.CantSmash);
+            }
+
+            AddBlockingCollision(vehicle, other, collisionAabb, otherAabb, clearance, mapId, debug, blockers);
+            return CollisionHandlingResult.Blocked;
+        }
+
         if (smashable.RequiresDoorUnpowered && hasDoor && !isUnpoweredDoor)
         {
             if (applyEffects)
             {
                 PlayCollisionSound(vehicle, ref playedCollisionSound);
-                RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+                RaiseBlockedImpact(vehicle, mover, other);
                 RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.DoorPowered);
             }
 
@@ -602,7 +635,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             if (applyEffects)
             {
                 PlayCollisionSound(vehicle, ref playedCollisionSound);
-                RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+                RaiseBlockedImpact(vehicle, mover, other);
                 RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.TooLight);
             }
 
@@ -844,7 +877,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         return !first;
     }
 
-    private static bool TryGetFixtureLocalAabb(FixturesComponent fixtures, out Box2 aabb)
+    /// <summary>Bounds of the solid hull in vehicle coordinates, also used to approach it in melee.</summary>
+    public static bool TryGetFixtureLocalAabb(FixturesComponent fixtures, out Box2 aabb)
     {
         return TryGetFixtureAabb(fixtures, PhysicsTransform.Empty, out aabb);
     }

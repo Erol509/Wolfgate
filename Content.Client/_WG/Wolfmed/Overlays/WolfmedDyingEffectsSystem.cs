@@ -34,6 +34,9 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
     /// <summary>Level reached at the moment of going critical; the rest is covered by the way to death.</summary>
     public const float CritLevel = 0.55f;
 
+    /// <summary>Level the view starts at when the heart stops, fading to <see cref="CritLevel"/> over the collapse.</summary>
+    private const float CollapseStartLevel = 0.15f;
+
     private const float SwayTiles = 0.14f;
     private const float BlackoutLevel = 0.72f;
     private const float BlackoutLength = 1.8f;
@@ -110,7 +113,7 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
 
         // Ease toward the target so a big hit or a heal never pops the screen.
         _level += (target - _level) * Math.Min(1f, frameTime * 1.5f);
-        if (_level < 0.01f && target <= 0f)
+        if (_level < 0.01f && target < 0.01f)
             _level = 0f;
 
         UpdateDeath(local, frameTime);
@@ -199,9 +202,16 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
                 return 0f;
 
             // BRAIN: in arrest the screen keeps fading toward black as the brain runs out of oxygen.
-            if (HasComp<WolfmedCardiacArrestComponent>(player))
+            if (TryComp(player, out WolfmedCardiacArrestComponent? arrest))
+            {
+                // Still on their feet: the view narrows over the collapse instead of dropping straight to crit.
+                var share = arrest.CollapseFraction();
+                if (share < 1f)
+                    return MathF.Max(consciousness.Depth, CollapseStartLevel + (CritLevel - CollapseStartLevel) * share);
+
                 return MathF.Max(consciousness.Depth,
                     CritLevel + (1f - CritLevel) * (1f - Math.Clamp(consciousness.Oxygenation, 0f, 1f)));
+            }
 
             return consciousness.Depth;
         }
@@ -247,9 +257,15 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
         return MathF.Sin(_blackoutTime / BlackoutLength * MathF.PI) * depth;
     }
 
+    /// <summary>Whether a body in this state sways: one on its feet doesn't, however ill, unless its heart has stopped.</summary>
+    public static bool Sways(WolfmedConsciousness state, bool arrest) => state != WolfmedConsciousness.Up || arrest;
+
     private void UpdateSway(EntityUid player, float beat)
     {
-        if (_reducedMotion || _shake <= 0f || !TryComp(player, out EyeComponent? eye))
+        // The level follows what is left of a poison or a wound, which can take minutes to clear after standing up.
+        var steady = TryComp(player, out WolfmedConsciousnessComponent? consciousness) &&
+                     !Sways(consciousness.State, HasComp<WolfmedCardiacArrestComponent>(player));
+        if (steady || _reducedMotion || _shake <= 0f || !TryComp(player, out EyeComponent? eye))
         {
             StopSway();
             return;

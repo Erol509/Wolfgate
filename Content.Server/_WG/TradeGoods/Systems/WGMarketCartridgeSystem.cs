@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Server._Mono.AlertLevel;
-using Content.Server._Mono.VendingMachine;
 using Content.Server._NF.Market.Systems;
 using Content.Server._WG.CargoLoad;
 using Content.Server._WG.Encounters.Components;
@@ -46,13 +45,13 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
     [Dependency] private WGTradeRushSystem _rush = default!;
     [Dependency] private WGTradeSectorSystem _sector = default!;
     [Dependency] private WGTradeSpecialCrateSystem _special = default!;
+    [Dependency] private WGTradeContrabandSystem _contraband = default!;
     [Dependency] private WGTradeFreightSystem _freight = default!;
     [Dependency] private WGTradeEconomySystem _economy = default!;
     [Dependency] private WGSectorTerritorySystem _territory = default!;
     [Dependency] private WGCargoLoadSystem _cargo = default!;
     [Dependency] private WarLevelSystem _war = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private VendingMachinePurchaseSystem _vendingPurchase = default!;
     [Dependency] private MarketSystem _stock = default!;
     [Dependency] private StationSystem _station = default!;
 
@@ -110,28 +109,27 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         interact.Handled = true;
         var message = BestSale(target, interact.User) is { } best
             ? Loc.GetString("wg-market-best-sale", ("item", target), ("station", best.Station), ("amount", best.Amount))
-            : Loc.GetString("wg-market-best-sale-none", ("item", target));
+            : DropHidden(MetaData(target).EntityPrototype?.ID, SeesUnderground(interact.User))
+                ? Loc.GetString("wg-market-best-sale-drop", ("item", target))
+                : Loc.GetString("wg-market-best-sale-none", ("item", target));
         _popup.PopupEntity(message, target, interact.User);
     }
 
     /// <summary>
-    /// The station paying a seller most for one crate now, skipping chutes that would refuse it. Hidden markets count only
-    /// for members of an underground company.
+    /// The station paying a seller most for one crate now, skipping chutes that would refuse it. Hidden markets, and the
+    /// contraband drop, count only for members of an underground company.
     /// </summary>
     public (string Station, int Amount)? BestSale(EntityUid crate, EntityUid seller)
     {
-        if (MetaData(crate).EntityPrototype?.ID is not { } good)
+        var underground = SeesUnderground(seller);
+        if (MetaData(crate).EntityPrototype?.ID is not { } good || DropHidden(good, underground))
             return null;
 
-        var underground = SeesUnderground(seller);
         var special = _special.IsSpecial(crate);
         (string Station, int Amount)? best = null;
-        foreach (var (chute, _, grid) in _market.Chutes())
+        foreach (var (chute, _, _) in _market.Chutes())
         {
-            if (!underground && _market.IsHiddenChute(chute)
-                || _market.Shunned(chute, seller)
-                || _vendingPurchase.WasPurchasedOnGrid(crate, grid)
-                || _market.CheckSeal(chute, crate) != null)
+            if (!underground && _market.IsHiddenChute(chute) || _market.Refusal(chute, crate, seller) != null)
                 continue;
 
             var amount = special ? _special.Price(chute, crate) : _market.Quote(chute, good, crate, seller)?.Amount;
@@ -142,11 +140,53 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         return best;
     }
 
-    /// <summary>Whether someone belongs to an underground company, and so sees the hidden markets.</summary>
+    /// <summary>Whether a good is contraband that sells at the drop alone, which only the Underground is told of, and the seller isn't one of them.</summary>
+    private bool DropHidden(string? good, bool underground)
+    {
+        return !underground && good != null && _contraband.AtDropOnly(good);
+    }
+
+    /// <summary>Whether someone sees the hidden markets.</summary>
     public bool SeesUnderground(EntityUid holder)
     {
-        return CompOrNull<CompanyComponent>(holder)?.CompanyName is { } company
+        if (TryComp<WGUndergroundLookComponent>(holder, out var look) && _timing.CurTime < look.Until)
+            return true;
+
+        return EntityManager.System<Contracts.WGContractSystem>().KnowsHollow(holder)
+               || CompOrNull<CompanyComponent>(holder)?.CompanyName is { } company
                && _proto.Index(WGTradeMarketSystem.DefaultProfile).UndergroundCompanies.Contains(company);
+    }
+
+    /// <summary>The goods selling furthest above their usual price, each at its best station; hidden markets only for those who see them.</summary>
+    public List<(string Good, string Station, int Amount)> BestSales(EntityUid holder, int count)
+    {
+        var sees = SeesUnderground(holder);
+        var best = new Dictionary<string, (string Station, int Amount, float Factor)>();
+        foreach (var station in Sector().Stations)
+        {
+            if (station.Underground && !sees)
+                continue;
+
+            foreach (var price in station.Prices)
+            {
+                if (!best.TryGetValue(price.Good, out var current) || price.Amount > current.Amount)
+                    best[price.Good] = (station.Name, price.Amount, price.Factor);
+            }
+        }
+
+        return best.Where(pair => pair.Value.Factor > 1f)
+            .OrderByDescending(pair => pair.Value.Factor)
+            .Take(Math.Max(0, count))
+            .Select(pair => (pair.Key, pair.Value.Station, pair.Value.Amount))
+            .ToList();
+    }
+
+    /// <summary>Grants someone a look at the hidden markets until a time, or extends one they hold.</summary>
+    public void GrantUndergroundLook(EntityUid holder, TimeSpan until)
+    {
+        var look = EnsureComp<WGUndergroundLookComponent>(holder);
+        if (until > look.Until)
+            look.Until = until;
     }
 
     /// <summary>What one loader's Market app shows right now, hidden markets included for those who see them.</summary>
@@ -174,7 +214,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         var ev = new WGMarketPrivateStateEvent(GetNetEntity(loader), state);
         foreach (var actor in _ui.GetActors(loader, loaderComp.UiKey))
         {
-            if (TryComp<ActorComponent>(actor, out var actorComp))
+            if (actor == Transform(loader).ParentUid && TryComp<ActorComponent>(actor, out var actorComp))
                 RaiseNetworkEvent(ev, actorComp.PlayerSession);
         }
 
@@ -235,6 +275,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         var order = new Dictionary<EntityUid, int>();
         var hiddenChutes = new HashSet<EntityUid>();
         var chutes = _market.Chutes();
+        var dropCard = DropCard(profile);
         foreach (var (chute, dispenser, grid) in chutes)
         {
             var chuteId = MetaData(chute).EntityPrototype?.ID;
@@ -251,20 +292,31 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
                 order[grid] = index >= 0 ? index : profile.MarketFactions.Count;
             }
 
-            if (chuteId != null && profile.HiddenChutes.Contains(chuteId))
+            var hidden = chuteId != null && profile.HiddenChutes.Contains(chuteId);
+            if (hidden)
             {
                 station.Underground = true;
                 hiddenChutes.Add(chute);
             }
 
-            var restocking = _market.ScarceGoods(grid).Where(good => !dispenser.Inventory.ContainsKey(good)).ToList();
-            foreach (var good in dispenser.Inventory.Keys.Concat(restocking))
+            foreach (var good in dispenser.Inventory.Keys.Concat(_market.Unlisted(grid, dispenser)))
             {
-                if (_market.Quote(chute, good) is not { } quote || station.Prices.Any(price => price.Good == _market.GoodName(good)))
+                // Contraband that sells at the drop alone goes on the drop's own card, and on no open station's.
+                var card = station;
+                if (!hidden && _contraband.AtDropOnly(good))
+                {
+                    if (dropCard == null || grid != _contraband.DropPoint)
+                        continue;
+
+                    card = dropCard;
+                }
+
+                if (_market.Quote(chute, good) is not { } quote || card.Prices.Any(price => price.Good == _market.GoodName(good)))
                     continue;
 
-                station.Prices.Add(new WGMarketPrice(_market.GoodName(good), quote.Amount, quote.Factor,
-                    Loc.GetString(quote.Reason), _cargo.GoodWeight(good), quote.Factor >= profile.Highlight, null, Shelf(grid, good, profile)));
+                card.Prices.Add(new WGMarketPrice(_market.GoodName(good), quote.Amount, quote.Factor,
+                    Loc.GetString(quote.Reason), _cargo.GoodWeight(good), quote.Factor >= profile.Highlight, null, Shelf(grid, good, profile),
+                    _market.RefillLeft(grid, dispenser, good)));
             }
 
             station.Prices.Sort((a, b) => b.Amount.CompareTo(a.Amount));
@@ -272,7 +324,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
 
         // Trade vendors list what the station charges; a station with vendors and no chute still gets a card.
         var vendorGrids = new HashSet<EntityUid>();
-        var vendors = EntityQueryEnumerator<WGTradeVendorComponent, TransformComponent>();
+        var vendors = AllEntityQuery<WGTradeVendorComponent, TransformComponent>(); // a station in stasis still lists its prices
         while (vendors.MoveNext(out _, out _, out var vendorXform))
         {
             if (vendorXform.GridUid is { } grid && _market.IsMarketMap(vendorXform.MapID))
@@ -296,7 +348,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
             foreach (var (good, quote) in _market.StationBuyQuotes(grid))
             {
                 station.Buys.Add(new WGMarketPrice(_market.GoodName(good), quote.Amount, quote.Factor,
-                    Loc.GetString(quote.Reason), _cargo.GoodWeight(good), false, stocked.Contains(good) ? _market.VendorStock(grid, good) : null, Shelf(grid, good, profile)));
+                    Loc.GetString(quote.Reason), _cargo.GoodWeight(good), false, stocked.Contains(good) ? _market.ForSale(grid, good) : null, Shelf(grid, good, profile)));
             }
 
             station.Buys.Sort((a, b) => a.Amount.CompareTo(b.Amount));
@@ -305,7 +357,12 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         // An alert naming a hidden market is off the books too.
         var hiddenNames = stations.Values.Where(station => station.Underground).Select(station => station.Name).ToHashSet();
         var alerts = new List<(WGMarketAlert, bool)>();
-        void Add(WGMarketAlert alert, string? station = null) => alerts.Add((alert, station != null && hiddenNames.Contains(station)));
+        void Add(WGMarketAlert alert, string? station = null) =>
+            alerts.Add((alert, station != null && hiddenNames.Contains(station)));
+
+        // The contraband drop is an open station, but only the Underground is told of it.
+        if (_contraband.DropActive && _contraband.DropPoint is { } drop)
+            alerts.Add((new WGMarketAlert(Loc.GetString("wg-market-alert-drop", ("station", Name(drop))), _contraband.DropEnds, true), true));
 
         foreach (var rush in _rush.Active)
         {
@@ -400,6 +457,8 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
             .ThenBy(entry => entry.Value.Name)
             .Select(entry => entry.Value)
             .ToList();
+        if (dropCard is { Prices.Count: > 0 })
+            sorted.Insert(0, dropCard);
 
         var quotes = _stock.WgQuotes();
         var hiddenStations = chutes
@@ -408,6 +467,25 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
             .ToHashSet();
         return new MarketSnapshot(sorted, alerts, chutes, hiddenChutes,
             Materials(quotes.Where(quote => !hiddenStations.Contains(quote.Station))), Materials(quotes), SectorGoods());
+    }
+
+    /// <summary>
+    /// An empty card for the contraband drop, listed first under the Underground tab once the station loop fills it with
+    /// the contraband prices the open cards leave out. Null when there is no drop.
+    /// </summary>
+    private WGMarketStation? DropCard(WGTradeMarketPrototype profile)
+    {
+        if (!_contraband.DropActive || _contraband.DropPoint is not { } drop)
+            return null;
+
+        var minutes = Math.Max(1, (int) Math.Ceiling((_contraband.DropEnds - _timing.CurTime).TotalMinutes));
+        return new WGMarketStation
+        {
+            Name = Name(drop),
+            Underground = true,
+            Faction = Loc.GetString("wg-market-faction-drop", ("minutes", minutes)),
+            FactionColor = profile.ContrabandDropColor,
+        };
     }
 
     /// <summary>A good's shelf at a station for its row's bar, or null where the station stands outside the sector economy.</summary>
@@ -445,7 +523,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
 
     /// <summary>
     /// One copy's state: the shared prices and alerts, and its holder's own alerts. Hidden markets and alerts naming them
-    /// go only to holders of an underground company.
+    /// go only to holders who know the market.
     /// </summary>
     private WGMarketUiState State(EntityUid loader, MarketSnapshot sector, out bool underground)
     {

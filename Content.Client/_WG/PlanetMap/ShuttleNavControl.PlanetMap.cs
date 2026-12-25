@@ -240,7 +240,9 @@ public partial class ShuttleNavControl
 
             var label = Loc.GetString(site.Name);
             var labelSize = handle.GetDimensions(Font, label, UIScale * 0.75f);
-            handle.DrawString(Font, point + new Vector2(size * 2f, -labelSize.Y / 2f), label, UIScale * 0.75f, colour);
+            var major = site.Kind == WGPlanetMapSiteKind.City || depot;
+            WgBeginTag(point, point + new Vector2(size * 2f, -labelSize.Y / 2f), major ? 1 : 0, always: major);
+            WgTagLine(handle, label, UIScale * 0.75f, colour);
         }
     }
 
@@ -292,6 +294,17 @@ public partial class ShuttleNavControl
             case WGPlanetMapSiteKind.Wreck:
                 handle.DrawLine(point - new Vector2(size), point + new Vector2(size), colour);
                 handle.DrawLine(point + new Vector2(size, -size), point + new Vector2(-size, size), colour);
+                break;
+            case WGPlanetMapSiteKind.Hive:
+                // A hexagon round a core.
+                for (var i = 0; i < 6; i++)
+                {
+                    var from = MathF.PI / 3f * i;
+                    var to = from + MathF.PI / 3f;
+                    handle.DrawLine(point + new Vector2(MathF.Cos(from), MathF.Sin(from)) * size * 1.3f,
+                        point + new Vector2(MathF.Cos(to), MathF.Sin(to)) * size * 1.3f, colour);
+                }
+                handle.DrawCircle(point, size * 0.45f, colour);
                 break;
             default:
                 handle.DrawRect(square, colour, false);

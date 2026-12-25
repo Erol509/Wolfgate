@@ -6,6 +6,8 @@ using Content.Server.Power.Components;
 using Content.Shared.Radio.Components;
 using Content.Shared._Mono.Radio;
 using Content.Shared._WG.ChatFont; // WOLFGATE(ChatFont)
+using Content.Shared._WG.ChatTabs; // WOLFGATE(ChatTabs)
+using Content.Shared._WG.Modsuits.Modules; // WOLFGATE(Modsuits)
 using Content.Shared.Chat;
 using Content.Shared.Database;
 using Content.Shared._EinsteinEngines.Language;
@@ -74,7 +76,8 @@ public sealed partial class RadioSystem : EntitySystem
 
     private void OnIntrinsicReceive(EntityUid uid, IntrinsicRadioReceiverComponent component, ref RadioReceiveEvent args)
     {
-        if (TryComp(uid, out ActorComponent? actor))
+        if (TryComp(uid, out ActorComponent? actor)
+            && WgFirstTime(args.OriginalChatMsg, actor.PlayerSession.UserId)) // WOLFGATE(Trinary): not again after their headset
         {
             // Einstein Engines - Languages begin
             var listener = component.Owner;
@@ -84,6 +87,7 @@ public sealed partial class RadioSystem : EntitySystem
                 msg = args.LanguageObfuscatedChatMsg;
 
             msg = EntityManager.System<Content.Server._WG.Ghost.GhostOrbitSystem>().AddRadioSource(uid, msg, args.MessageSource); // WOLFGATE(Ghost): ghost orbit link
+            msg = EntityManager.System<Content.Server._WG.StaffMentions.WGStaffMentionSystem>().ForRecipient(msg, actor.PlayerSession.UserId); // WOLFGATE(StaffMentions): a pinged listener gets their own copy
             _netMan.ServerSendMessage(new MsgChatMessage { Message = msg }, actor.PlayerSession.Channel);
             // Einstein Engines - Languages end
 
@@ -103,9 +107,10 @@ public sealed partial class RadioSystem : EntitySystem
         EntityUid radioSource,
         int? frequency = null,
         LanguagePrototype? language = null,
-        bool escapeMarkup = true) // Frontier: added frequency
+        bool escapeMarkup = true,// Frontier: added frequency
+        bool jammable = true) // Mono: added jammable
     {
-        SendRadioMessage(messageSource, message, _prototype.Index(channel), radioSource, frequency: frequency, escapeMarkup: escapeMarkup, language: language); // Frontier: added frequency / Einstein Engines - Language
+        SendRadioMessage(messageSource, message, _prototype.Index(channel), radioSource, frequency: frequency, escapeMarkup: escapeMarkup, language: language, jammable: jammable); // Frontier: added frequency / Einstein Engines - Language / Mono: jammable
     }
 
     /// <summary>
@@ -120,13 +125,15 @@ public sealed partial class RadioSystem : EntitySystem
         EntityUid radioSource,
         int? frequency = null,
         LanguagePrototype? language = null,
-        bool escapeMarkup = true) // Nuclear-14: add frequency
+        bool escapeMarkup = true, // Nuclear-14: add frequency
+        bool jammable = true)  // Mono: add jammable
     {
         // Einstein Engines - Language begin
         if (language == null)
             language = _language.GetLanguage(messageSource);
 
-        if (!language.SpeechOverride.AllowRadio)
+        if (!language.SpeechOverride.AllowRadio
+            && !LanguageRadioOverride(messageSource, ref language)) // WOLFGATE(Modsuits): glove translator
             return;
         // Einstein Engines - Language end
 
@@ -141,12 +148,15 @@ public sealed partial class RadioSystem : EntitySystem
         evt.FromRadio = true; // Mono/Crescent - Chatranks
         RaiseLocalEvent(messageSource, evt);
 
+        var wgSpeaker = messageSource; // WOLFGATE(ChatFormatting): who the typed colours are held under, before a radio renames the source
         // Frontier: add name transform event
         var transformEv = new RadioTransformMessageEvent(channel, radioSource, evt.VoiceName, message, messageSource);
         RaiseLocalEvent(radioSource, ref transformEv);
         message = transformEv.Message;
         messageSource = transformEv.MessageSource;
         // End Frontier
+        var wgVoice = transformEv.Name.StartsWith(evt.VoiceName, StringComparison.Ordinal) ? _chat.WgVoiceColors(wgSpeaker, language, evt) : null; // WOLFGATE(ChatFormatting): the speaker's voice colours, unless the radio hides who it is
+        WgTagShipName(ref transformEv); // WOLFGATE(Shuttles): shortband calls from a player ship carry its name
 
         var name = transformEv.Name; // Frontier: evt.VoiceName<transformEv.Name
         name = FormattedMessage.EscapeText(name);
@@ -162,7 +172,8 @@ public sealed partial class RadioSystem : EntitySystem
             : message;
 
         // WOLFGATE(ChatFormatting): emphasis delimiters convert to BBCode after escape (so ~ replacement doesn't corrupt tags)
-        content = ChatSystem.ConvertCustomEmphasisToBBCode(content);
+        // With the speaker's colours, unless the game sent it as markup already.
+        content = escapeMarkup ? _chat.WgRadioSpeech(wgSpeaker, message, wgVoice) : ChatSystem.ConvertCustomEmphasisToBBCode(content);
 
         // Frontier: append frequency if the channel requests it
         string channelText;
@@ -180,7 +191,7 @@ public sealed partial class RadioSystem : EntitySystem
         //     ("channel", channelText), // Frontier: $"\\[{channel.LocalizedName}\\]"<channelText
         //     ("name", name),
         //     ("message", content));
-        var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language); // Einstein Engines - Language
+        var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false, transformEv.WgChannelSource); // Einstein Engines - Language, WOLFGATE(RaceIpc): a patched line keeps the name the channel has for the radio that sends it
 
         // most radios are relayed to chat, so lets parse the chat message beforehand
         // var chat = new ChatMessage(
@@ -192,30 +203,41 @@ public sealed partial class RadioSystem : EntitySystem
         // var chatMsg = new MsgChatMessage { Message = chat };
         // var ev = new RadioReceiveEvent(message, messageSource, channel, radioSource, chatMsg);
 
-        var msg = new ChatMessage(ChatChannel.Radio, content, wrappedMessage, NetEntity.Invalid, null); // Einstein Engines - Language
+        // WOLFGATE(ChatFormatting): the colours are only in the wrap; voices and the broadcast tower read the text
+        var msg = new ChatMessage(ChatChannel.Radio, ChatSystem.WgUnstyled(content), wrappedMessage, NetEntity.Invalid, null); // Einstein Engines - Language
 
         // Einstein Engines - Language begin
-        var obfuscated = _language.ObfuscateSpeech(content, language);
-        // WOLFGATE(ChatFormatting): emphasis delimiters convert to BBCode after obfuscation
-        obfuscated = ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
-        var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language);
-        var notUdsMsg = new ChatMessage(ChatChannel.Radio, obfuscated, obfuscatedWrapped, NetEntity.Invalid, null);
-        var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource);
+        // WOLFGATE(ChatFormatting) START: the plain words are scrambled, then marked up, so the scrambler never meets a tag
+        // var obfuscated = _language.ObfuscateSpeech(content, language);
+        // obfuscated = ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
+        var obfuscated = _language.ObfuscateSpeech(escapeMarkup ? message : content, language);
+        obfuscated = escapeMarkup ? _chat.WgRadioSpeech(wgSpeaker, obfuscated, wgVoice) : ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
+        // WOLFGATE END
+        var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true, transformEv.WgChannelSource); // WOLFGATE(RaceIpc): as above
+        var notUdsMsg = new ChatMessage(ChatChannel.Radio, ChatSystem.WgUnstyled(obfuscated), obfuscatedWrapped, NetEntity.Invalid, null); // WOLFGATE(ChatFormatting): as above
+        var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource, message, _chat.WgStyleFor(wgSpeaker, message)); // WOLFGATE(ChatFormatting): the raw words and their styling, for speakers
         // Einstein Engines - Language end
+        WGRadioLines.Mark(EntityManager, msg, channel, wgSpeaker, transformEv.Name); // WOLFGATE(ChatTabs): the channel, for tabs that show only some, and automated speakers, for muting
+        WGRadioLines.Mark(EntityManager, notUdsMsg, channel, wgSpeaker, transformEv.Name); // WOLFGATE(ChatTabs): as above
 
         var transmitFrequency = frequency ?? GetFrequency(messageSource, channel);
 
         var sendAttemptEv = new RadioSendAttemptEvent(
             channel,
             radioSource,
-            transmitFrequency);
+            transmitFrequency,
+            jammable); // Mono
 
         RaiseLocalEvent(ref sendAttemptEv);
         RaiseLocalEvent(radioSource, ref sendAttemptEv);
 
         var canSend = !sendAttemptEv.Cancelled;
 
-        var sourceMapId = Transform(radioSource).MapID;
+        // WOLFGATE(Vehicles) START: a vehicle's cabin is a map of its own, so its radios work from where the hull is
+        // var sourceMapId = Transform(radioSource).MapID;
+        var wgOrigin = WgRadioOrigin(radioSource);
+        var sourceMapId = Transform(wgOrigin).MapID;
+        // WOLFGATE END
         // WOLFGATE(PlanetComms) START: planets have no telecom server; a working mass transceiver relays instead
         // var hasActiveServer = HasActiveServer(sourceMapId, channel.ID);
         var hasActiveServer = HasActiveServer(sourceMapId, channel.ID)
@@ -246,8 +268,12 @@ public sealed partial class RadioSystem : EntitySystem
             // Check if within range for range-limited channels
             if (channel.MaxRange.HasValue && channel.MaxRange.Value > 0)
             {
-                var sourcePos = Transform(radioSource).Coordinates;
-                var targetPos = transform.Coordinates;
+                // WOLFGATE(Vehicles) START: range is measured from the hull for radios in a cabin
+                // var sourcePos = Transform(radioSource).Coordinates;
+                // var targetPos = transform.Coordinates;
+                var sourcePos = Transform(wgOrigin).Coordinates;
+                var targetPos = Transform(WgRadioOrigin(receiver)).Coordinates;
+                // WOLFGATE END
 
                 // Check distance between sender and receiver
                 if (!sourcePos.TryDistance(EntityManager, targetPos, out var distance) || distance > channel.MaxRange.Value)
@@ -285,40 +311,47 @@ public sealed partial class RadioSystem : EntitySystem
         RadioChannelPrototype channel,
         string name,
         string message,
-        LanguagePrototype language)
+        LanguagePrototype language,
+        bool obfuscated,
+        EntityUid? wgChannelSource = null) // WOLFGATE(RaceIpc): whose crew or company names the channel, the speaker's if null
     {
         // TODO: code duplication with ChatSystem.WrapMessage
-        var speech = _chat.GetSpeechVerb(source, message);
+        var speech = _chat.GetSpeechVerb(source, FormattedMessage.RemoveMarkupPermissive(message)); // WOLFGATE(ChatFormatting): the verb reads the words, not their tags
         var languageColor = channel.Color;
 
         if (language.SpeechOverride.Color is { } colorOverride)
             languageColor = Color.InterpolateBetween(Color.White, colorOverride, colorOverride.A); // Changed first param to Color.White so it shows color correctly.
 
-        var languageDisplay = language.IsVisibleLanguage
-            ? Loc.GetString("chat-manager-language-prefix", ("language", language.ChatName))
-            : "";
+        var namestring = name; // Starlight: Language icons
+        if (_language.GetLanguageIcon(language, obfuscated))
+            namestring = $"[icon src=\"{language.Icon}\" tooltip=\"{language.Name}\"] {name}";
+
+        // WOLFGATE(ChatFont) START: a language's font, then the speaker's picked font, then the speech font
+        // var fonttype = language.SpeechOverride.FontId ?? speech.FontId;
+        // if ((language.SpeechOverride.ObfuscationFont ?? false) && !obfuscated)
+        //     fonttype = speech.FontId;
+        var languageFont = language.SpeechOverride.FontId;
+        if ((language.SpeechOverride.ObfuscationFont ?? false) && !obfuscated)
+            languageFont = null;
+        var chatFont = languageFont == null ? CompOrNull<WGChatFontComponent>(source) : null;
+        // WOLFGATE END
 
         return Loc.GetString(speech.Bold ? "chat-radio-message-wrap-bold" : "chat-radio-message-wrap",
             ("color", channel.Color),
             ("languageColor", languageColor),
-            ("fontType", language.SpeechOverride.FontId ?? CompOrNull<WGChatFontComponent>(source)?.Font ?? speech.FontId), // WOLFGATE(ChatFont): the speaker's picked font, under a language's own
-            // WOLFGATE(ChatFont) START: the picked font's size scale, unless a language's own font wins
-            // ("fontSize", language.SpeechOverride.FontSize ?? speech.FontSize),
-            ("fontSize", WGChatFontRules.ScaleSize(language.SpeechOverride.FontSize ?? speech.FontSize,
-                language.SpeechOverride.FontId == null ? CompOrNull<WGChatFontComponent>(source) : null)),
-            // WOLFGATE END
-            ("verb", Loc.GetString(_random.Pick(speech.SpeechVerbStrings))),
-            ("channel", $"\\[{WGCrewChannelName(source, channel)}\\]"), // WOLFGATE(RoundSetup): show the private crew channel name
-            ("name", name),
-            ("message", message),
-            ("language", languageDisplay));
+            ("fontType", languageFont ?? chatFont?.Font ?? speech.FontId), // WOLFGATE(ChatFont): the speaker's picked font, under a language's own
+            ("fontSize", WGChatFontRules.ScaleSize(language.SpeechOverride.FontSize ?? speech.FontSize, chatFont)), // WOLFGATE(ChatFont): the picked font's size scale
+            ("verb", _chat.WgSpeechActionVerb(source) ?? Loc.GetString(_random.Pick(speech.SpeechVerbStrings))), // WOLFGATE(EmoteSpeech): an action typed before the words takes the verb's place
+            ("channel", $"\\[{WGCrewChannelName(wgChannelSource ?? source, channel)}\\]"), // WOLFGATE(RoundSetup): show the private crew channel name
+            ("name", namestring),
+            ("message", message));
     }
     // Einstein Engines - Language end
 
     /// <inheritdoc cref="TelecomServerComponent"/>
     private bool HasActiveServer(MapId mapId, string channelId)
     {
-        var servers = EntityQuery<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>();
+        var servers = EntityQuery<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>(true); // WOLFGATE(ColdStorage): a server on a station in stasis still relays
         foreach (var (_, keys, power, transform) in servers)
         {
             if (transform.MapID == mapId &&
@@ -330,4 +363,19 @@ public sealed partial class RadioSystem : EntitySystem
         }
         return false;
     }
+
+    // WOLFGATE(Modsuits) START: the glove translator lets the suit relay a language radio would otherwise drop.
+    private bool LanguageRadioOverride(EntityUid speaker, ref LanguagePrototype language)
+    {
+        var ev = new LanguageRadioAttemptEvent(language.ID);
+        RaiseLocalEvent(speaker, ref ev);
+        if (!ev.Allowed)
+            return false;
+
+        if (ev.TranslateTo != null && _prototype.TryIndex<LanguagePrototype>(ev.TranslateTo, out var translated))
+            language = translated;
+
+        return true;
+    }
+    // WOLFGATE END
 }

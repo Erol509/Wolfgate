@@ -16,6 +16,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Input;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
@@ -81,6 +82,12 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
     /// Raised if the user left-clicks on the radar control with the relevant entitycoordinates.
     /// </summary>
     public Action<EntityCoordinates>? OnRadarClick;
+
+    // WOLFGATE(LockOn): cursor moves raise their own event, apart from clicks.
+    /// <summary>
+    /// Raised on throttled cursor moves over the radar, separate from clicks so they cannot trigger lock requests.
+    /// </summary>
+    public Action<EntityCoordinates>? OnRadarCursorMove;
 
     private List<Entity<MapGridComponent>> _grids = new();
 
@@ -303,6 +310,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         _radarModeButtons.AddChild(_radarRotationButton);
         _radarModeButtons.AddChild(_radarAnchorButton);
         _radarModeButtons.AddChild(_radarResetButton);
+        AddWgZoomToMouseButton(_radarModeButtons); // WOLFGATE(Shuttles): zoom toward the cursor toggle.
+        AddWgAllNamesButton(_radarModeButtons); // WOLFGATE(RadarLabels): every contact named toggle.
 
         parent.AddChild(_radarModeButtons);
         AddWgTerrainButton(parent); // WOLFGATE(Planets): terrain toggle overlays the radar, not the settings column.
@@ -344,7 +353,9 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         Azimuth,
         Rotation,
         Anchor,
-        Reset
+        Reset,
+        WgZoomToMouse, // WOLFGATE(Shuttles): zoom toward the cursor toggle.
+        WgAllNames // WOLFGATE(RadarLabels): every contact named toggle.
     }
 
     public sealed partial class RadarModeButton : BaseButton // WOLFGATE(CombatConsole): theme the original radar mode controls.
@@ -447,6 +458,14 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                         handle.DrawLine(left, right, iconColor);
                         break;
                     }
+                // WOLFGATE(Shuttles) START: zoom toward the cursor toggle.
+                case RadarModeButtonIcon.WgZoomToMouse:
+                    WgDrawZoomToMouse(handle, center, radius, Color.Lime.WithAlpha(0.95f));
+                    break;
+                case RadarModeButtonIcon.WgAllNames: // WOLFGATE(RadarLabels): every contact named toggle
+                    WgDrawAllNames(handle, center, radius, Color.Lime.WithAlpha(0.95f));
+                    break;
+                // WOLFGATE END
                 default:
                     break;
             }
@@ -642,7 +661,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         var coordEnt = _coordinates.Value.EntityId;
         var coordEntRot = _transform.GetWorldRotation(coordEnt);
         if (_angleFollow && EntManager.TryGetComponent<TransformComponent>(coordEnt, out var coordXform))
-            _rotation = coordEntRot;
+            _rotation = WgFacingRotation(coordEntRot); // WOLFGATE(ShipFacing): the radar stands still while the pilot steers by the cursor
         else
             _rotation = Angle.Zero;
 
@@ -691,6 +710,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         DrawWgLatticePhantoms(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): radar contacts only this player sees.
         DrawWgLatticeHex(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): the hex field's beams and the anchors' wards.
         DrawWgWaypoints(handle, worldToView, xform.MapUid); // WOLFGATE(Waypoints): the crew's marked positions.
+        DrawWgQuickSignals(handle, worldToView, xform.MapUid); // WOLFGATE(QuickSignals): locating signals this player received.
 
         // Frontier Corvax: north line drawing
         DrawNorthLine(handle, worldRot);
@@ -735,6 +755,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
 
         // Mono edited: Frontier - collect blip location data outside foreach - more changes ahead
         _tempBlipDataList.Clear();
+        WgGatherEncounterGrids(); // WOLFGATE(RadarLabels): encounter ships draw as ships
 
         _visibleGridsSet.Clear();
 
@@ -831,6 +852,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
             }
         }
         #endregion
+        WgDrawTags(handle); // WOLFGATE(RadarLabels): every contact's tag, laid out together over the scope.
         DrawWgLatticeDeadZones(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): the Coda shows only as static on every scanner.
         DrawWgCoordinateReadout(handle); // WOLFGATE(Waypoints): cursor and scanner coordinates over everything else.
     }
@@ -962,7 +984,10 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                     var uiX = uiXCentre * uiXOffset / uiDistance;
                     var uiY = uiYCentre * uiYOffset / uiDistance;
 
-                    var isOutsideRadarCircle = uiDistance > Math.Abs(uiX) && uiDistance > Math.Abs(uiY);
+                    // WOLFGATE(RadarLabels) START: the old test called contacts on the scope's diagonals outside it
+                    // var isOutsideRadarCircle = uiDistance > Math.Abs(uiX) && uiDistance > Math.Abs(uiY);
+                    var isOutsideRadarCircle = !WgOnScope(uiPosition * UIScale);
+                    // WOLFGATE END
                     if (isOutsideRadarCircle)
                     {
                         // 0.95f for offsetting the icons slightly away from edge of radar so it doesnt clip.
@@ -980,9 +1005,12 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                     // Distant stations that are not player controlled ships
                     var isDistantPOI = iff != null || (iff == null || (iff.Flags & IFFFlags.IsPlayerShuttle) == 0x0);
 
-                    var distance = Vector2.Distance(gridMapPos, mapPos.Position);
+                    var distance = Vector2.Distance(gridMapPos, WgOwnPosition); // WOLFGATE(RadarLabels): from the ship, was the middle of the view
 
-                    if (!isOutsideRadarCircle || isDistantPOI || isMouseOver)
+                    // WOLFGATE(RadarLabels) START: only contacts on the scope get a tag; one pinned to the rim keeps just its blip unless hovered
+                    // if (!isOutsideRadarCircle || isDistantPOI || isMouseOver)
+                    if (!isOutsideRadarCircle || isMouseOver)
+                    // WOLFGATE END
                     {
                         // Shows decimal when distance is < 50m, otherwise pointless to show it.
                         var displayedDistance = distance < 50f ? $"{distance:0.0}" : distance < 1000 ? $"{distance:0}" : $"{distance / 1000:0.0}k";
@@ -1051,39 +1079,54 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                         var lines = labelText.Split('\n');
                         var mainLabel = lines[0];
 
-                        // Draw main ship label with company color if available
-                        handle.DrawString(Font, (uiPosition + labelOffset) * UIScale, mainLabel, UIScale * 0.9f, displayColor);
-
-                        // Mono start - draw main stack of info
+                        // WOLFGATE(RadarLabels) START: lines go to the scope's shared tag layout, which stacks overlapping tags.
+                        WgBeginTag(uiPosition * UIScale, (uiPosition + labelOffset) * UIScale, isMouseOver ? 3 : isPlayerShuttle ? 2 : 1,
+                            always: isMouseOver && WgHoverReveal || distance <= WgTagCloseRange, key: gUid.Id); // a ship this close keeps its name: it could be shooting
+                        WgTagLine(handle, mainLabel, UIScale * 0.9f, displayColor);
                         if (shouldDrawDetailedIFF)
                         {
-                            // Get company label & draw
-                            var companyLabel = !hideLabel ? lines[1] : Loc.GetString("shuttle-console-company-unknown");
-                            var companyLabelOffset = new Vector2(
-                                labelOffset.X,
-                                labelOffset.Y + handle.GetDimensions(Font, mainLabel, 0.9f).Y
-                            );
-                            handle.DrawString(Font, (uiPosition + companyLabelOffset) * UIScale, companyLabel, UIScale * 0.7f, displayColor);
-
-                            // Draw coordinates
-                            var coordDimensions = handle.GetDimensions(Font, coordsText, 0.7f);
-                            var coordOffset = new Vector2(
-                                labelOffset.X,
-                                labelOffset.Y + handle.GetDimensions(Font, mainLabel, 0.9f).Y + handle.GetDimensions(Font, companyLabel, 0.7f).Y);
-                            handle.DrawString(Font, (uiPosition + coordOffset) * UIScale, coordsText, 0.7f * UIScale, displayColor);
-
-                            // Draw track ID (if it has one)
-                            var trackIdDimensions = handle.GetDimensions(Font, trackIdText, 0.7f);
-                            var trackIdOffset = new Vector2(
-                                labelOffset.X,
-                                labelOffset.Y + handle.GetDimensions(Font, mainLabel, 0.9f).Y + handle.GetDimensions(Font, companyLabel, 0.7f).Y + handle.GetDimensions(Font, coordsText, 0.7f).Y);
+                            WgTagLine(handle, !hideLabel ? lines[1] : Loc.GetString("shuttle-console-company-unknown"), UIScale * 0.7f, displayColor);
+                            WgTagLine(handle, coordsText, UIScale * 0.7f, displayColor);
                             if (iff != null)
-                                handle.DrawString(Font, (uiPosition + trackIdOffset) * UIScale, trackIdText, 0.7f * UIScale, displayColor);
+                                WgTagLine(handle, trackIdText, UIScale * 0.7f, displayColor);
                         }
-                        // Mono end
+
+                        // // Draw main ship label with company color if available
+                        // handle.DrawString(Font, (uiPosition + labelOffset) * UIScale, mainLabel, UIScale * 0.9f, displayColor);
+                        //
+                        // // Mono start - draw main stack of info
+                        // if (shouldDrawDetailedIFF)
+                        // {
+                        //     // Get company label & draw
+                        //     var companyLabel = !hideLabel ? lines[1] : Loc.GetString("shuttle-console-company-unknown");
+                        //     var companyLabelOffset = new Vector2(
+                        //         labelOffset.X,
+                        //         labelOffset.Y + handle.GetDimensions(Font, mainLabel, 0.9f).Y
+                        //     );
+                        //     handle.DrawString(Font, (uiPosition + companyLabelOffset) * UIScale, companyLabel, UIScale * 0.7f, displayColor);
+                        //
+                        //     // Draw coordinates
+                        //     var coordDimensions = handle.GetDimensions(Font, coordsText, 0.7f);
+                        //     var coordOffset = new Vector2(
+                        //         labelOffset.X,
+                        //         labelOffset.Y + handle.GetDimensions(Font, mainLabel, 0.9f).Y + handle.GetDimensions(Font, companyLabel, 0.7f).Y);
+                        //     handle.DrawString(Font, (uiPosition + coordOffset) * UIScale, coordsText, 0.7f * UIScale, displayColor);
+                        //
+                        //     // Draw track ID (if it has one)
+                        //     var trackIdDimensions = handle.GetDimensions(Font, trackIdText, 0.7f);
+                        //     var trackIdOffset = new Vector2(
+                        //         labelOffset.X,
+                        //         labelOffset.Y + handle.GetDimensions(Font, mainLabel, 0.9f).Y + handle.GetDimensions(Font, companyLabel, 0.7f).Y + handle.GetDimensions(Font, coordsText, 0.7f).Y);
+                        //     if (iff != null)
+                        //         handle.DrawString(Font, (uiPosition + trackIdOffset) * UIScale, trackIdText, 0.7f * UIScale, displayColor);
+                        // }
+                        // // Mono end
+                        // WOLFGATE END
                     }
 
-                    NfAddBlipToList(_tempBlipDataList, isOutsideRadarCircle, uiPosition, uiXCentre, uiYCentre, labelColor, hideLabel ? default : gUid); // Frontier code
+                    // WOLFGATE(RadarLabels): a contact on the scope is drawn as what it is; at the rim, or unknown, it keeps the triangle
+                    if (isOutsideRadarCircle || !WgQueueContactIcon(gUid, uiPosition, curGridToView, labelColor, hideLabel || blipOnly))
+                        NfAddBlipToList(_tempBlipDataList, isOutsideRadarCircle, uiPosition, uiXCentre, uiYCentre, labelColor, hideLabel ? default : gUid); // Frontier code
                                                                                                                                                         // End Frontier: IFF drawing functions
                 }
 
@@ -1128,6 +1171,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         WgFlushGrids(handle);
         if (!renderFill)
             NfDrawBlips(handle, _tempBlipDataList);
+        WgDrawContactIcons(handle, !renderFill); // WOLFGATE(RadarLabels): contacts on the scope, by what they are
 
         // If we've set the controlling console, and it's on a different grid
         // to the shuttle itself, then draw an additional marker to help the
@@ -1207,6 +1251,16 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
             case RadarBlipShape.Arrow:
                 DrawArrow(handle, position, bounds, color);
                 break;
+            // WOLFGATE(Pyramid) START: the Pyramid's own signature
+            case RadarBlipShape.WGPyramid:
+                WgDrawPyramidBlip(handle, position, bounds, color);
+                break;
+            // WOLFGATE END
+            // WOLFGATE(Rests) START: a rift's own signature
+            case RadarBlipShape.WGRift:
+                WgDrawRiftBlip(handle, position, bounds, color);
+                break;
+            // WOLFGATE END
         }
     }
 
@@ -1305,13 +1359,17 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                 //var color = Color.ToSrgb(Color.Magenta); // Frontier
                 var color = Color.ToSrgb(state.HighlightedRadarColor); // Frontier
 
-                var verts = new[]
-                {
-                    Vector2.Transform(position + new Vector2(-DockScale, -DockScale), gridToView),
-                    Vector2.Transform(position + new Vector2(DockScale, -DockScale), gridToView),
-                    Vector2.Transform(position + new Vector2(DockScale, DockScale), gridToView),
-                    Vector2.Transform(position + new Vector2(-DockScale, DockScale), gridToView),
-                };
+                // WOLFGATE(Shuttles) START: a dock marker keeps a small minimum size on screen, and hides when zoomed far out
+                // var verts = new[]
+                // {
+                //     Vector2.Transform(position + new Vector2(-DockScale, -DockScale), gridToView),
+                //     Vector2.Transform(position + new Vector2(DockScale, -DockScale), gridToView),
+                //     Vector2.Transform(position + new Vector2(DockScale, DockScale), gridToView),
+                //     Vector2.Transform(position + new Vector2(-DockScale, DockScale), gridToView),
+                // };
+                if (WgDockVertices(position, positionInView, gridToView, DockScale) is not { } verts)
+                    break;
+                // WOLFGATE END
 
                 handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, verts, color.WithAlpha(0.8f));
                 handle.DrawPrimitives(DrawPrimitiveTopology.LineStrip, verts, color);
@@ -1323,6 +1381,8 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
             {
                 if (state.LabelName == null || labeled.Contains(state.LabelName))
                     continue;
+                if (!WgDockNamesShown(gridToView, DockScale)) // WOLFGATE(Shuttles): dock names only up close, so they don't crowd the contacts
+                    break;
 
                 var position = state.Coordinates.Position;
                 var uiPosition = Vector2.Transform(position, gridToView);
@@ -1332,7 +1392,11 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
 
                 labeled.Add(state.LabelName);
                 var labelDimensions = handle.GetDimensions(Font, state.LabelName, 0.9f);
-                handle.DrawString(Font, (uiPosition / UIScale - labelDimensions / 2) * UIScale, state.LabelName, UIScale * 0.9f, _dockLabelColor);
+                // WOLFGATE(RadarLabels) START: dock names join the scope's shared tag layout.
+                // handle.DrawString(Font, (uiPosition / UIScale - labelDimensions / 2) * UIScale, state.LabelName, UIScale * 0.9f, _dockLabelColor);
+                WgBeginTag(uiPosition, (uiPosition / UIScale - labelDimensions / 2) * UIScale, always: true); // a pilot lining up needs every berth's name
+                WgTagLine(handle, state.LabelName, UIScale * 0.9f, _dockLabelColor);
+                // WOLFGATE END
             }
             // End Frontier
         }
@@ -1344,6 +1408,21 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         return (scaledValue - MidPointVector) / MinimapScale;
     }
 
+    /// <summary>
+    /// Converts local coordinates on the control to map coordinates, using the center of the grid's AABB
+    /// instead of its origin (0,0). This ensures that lock-on targets appear at the center of the ship
+    /// rather than potentially far away at the grid's origin.
+    /// </summary>
+    protected Vector2 InverseMapPositionWithGridCenter(Vector2 value)
+    {
+        var inversePos = (value - MidPointVector) / MinimapScale;
+
+        inversePos = inversePos with { Y = -inversePos.Y };
+
+        inversePos = Vector2.Transform(inversePos, Matrix3Helpers.CreateTransform(Offset, Angle.Zero));
+        return inversePos;
+    }
+
     // Mono
     protected EntityCoordinates GetMouseEntityCoordinates(Vector2 relativePosition)
     {
@@ -1351,7 +1430,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
             return new();
 
         // multiply by UIScale because UI is Very Intelligent and doesn't scale mouse position for whatever reason
-        var screenRelativeWorldPos = InverseMapPosition(relativePosition * UIScale);
+        var screenRelativeWorldPos = InverseMapPositionWithGridCenter(relativePosition * UIScale);
         var relativeWorldPos = rot.RotateVec(screenRelativeWorldPos);
         var coordEntRot = _transform.GetWorldRotation(cord.EntityId);
         var coords = cord.Offset((-coordEntRot).RotateVec(relativeWorldPos));

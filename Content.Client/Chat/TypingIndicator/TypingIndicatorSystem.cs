@@ -1,3 +1,4 @@
+using Content.Shared._WG.HideTyping; // WOLFGATE(HideTyping)
 using Content.Shared.CCVar;
 using Content.Shared.Chat.TypingIndicator;
 using Robust.Client.Player;
@@ -12,17 +13,20 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     [Dependency] private IGameTiming _time = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private SharedAppearanceSystem _wgAppearance = default!; // WOLFGATE(Performance)
 
     private readonly TimeSpan _typingTimeout = TimeSpan.FromSeconds(2);
     private TimeSpan _lastTextChange;
     private bool _isClientTyping;
     private bool _isClientChatFocused;
+    private (EntityUid Entity, TypingIndicatorState State)? _wgSent; // WOLFGATE(Performance): what the server was last told
 
     public override void Initialize()
     {
         base.Initialize();
 
         Subs.CVar(_cfg, CCVars.ChatShowTypingIndicator, OnShowTypingChanged);
+        Subs.CVar(_cfg, HideTypingCVars.ShowMyTyping, show => { if (!show) ClientUpdateTyping(); }); // WOLFGATE(HideTyping): clear the indicator when turned off
     }
 
     public void ClientChangedChatText()
@@ -88,6 +92,23 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
         var state = TypingIndicatorState.None;
         if (_isClientChatFocused)
             state = _isClientTyping ? TypingIndicatorState.Typing : TypingIndicatorState.Idle;
+
+        if (!_cfg.GetCVar(HideTypingCVars.ShowMyTyping)) // WOLFGATE(HideTyping): the player chose not to show it
+            state = TypingIndicatorState.None; // WOLFGATE(HideTyping)
+
+        // WOLFGATE(Performance) START: every key pressed in chat sent the same state again
+        // Sent again all the same if the indicator shows something else, as after the server cleared it.
+        var body = _playerManager.LocalEntity.Value;
+        var shown = TypingIndicatorState.None;
+        if (TryComp(body, out AppearanceComponent? look)
+            && _wgAppearance.TryGetData<TypingIndicatorState>(body, TypingIndicatorVisuals.State, out var applied, look))
+            shown = applied;
+
+        if (_wgSent == (body, state) && shown == state)
+            return;
+
+        _wgSent = (body, state);
+        // WOLFGATE END
 
         // send a networked event to server
         RaisePredictiveEvent(new TypingChangedEvent(state));

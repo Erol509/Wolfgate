@@ -247,9 +247,9 @@ public sealed partial class ShipAccessScreen : BoxContainer
     {
         _entManager.TryGetComponent<WGShipAccessComponent>(_grid, out var comp);
         var local = _player.LocalEntity;
-        // The deed, or the ship being registered to this player, decides who edits; a ship without the component yet
-        // still lets its deed holder open the tab.
-        var isOwner = _grid != null && local != null && _access.IsOwner(local.Value, _grid.Value);
+        // The deed, the ship being registered to this player, or a manager (an admin at a commanded ship) decides who
+        // edits; a ship without the component yet still lets its deed holder open the tab.
+        var isOwner = _grid != null && local != null && _access.CanManage(local.Value, _grid.Value);
 
         var sb = new StringBuilder();
         sb.Append(isOwner).Append('|');
@@ -425,6 +425,7 @@ public sealed partial class ShipAccessScreen : BoxContainer
             WGShipAccessMode.Crew => "ship-access-mode-crew",
             WGShipAccessMode.Company => "ship-access-mode-company",
             WGShipAccessMode.Faction => "ship-access-mode-faction",
+            WGShipAccessMode.Public => "ship-access-mode-public",
             _ => "ship-access-mode-private",
         });
         ModeLabel.Visible = !isOwner;
@@ -435,7 +436,10 @@ public sealed partial class ShipAccessScreen : BoxContainer
         ShipModeButton.AddItem(Loc.GetString("ship-access-mode-company"), (int) WGShipAccessMode.Company);
         if (faction)
             ShipModeButton.AddItem(Loc.GetString("ship-access-mode-faction"), (int) WGShipAccessMode.Faction);
-        ShipModeButton.SelectId((int) mode);
+        // Staff set Public; it is only listed while it is on, so the owner sees it and can switch away.
+        if (mode == WGShipAccessMode.Public)
+            ShipModeButton.AddItem(Loc.GetString("ship-access-mode-public"), (int) WGShipAccessMode.Public);
+        ShipModeButton.TrySelectId((int) mode);
         ShipModeButton.ToolTip = Loc.GetString("ship-access-mode-hint") + "\n" + (comp?.CrewName == null
             ? Loc.GetString("ship-access-no-crew")
             : Loc.GetString("ship-access-linked-crew", ("name", comp.CrewName), ("count", comp.CrewKeys.Count)))
@@ -479,10 +483,13 @@ public sealed partial class ShipAccessScreen : BoxContainer
         DoorNameLabel.Text = DoorLabel(selected);
         DoorRuleLabel.Text = RuleName(selected.Rule);
         DoorRuleLabel.FontColorOverride = ShipAccessDoorMapControl.ColorFor(selected.Rule);
-        DoorRuleButton.Visible = isOwner;
-        DoorRuleButton.SelectId((int) selected.Rule);
-        SetHint(DoorRuleHint, Loc.GetString(RuleKey(selected.Rule, "desc")));
-        DoorRuleHint.Visible = !isOwner;
+        // A zone's door follows the zone's switch on the command console, so it gets no rule picker here.
+        var inZone = _entManager.TryGetComponent<WGDoorAccessRuleComponent>(selected.Uid, out var ruleComp) && ruleComp.Zone != null;
+        DoorRuleButton.Visible = isOwner && !inZone;
+        DoorRuleButton.TrySelectId((int) selected.Rule);
+        var ruleDesc = Loc.GetString(RuleKey(selected.Rule, "desc"));
+        SetHint(DoorRuleHint, inZone ? Loc.GetString("ship-access-door-zone-hint", ("desc", ruleDesc)) : ruleDesc);
+        DoorRuleHint.Visible = !isOwner || inZone;
         DoorRuleButton.ToolTip = DoorRuleHint.ToolTip;
         DoorRuleLabel.ToolTip = DoorRuleHint.ToolTip;
         DoorNameLabel.ToolTip = DoorNameLabel.Text;
@@ -676,6 +683,7 @@ public sealed partial class ShipAccessScreen : BoxContainer
             WGDoorAccessRule.PlayersOrCode => "players-or-code",
             WGDoorAccessRule.Public => "public",
             WGDoorAccessRule.Sealed => "sealed",
+            WGDoorAccessRule.Zone => "zone",
             _ => "default",
         };
         return $"ship-access-rule-{id}-{suffix}";

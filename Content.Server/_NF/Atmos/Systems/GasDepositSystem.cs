@@ -93,6 +93,7 @@ public sealed partial class GasDepositSystem : SharedGasDepositSystem
 
     public void OnAnchorChanged(Entity<GasDepositExtractorComponent> ent, ref AnchorStateChangedEvent args)
     {
+        if (EntityManager.System<Content.Shared._WG.EngineCompat.SharedWGReanchorSystem>().IsReanchoring(ent)) return; // WOLFGATE(EngineCompat): ignore a grid split's re-anchor, as before engine v292
         if (!args.Anchored)
             ent.Comp.DepositEntity = null;
     }
@@ -273,6 +274,9 @@ public sealed partial class GasDepositSystem : SharedGasDepositSystem
         // WOLFGATE(Mining): a sale that would pay nothing is refused and leaves the gas in the sale points
         if (RefuseWorthlessSale(ent, gridUid, args.Actor))
             return;
+
+        if (WgShipRefuses(ent, args.Actor)) // WOLFGATE(ShipCommand): a commanded ship's gas sale doesn't buy from the barred
+            return; // WOLFGATE(ShipCommand)
 
         var mixture = new GasMixture();
         foreach (var salePoint in GetNearbySalePoints(ent, gridUid))

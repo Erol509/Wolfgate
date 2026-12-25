@@ -1,20 +1,26 @@
 using System.Linq;
+using Content.Server.Access.Components;
+using Content.Server.Access.Systems;
 using Content.Server.Administration;
 using Content.Server.EUI;
 using Content.Server.Station.Systems;
 using Content.Server.StationRecords;
 using Content.Server.StationRecords.Systems;
+using Content.Shared.Access.Components;
 using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Content.Shared.CrewManifest;
 using Content.Shared.GameTicking;
+using Content.Shared.Humanoid;
 using Content.Shared.Roles;
+using Content.Shared.SSDIndicator;
 using Content.Shared.Station.Components;
 using Content.Shared.StationRecords;
 using Robust.Shared.Configuration;
 using Robust.Shared.Console;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Server.CrewManifest;
 
@@ -25,6 +31,7 @@ public sealed partial class CrewManifestSystem : EntitySystem
     [Dependency] private EuiManager _euiManager = default!;
     [Dependency] private IConfigurationManager _configManager = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IdCardSystem _id = default!; // Monolith: Gridless
 
     /// <summary>
     ///     Cached crew manifest entries. The alternative is to outright
@@ -77,19 +84,28 @@ public sealed partial class CrewManifestSystem : EntitySystem
     // wrt the amount of players readied up.
     private void AfterGeneralRecordCreated(AfterGeneralRecordCreatedEvent ev)
     {
-        BuildCrewManifest(ev.Key.OriginStation);
+        // WOLFGATE(Performance) START: the rebuilt manifest was thrown away; the next viewer builds it
+        // BuildCrewManifest(); // Monolith: Gridless
+        WGInvalidateManifest();
+        // WOLFGATE END
         UpdateEuis(ev.Key.OriginStation);
     }
 
     private void OnRecordModified(RecordModifiedEvent ev)
     {
-        BuildCrewManifest(ev.Key.OriginStation);
+        // WOLFGATE(Performance) START: thrown away too, and a station sync raised this once per record it had read
+        // BuildCrewManifest(); // Monolith: Gridless
+        WGInvalidateManifest();
+        // WOLFGATE END
         UpdateEuis(ev.Key.OriginStation);
     }
 
     private void OnRecordRemoved(RecordRemovedEvent ev)
     {
-        BuildCrewManifest(ev.Key.OriginStation);
+        // WOLFGATE(Performance) START: the rebuilt manifest was thrown away; the next viewer builds it
+        // BuildCrewManifest(); // Monolith: Gridless
+        WGInvalidateManifest();
+        // WOLFGATE END
         UpdateEuis(ev.Key.OriginStation);
     }
 
@@ -112,10 +128,12 @@ public sealed partial class CrewManifestSystem : EntitySystem
     /// </summary>
     /// <param name="station">Entity uid of the station.</param>
     /// <returns>The name and crew manifest entries (unordered) of the station.</returns>
-    public (string name, CrewManifestEntries? entries) GetCrewManifest(EntityUid station)
+    public CrewManifestEntries? GetCrewManifest()
     {
-        var valid = _cachedEntries.TryGetValue(station, out var manifest);
-        return (valid ? MetaData(station).EntityName : string.Empty, valid ? manifest : null);
+        // WOLFGATE(Performance) START: one build a tick, shared by every viewer that asks in it
+        // return BuildCrewManifest(); // Monolith: Gridless Crew Manifest
+        return WGGetManifest();
+        // WOLFGATE END
     }
 
     private void UpdateEuis(EntityUid station)
@@ -215,26 +233,68 @@ public sealed partial class CrewManifestSystem : EntitySystem
         }
     }
 
+    // Monolith start: This is useful elsewhere
+    public ProtoId<JobPrototype>? GetJobFromID(IdCardComponent card)
+    {
+        ProtoId<JobPrototype>? job = null;
+
+        if (TryComp<PresetIdCardComponent>(card.Owner, out var preset) && HasComp<AgentIDCardComponent>(card.Owner))
+            job = preset.ManifestJob ?? preset.JobName;
+
+        // WOLFGATE(Performance) START: the same first match, from a map instead of localising every job
+        // return _prototypeManager.EnumeratePrototypes<JobPrototype>().Where(p => p.LocalizedName == card.LocalizedJobTitle).Aggregate(job, (current, proto) => current ?? proto.ID);
+        return job ?? _wgJobTitles.FindByLocalizedName(card.LocalizedJobTitle);
+        // WOLFGATE END
+    }
+
     /// <summary>
     ///     Builds the crew manifest for a station. Stores it in the cache afterwards.
     /// </summary>
-    /// <param name="station"></param>
-    private void BuildCrewManifest(EntityUid station)
+    private CrewManifestEntries BuildCrewManifest() // Monolith: Gridless Crew Manifest
     {
-        var iter = _recordsSystem.GetRecordsOfType<GeneralStationRecord>(station);
-
         var entries = new CrewManifestEntries();
-
         var entriesSort = new List<(JobPrototype? job, CrewManifestEntry entry)>();
-        foreach (var recordObject in iter)
-        {
-            var record = recordObject.Item2;
-            var entry = new CrewManifestEntry(record.Name, record.JobTitle, record.JobIcon, record.JobPrototype)
-                { WGCompanyRank = record.WGCompanyRank }; // WOLFGATE(Companies)
 
-            _prototypeManager.TryIndex(record.JobPrototype, out JobPrototype? job);
+        // Those others are just to filter it to only real player characters.
+        // WOLFGATE(Performance) START: walk the players, not every entity's metadata to find them
+        // var query = EntityQueryEnumerator<MetaDataComponent, ActorComponent, HumanoidAppearanceComponent>(); // Monolith: Gridless start
+        // while (query.MoveNext(out var uid, out var meta, out _, out _))
+        var query = EntityQueryEnumerator<ActorComponent, HumanoidAppearanceComponent, MetaDataComponent>(); // Monolith: Gridless start
+        while (query.MoveNext(out var uid, out _, out _, out var meta))
+        // WOLFGATE END
+        {
+            var name = meta.EntityName;
+            var jobTitle = "Unknown";
+            var jobIcon = "JobIconContractor";
+            ProtoId<JobPrototype>? jobProto = null;
+            var wgCompanyRank = 0; // WOLFGATE(Companies)
+            if (_id.TryFindIdCard(uid, out var card))
+            {
+                wgCompanyRank = CompOrNull<Content.Shared._WG.Companies.WGCompanyRankIconComponent>(card)?.RankId ?? 0; // WOLFGATE(Companies): the card's rank icon replaces JobIcon
+                name = card.Comp.FullName ?? name;
+                jobTitle = card.Comp.LocalizedJobTitle ?? jobTitle;
+                jobIcon = card.Comp.JobIcon;
+                if (TryComp<PresetIdCardComponent>(card.Owner, out var preset))
+                {
+                    // Skip agent IDs you can disguise properly.
+                    if (!HasComp<AgentIDCardComponent>(card.Owner))
+                        jobProto = preset.ManifestJob ?? preset.JobName;
+
+                    jobTitle = preset.TitleOverride ?? jobTitle;
+                    jobIcon = preset.IconOverride ?? jobIcon;
+                }
+            }
+
+            // WOLFGATE(Performance) START: the same first match, from a map instead of localising every job per player
+            // jobProto = _prototypeManager.EnumeratePrototypes<JobPrototype>().Where(p => p.LocalizedName == jobTitle).Aggregate(jobProto, (current, proto) => current ?? proto.ID);
+            jobProto ??= _wgJobTitles.FindByLocalizedName(jobTitle);
+            // WOLFGATE END
+
+            var entry = new CrewManifestEntry(name, jobTitle, jobIcon, jobProto ?? "Contractor")
+                { WGCompanyRank = wgCompanyRank }; // WOLFGATE(Companies)
+            _prototypeManager.Resolve(jobProto, out var job);
             entriesSort.Add((job, entry));
-        }
+        } // Monolith: Gridless end
 
         entriesSort.Sort((a, b) =>
         {
@@ -246,7 +306,7 @@ public sealed partial class CrewManifestSystem : EntitySystem
         });
 
         entries.Entries = entriesSort.Select(x => x.entry).ToArray();
-        _cachedEntries[station] = entries;
+        return entries;
     }
 }
 

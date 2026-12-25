@@ -1,5 +1,11 @@
+marking-WGMeridianMarkingAkulaLArm = Akula (Left Arm)
+marking-WGMeridianMarkingAkulaLArm-akula_l_arm = Akula (Left Arm)
+
 marking-WGMeridianMarkingAkulaLHand = Akula (Left Hand)
 marking-WGMeridianMarkingAkulaLHand-akula_l_hand = Akula (Left Hand)
+
+marking-WGMeridianMarkingAkulaRArm = Akula (Right Arm)
+marking-WGMeridianMarkingAkulaRArm-akula_r_arm = Akula (Right Arm)
 
 marking-WGMeridianMarkingAkulaRHand = Akula (Right Hand)
 marking-WGMeridianMarkingAkulaRHand-akula_r_hand = Akula (Right Hand)
@@ -13,8 +19,14 @@ marking-WGMeridianMarkingAkulaHighlightRArm-akula_highlight_r_arm = Akula Highli
 marking-WGMeridianMarkingBandsAndStripesAltLArm = Bands and Stripes (Alt) (Left Arm)
 marking-WGMeridianMarkingBandsAndStripesAltLArm-bands_and_stripes_alt_l_arm = Bands and Stripes (Alt) (Left Arm)
 
+marking-WGMeridianMarkingBandsAndStripesAltLHand = Bands and Stripes (Alt) (Left Hand)
+marking-WGMeridianMarkingBandsAndStripesAltLHand-bands_and_stripes_alt_l_hand = Bands and Stripes (Alt) (Left Hand)
+
 marking-WGMeridianMarkingBandsAndStripesAltRArm = Bands and Stripes (Alt) (Right Arm)
 marking-WGMeridianMarkingBandsAndStripesAltRArm-bands_and_stripes_alt_r_arm = Bands and Stripes (Alt) (Right Arm)
+
+marking-WGMeridianMarkingBandsAndStripesAltRHand = Bands and Stripes (Alt) (Right Hand)
+marking-WGMeridianMarkingBandsAndStripesAltRHand-bands_and_stripes_alt_r_hand = Bands and Stripes (Alt) (Right Hand)
 
 marking-WGMeridianMarkingBandsAndStripesLArm = Bands and Stripes (Left Arm)
 marking-WGMeridianMarkingBandsAndStripesLArm-bands_and_stripes_l_arm = Bands and Stripes (Left Arm)
@@ -37,8 +49,14 @@ marking-WGMeridianMarkingBeeRArm-bee_r_arm = Bee (Right Arm)
 marking-WGMeridianMarkingBovineLArm = Bovine (Left Arm)
 marking-WGMeridianMarkingBovineLArm-bovine_l_arm = Bovine (Left Arm)
 
+marking-WGMeridianMarkingBovineLHand = Bovine (Left Hand)
+marking-WGMeridianMarkingBovineLHand-bovine_l_hand = Bovine (Left Hand)
+
 marking-WGMeridianMarkingBovineRArm = Bovine (Right Arm)
 marking-WGMeridianMarkingBovineRArm-bovine_r_arm = Bovine (Right Arm)
+
+marking-WGMeridianMarkingBovineRHand = Bovine (Right Hand)
+marking-WGMeridianMarkingBovineRHand-bovine_r_hand = Bovine (Right Hand)
 
 marking-WGMeridianMarkingBurntOffGrayscaleLArm = Burnt Off Grayscale (Left Arm)
 marking-WGMeridianMarkingBurntOffGrayscaleLArm-burnt_off_grayscale_l_arm = Burnt Off Grayscale (Left Arm)
@@ -76,6 +94,18 @@ marking-WGMeridianMarkingColorBandsRArm-color_bands_r_arm = Color Bands (Right A
 marking-WGMeridianMarkingColorBandsRHand = Color Bands (Right Hand)
 marking-WGMeridianMarkingColorBandsRHand-color_bands_r_hand = Color Bands (Right Hand)
 
+marking-WGMeridianMarkingCorgiLArm = Corgi (Left Arm)
+marking-WGMeridianMarkingCorgiLArm-corgi_l_arm = Corgi (Left Arm)
+
+marking-WGMeridianMarkingCorgiLHand = Corgi (Left Hand)
+marking-WGMeridianMarkingCorgiLHand-corgi_l_hand = Corgi (Left Hand)
+
+marking-WGMeridianMarkingCorgiRArm = Corgi (Right Arm)
+marking-WGMeridianMarkingCorgiRArm-corgi_r_arm = Corgi (Right Arm)
+
+marking-WGMeridianMarkingCorgiRHand = Corgi (Right Hand)
+marking-WGMeridianMarkingCorgiRHand-corgi_r_hand = Corgi (Right Hand)
+
 marking-WGMeridianMarkingDalmatianLArm = Dalmatian (Left Arm)
 marking-WGMeridianMarkingDalmatianLArm-dalmatian_l_arm = Dalmatian (Left Arm)
 
@@ -94,8 +124,32 @@ marking-WGMeridianMarkingDatasharkLArm-datashark_l_arm = Datashark (Left Arm)
 marking-WGMeridianMarkingDatasharkRArm = Datashark (Right Arm)
 marking-WGMeridianMarkingDatasharkRArm-datashark_r_arm = Datashark (Right Arm)
 
+marking-WGMeridianMarkingDeathheadGrayscaleLArm = Deathhead Grayscale (Left Arm)
+marking-WGMeridianMarkingDeathheadGrayscaleLArm-deathhead_grayscale_l_arm = Deathhead Grayscale (Left Arm)
+
+marking-WGMeridianMarkingDeathheadGrayscaleRArm = Deathhead Grayscale (Right Arm)
+marking-WGMeridianMarkingDeathheadGrayscaleRArm-deathhead_grayscale_r_arm = Deathhead Grayscale (Right Arm)
+
+marking-WGMeridianMarkingDeerLArm = Deer (Left Arm)
+marking-WGMeridianMarkingDeerLArm-deer_l_arm = Deer (Left Arm)
+
+marking-WGMeridianMarkingDeerLHand = Deer (Left Hand)
+marking-WGMeridianMarkingDeerLHand-deer_l_hand = Deer (Left Hand)
+
+marking-WGMeridianMarkingDeerRArm = Deer (Right Arm)
+marking-WGMeridianMarkingDeerRArm-deer_r_arm = Deer (Right Arm)
+
+marking-WGMeridianMarkingDeerRHand = Deer (Right Hand)
+marking-WGMeridianMarkingDeerRHand-deer_r_hand = Deer (Right Hand)
+
+marking-WGMeridianMarkingDogLArm = Dog (Left Arm)
+marking-WGMeridianMarkingDogLArm-dog_l_arm = Dog (Left Arm)
+
 marking-WGMeridianMarkingDogLHand = Dog (Left Hand)
 marking-WGMeridianMarkingDogLHand-dog_l_hand = Dog (Left Hand)
+
+marking-WGMeridianMarkingDogRArm = Dog (Right Arm)
+marking-WGMeridianMarkingDogRArm-dog_r_arm = Dog (Right Arm)
 
 marking-WGMeridianMarkingDogRHand = Dog (Right Hand)
 marking-WGMeridianMarkingDogRHand-dog_r_hand = Dog (Right Hand)
@@ -115,14 +169,26 @@ marking-WGMeridianMarkingDrakeBoneRHand-drake_bone_r_hand = Drake Bone (Right Ha
 marking-WGMeridianMarkingFennecLArm = Fennec (Left Arm)
 marking-WGMeridianMarkingFennecLArm-fennec_l_arm = Fennec (Left Arm)
 
+marking-WGMeridianMarkingFennecLHand = Fennec (Left Hand)
+marking-WGMeridianMarkingFennecLHand-fennec_l_hand = Fennec (Left Hand)
+
 marking-WGMeridianMarkingFennecRArm = Fennec (Right Arm)
 marking-WGMeridianMarkingFennecRArm-fennec_r_arm = Fennec (Right Arm)
+
+marking-WGMeridianMarkingFennecRHand = Fennec (Right Hand)
+marking-WGMeridianMarkingFennecRHand-fennec_r_hand = Fennec (Right Hand)
 
 marking-WGMeridianMarkingFlooferSockLArm = Floofer Sock (Left Arm)
 marking-WGMeridianMarkingFlooferSockLArm-floofer_sock_l_arm = Floofer Sock (Left Arm)
 
+marking-WGMeridianMarkingFlooferSockLHand = Floofer Sock (Left Hand)
+marking-WGMeridianMarkingFlooferSockLHand-floofer_sock_l_hand = Floofer Sock (Left Hand)
+
 marking-WGMeridianMarkingFlooferSockRArm = Floofer Sock (Right Arm)
 marking-WGMeridianMarkingFlooferSockRArm-floofer_sock_r_arm = Floofer Sock (Right Arm)
+
+marking-WGMeridianMarkingFlooferSockRHand = Floofer Sock (Right Hand)
+marking-WGMeridianMarkingFlooferSockRHand-floofer_sock_r_hand = Floofer Sock (Right Hand)
 
 marking-WGMeridianMarkingGothicGrayscaleLArm = Gothic Grayscale (Left Arm)
 marking-WGMeridianMarkingGothicGrayscaleLArm-gothic_grayscale_l_arm = Gothic Grayscale (Left Arm)
@@ -154,17 +220,41 @@ marking-WGMeridianMarkingGuilmonMarkRArm-guilmon_mark_r_arm = Guilmon Mark (Righ
 marking-WGMeridianMarkingGuilmonMarkRHand = Guilmon Mark (Right Hand)
 marking-WGMeridianMarkingGuilmonMarkRHand-guilmon_mark_r_hand = Guilmon Mark (Right Hand)
 
+marking-WGMeridianMarkingHarlequinLArm = Harlequin (Left Arm)
+marking-WGMeridianMarkingHarlequinLArm-harlequin_l_arm = Harlequin (Left Arm)
+
+marking-WGMeridianMarkingHarlequinLHand = Harlequin (Left Hand)
+marking-WGMeridianMarkingHarlequinLHand-harlequin_l_hand = Harlequin (Left Hand)
+
+marking-WGMeridianMarkingHarlequinReversedRArm = Harlequin Reversed (Right Arm)
+marking-WGMeridianMarkingHarlequinReversedRArm-harlequin_reversed_r_arm = Harlequin Reversed (Right Arm)
+
+marking-WGMeridianMarkingHarlequinReversedRHand = Harlequin Reversed (Right Hand)
+marking-WGMeridianMarkingHarlequinReversedRHand-harlequin_reversed_r_hand = Harlequin Reversed (Right Hand)
+
 marking-WGMeridianMarkingHuskyLArm = Husky (Left Arm)
 marking-WGMeridianMarkingHuskyLArm-husky_l_arm = Husky (Left Arm)
+
+marking-WGMeridianMarkingHuskyLHand = Husky (Left Hand)
+marking-WGMeridianMarkingHuskyLHand-husky_l_hand = Husky (Left Hand)
 
 marking-WGMeridianMarkingHuskyRArm = Husky (Right Arm)
 marking-WGMeridianMarkingHuskyRArm-husky_r_arm = Husky (Right Arm)
 
+marking-WGMeridianMarkingHuskyRHand = Husky (Right Hand)
+marking-WGMeridianMarkingHuskyRHand-husky_r_hand = Husky (Right Hand)
+
 marking-WGMeridianMarkingHyenaLArm = Hyena (Left Arm)
 marking-WGMeridianMarkingHyenaLArm-hyena_l_arm = Hyena (Left Arm)
 
+marking-WGMeridianMarkingHyenaLHand = Hyena (Left Hand)
+marking-WGMeridianMarkingHyenaLHand-hyena_l_hand = Hyena (Left Hand)
+
 marking-WGMeridianMarkingHyenaRArm = Hyena (Right Arm)
 marking-WGMeridianMarkingHyenaRArm-hyena_r_arm = Hyena (Right Arm)
+
+marking-WGMeridianMarkingHyenaRHand = Hyena (Right Hand)
+marking-WGMeridianMarkingHyenaRHand-hyena_r_hand = Hyena (Right Hand)
 
 marking-WGMeridianMarkingInsectoidTrimLArm = Insectoid Trim (Left Arm)
 marking-WGMeridianMarkingInsectoidTrimLArm-insectoid_trim_l_arm = Insectoid Trim (Left Arm)
@@ -184,6 +274,12 @@ marking-WGMeridianMarkingJackalBackFurAccentsLArm-jackal_back_fur_accents_l_arm 
 marking-WGMeridianMarkingJackalBackFurAccentsRArm = Jackal Back Fur Accents (Right Arm)
 marking-WGMeridianMarkingJackalBackFurAccentsRArm-jackal_back_fur_accents_r_arm = Jackal Back Fur Accents (Right Arm)
 
+marking-WGMeridianMarkingJungleGrayscaleLArm = Jungle Grayscale (Left Arm)
+marking-WGMeridianMarkingJungleGrayscaleLArm-jungle_grayscale_l_arm = Jungle Grayscale (Left Arm)
+
+marking-WGMeridianMarkingJungleGrayscaleRArm = Jungle Grayscale (Right Arm)
+marking-WGMeridianMarkingJungleGrayscaleRArm-jungle_grayscale_r_arm = Jungle Grayscale (Right Arm)
+
 marking-WGMeridianMarkingLeopardLArm = Leopard (Left Arm)
 marking-WGMeridianMarkingLeopardLArm-leopard_l_arm = Leopard (Left Arm)
 
@@ -195,6 +291,12 @@ marking-WGMeridianMarkingLeopardRArm-leopard_r_arm = Leopard (Right Arm)
 
 marking-WGMeridianMarkingLeopardRHand = Leopard (Right Hand)
 marking-WGMeridianMarkingLeopardRHand-leopard_r_hand = Leopard (Right Hand)
+
+marking-WGMeridianMarkingLightbearerLArm = Lightbearer (Left Arm)
+marking-WGMeridianMarkingLightbearerLArm-lightbearer_l_arm = Lightbearer (Left Arm)
+
+marking-WGMeridianMarkingLightbearerRArm = Lightbearer (Right Arm)
+marking-WGMeridianMarkingLightbearerRArm-lightbearer_r_arm = Lightbearer (Right Arm)
 
 marking-WGMeridianMarkingLoversGrayscaleLArm = Lovers Grayscale (Left Arm)
 marking-WGMeridianMarkingLoversGrayscaleLArm-lovers_grayscale_l_arm = Lovers Grayscale (Left Arm)
@@ -208,6 +310,12 @@ marking-WGMeridianMarkingLowerLimbLArm-lower_limb_l_arm = Lower Limb (Left Arm)
 marking-WGMeridianMarkingLowerLimbRArm = Lower Limb (Right Arm)
 marking-WGMeridianMarkingLowerLimbRArm-lower_limb_r_arm = Lower Limb (Right Arm)
 
+marking-WGMeridianMarkingMoonflyGrayscaleLArm = Moonfly Grayscale (Left Arm)
+marking-WGMeridianMarkingMoonflyGrayscaleLArm-moonfly_grayscale_l_arm = Moonfly Grayscale (Left Arm)
+
+marking-WGMeridianMarkingMoonflyGrayscaleRArm = Moonfly Grayscale (Right Arm)
+marking-WGMeridianMarkingMoonflyGrayscaleRArm-moonfly_grayscale_r_arm = Moonfly Grayscale (Right Arm)
+
 marking-WGMeridianMarkingOakwormGrayscaleLArm = Oakworm Grayscale (Left Arm)
 marking-WGMeridianMarkingOakwormGrayscaleLArm-oakworm_grayscale_l_arm = Oakworm Grayscale (Left Arm)
 
@@ -219,6 +327,18 @@ marking-WGMeridianMarkingOtieLHand-otie_l_hand = Otie (Left Hand)
 
 marking-WGMeridianMarkingOtieRHand = Otie (Right Hand)
 marking-WGMeridianMarkingOtieRHand-otie_r_hand = Otie (Right Hand)
+
+marking-WGMeridianMarkingOtieSpotLArm = Otie Spot (Left Arm)
+marking-WGMeridianMarkingOtieSpotLArm-otie_spot_l_arm = Otie Spot (Left Arm)
+
+marking-WGMeridianMarkingOtieSpotLHand = Otie Spot (Left Hand)
+marking-WGMeridianMarkingOtieSpotLHand-otie_spot_l_hand = Otie Spot (Left Hand)
+
+marking-WGMeridianMarkingOtieSpotRArm = Otie Spot (Right Arm)
+marking-WGMeridianMarkingOtieSpotRArm-otie_spot_r_arm = Otie Spot (Right Arm)
+
+marking-WGMeridianMarkingOtieSpotRHand = Otie Spot (Right Hand)
+marking-WGMeridianMarkingOtieSpotRHand-otie_spot_r_hand = Otie Spot (Right Hand)
 
 marking-WGMeridianMarkingPantherLArm = Panther (Left Arm)
 marking-WGMeridianMarkingPantherLArm-panther_l_arm = Panther (Left Arm)
@@ -235,8 +355,14 @@ marking-WGMeridianMarkingPantherRHand-panther_r_hand = Panther (Right Hand)
 marking-WGMeridianMarkingPilotLArm = Pilot (Left Arm)
 marking-WGMeridianMarkingPilotLArm-pilot_l_arm = Pilot (Left Arm)
 
+marking-WGMeridianMarkingPilotLHand = Pilot (Left Hand)
+marking-WGMeridianMarkingPilotLHand-pilot_l_hand = Pilot (Left Hand)
+
 marking-WGMeridianMarkingPilotRArm = Pilot (Right Arm)
 marking-WGMeridianMarkingPilotRArm-pilot_r_arm = Pilot (Right Arm)
+
+marking-WGMeridianMarkingPilotRHand = Pilot (Right Hand)
+marking-WGMeridianMarkingPilotRHand-pilot_r_hand = Pilot (Right Hand)
 
 marking-WGMeridianMarkingPossumSockLHand = Possum Sock (Left Hand)
 marking-WGMeridianMarkingPossumSockLHand-possum_sock_l_hand = Possum Sock (Left Hand)
@@ -265,8 +391,14 @@ marking-WGMeridianMarkingRaggedGrayscaleRArm-ragged_grayscale_r_arm = Ragged Gra
 marking-WGMeridianMarkingRatPawLArm = Rat Paw (Left Arm)
 marking-WGMeridianMarkingRatPawLArm-rat_paw_l_arm = Rat Paw (Left Arm)
 
+marking-WGMeridianMarkingRatPawLHand = Rat Paw (Left Hand)
+marking-WGMeridianMarkingRatPawLHand-rat_paw_l_hand = Rat Paw (Left Hand)
+
 marking-WGMeridianMarkingRatPawRArm = Rat Paw (Right Arm)
 marking-WGMeridianMarkingRatPawRArm-rat_paw_r_arm = Rat Paw (Right Arm)
+
+marking-WGMeridianMarkingRatPawRHand = Rat Paw (Right Hand)
+marking-WGMeridianMarkingRatPawRHand-rat_paw_r_hand = Rat Paw (Right Hand)
 
 marking-WGMeridianMarkingRatSpotLArm = Rat Spot (Left Arm)
 marking-WGMeridianMarkingRatSpotLArm-rat_spot_l_arm = Rat Spot (Left Arm)
@@ -277,8 +409,14 @@ marking-WGMeridianMarkingRatSpotRArm-rat_spot_r_arm = Rat Spot (Right Arm)
 marking-WGMeridianMarkingRedPandaLArm = Red Panda (Left Arm)
 marking-WGMeridianMarkingRedPandaLArm-red_panda_l_arm = Red Panda (Left Arm)
 
+marking-WGMeridianMarkingRedPandaLHand = Red Panda (Left Hand)
+marking-WGMeridianMarkingRedPandaLHand-red_panda_l_hand = Red Panda (Left Hand)
+
 marking-WGMeridianMarkingRedPandaRArm = Red Panda (Right Arm)
 marking-WGMeridianMarkingRedPandaRArm-red_panda_r_arm = Red Panda (Right Arm)
+
+marking-WGMeridianMarkingRedPandaRHand = Red Panda (Right Hand)
+marking-WGMeridianMarkingRedPandaRHand-red_panda_r_hand = Red Panda (Right Hand)
 
 marking-WGMeridianMarkingReddishGrayscaleLArm = Reddish Grayscale (Left Arm)
 marking-WGMeridianMarkingReddishGrayscaleLArm-reddish_grayscale_l_arm = Reddish Grayscale (Left Arm)
@@ -297,6 +435,18 @@ marking-WGMeridianMarkingSabresuneRArm-sabresune_r_arm = Sabresune (Right Arm)
 
 marking-WGMeridianMarkingSabresuneRHand = Sabresune (Right Hand)
 marking-WGMeridianMarkingSabresuneRHand-sabresune_r_hand = Sabresune (Right Hand)
+
+marking-WGMeridianMarkingScolipedeLArm = Scolipede (Left Arm)
+marking-WGMeridianMarkingScolipedeLArm-scolipede_l_arm = Scolipede (Left Arm)
+
+marking-WGMeridianMarkingScolipedeLHand = Scolipede (Left Hand)
+marking-WGMeridianMarkingScolipedeLHand-scolipede_l_hand = Scolipede (Left Hand)
+
+marking-WGMeridianMarkingScolipedeRArm = Scolipede (Right Arm)
+marking-WGMeridianMarkingScolipedeRArm-scolipede_r_arm = Scolipede (Right Arm)
+
+marking-WGMeridianMarkingScolipedeRHand = Scolipede (Right Hand)
+marking-WGMeridianMarkingScolipedeRHand-scolipede_r_hand = Scolipede (Right Hand)
 
 marking-WGMeridianMarkingShepherdLArm = Shepherd (Left Arm)
 marking-WGMeridianMarkingShepherdLArm-shepherd_l_arm = Shepherd (Left Arm)

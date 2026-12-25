@@ -99,9 +99,12 @@
 - type: entity
   parent: PirateIDCard
   id: PDVRakhshanIDCard
-  name: PDV rakhshan id card
+  name: PDV rahkshan ID card # WOLFGATE(LoreBook): Rahkshan spelling
   components:
   - type: PresetIdCard
+    titleOverride: Vagrant
+    iconOverride: JobIconContractor
+    manifestJob: Contractor
     job: Pirate
   - type: Sprite
     sprite: _Mono/Objects/Misc/id_cards.rsi
@@ -116,6 +119,9 @@
   description: An identification card of one of the veteran foot soldiers among the Dynasty's Vanguard.
   components:
   - type: PresetIdCard
+    titleOverride: Vagrant
+    iconOverride: JobIconContractor
+    manifestJob: Contractor
     job: PDVDenasvar
   - type: Sprite
     sprite: _Mono/Objects/Misc/id_cards.rsi
@@ -129,6 +135,9 @@
   name: PDV asvaran ID card
   components:
   - type: PresetIdCard
+    titleOverride: Vagrant
+    iconOverride: JobIconContractor
+    manifestJob: Contractor
     job: PirateFirstMate
   - type: Sprite
     sprite: _Mono/Objects/Misc/id_cards.rsi
@@ -181,6 +190,9 @@
   name: PDV tarkhan ID card
   components:
   - type: PresetIdCard
+    titleOverride: Vagrant
+    iconOverride: JobIconContractor
+    manifestJob: Contractor
     job: PirateCaptain
   - type: Sprite
     sprite: _Mono/Objects/Misc/id_cards.rsi
@@ -195,6 +207,9 @@
   suffix: Chameleon
   components:
   - type: PresetIdCard
+    titleOverride: Vagrant
+    iconOverride: JobIconContractor
+    manifestJob: Contractor
     job: PDVInfiltrator
   - type: Access
     tags:
@@ -207,6 +222,10 @@
     - state: base
     - state: id_rakhshan
   - type: AgentIDCard
+  # WOLFGATE START: using the card in hand opens its menu instead of putting it in a pocket, as PDAs do
+  - type: Clothing
+    quickEquip: false
+  # WOLFGATE END
   - type: ActivatableUI
     key: enum.AgentIDCardUiKey.Key
     inHandsOnly: true

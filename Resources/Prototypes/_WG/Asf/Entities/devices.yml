@@ -22,8 +22,8 @@
   - type: ContainerFill
     containers:
       key_slots:
+      - WGAsfEncryptionKey # first key's default channel wins
       - EncryptionKeyCommon
-      - WGAsfEncryptionKey
 
 - type: entity
   parent: DoorElectronics
@@ -136,6 +136,7 @@
     - WGAsfGuardian
     - WGAsfLodestar
     - WGAsfRevelation
+    - WGAsfSurveyor
   # Checked by company, not ID: a buyer's only ID card is in the console's slot while they buy.
   - type: CompanyAccessReader
     requiredCompanies:

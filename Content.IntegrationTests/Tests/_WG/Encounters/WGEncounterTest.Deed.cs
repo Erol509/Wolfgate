@@ -6,11 +6,13 @@ using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Encounters;
@@ -68,6 +70,9 @@ public sealed partial class WGEncounterTest
             Assert.That(comp.Resolution, Is.EqualTo(WGEncounterResolution.Completed), "With its only ship gone, the encounter is over.");
             Assert.That(SEntMan.HasComponent<WGEncounterGridComponent>(ship), Is.False, "The ship belongs to no encounter.");
             Assert.That(SEntMan.HasComponent<CleanupImmuneComponent>(ship), Is.True, "No cleanup takes it.");
+            var user = SEntMan.GetComponent<ActorComponent>(SEntMan.GetEntity(Player)).PlayerSession.UserId;
+            Assert.That(SEntMan.TryGetComponent<WGShipAccessComponent>(ship, out var access) && access.OwnerUsers.Contains(user),
+                Is.True, "The claimant owns the ship's access.");
 
             Server.System<WGEncounterSystem>().End(encounter);
         });

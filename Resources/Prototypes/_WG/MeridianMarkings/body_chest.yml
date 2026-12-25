@@ -298,6 +298,22 @@
     state: corgi_chest
 
 - type: marking
+  id: WGMeridianMarkingCorvidChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: corvid_chest
+
+- type: marking
   id: WGMeridianMarkingCorvidChestFeminine
   bodyPart: Chest
   markingCategory: Chest
@@ -345,6 +361,20 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_chest.rsi
     state: datashark_chest
+
+- type: marking
+  id: WGMeridianMarkingDeathheadGrayscaleChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: deathhead_grayscale_chest
 
 - type: marking
   id: WGMeridianMarkingDeerChest
@@ -635,6 +665,39 @@
     state: hawk_chest
 
 - type: marking
+  id: WGMeridianMarkingHuskyChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: husky_chest
+
+- type: marking
+  id: WGMeridianMarkingHuskyChestFeminine
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Reptilian, Rodentia, Synth, Yowie]
+  sexRestriction: [Female]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: husky_chest_f
+
+- type: marking
   id: WGMeridianMarkingHyenaChest
   bodyPart: Chest
   markingCategory: Chest
@@ -808,6 +871,20 @@
     state: lightbearer_chest
 
 - type: marking
+  id: WGMeridianMarkingLoversGrayscaleChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:SimpleColoring
+          color: "#FFFFFF"
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: lovers_grayscale_chest
+
+- type: marking
   id: WGMeridianMarkingMoonflyGrayscaleChest
   bodyPart: Chest
   markingCategory: Chest
@@ -834,6 +911,39 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_chest.rsi
     state: oakworm_grayscale_chest
+
+- type: marking
+  id: WGMeridianMarkingOrcaChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: orca_chest
+
+- type: marking
+  id: WGMeridianMarkingOrcaChestFeminine
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Reptilian, Rodentia, Synth, Yowie]
+  sexRestriction: [Female]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: orca_chest_f
 
 - type: marking
   id: WGMeridianMarkingOtieChest
@@ -900,6 +1010,39 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_chest.rsi
     state: otie_spot_chest_f
+
+- type: marking
+  id: WGMeridianMarkingOtterChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: otter_chest
+
+- type: marking
+  id: WGMeridianMarkingOtterChestFeminine
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Reptilian, Rodentia, Synth, Yowie]
+  sexRestriction: [Female]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: otter_chest_f
 
 - type: marking
   id: WGMeridianMarkingPantherChest
@@ -1250,6 +1393,22 @@
     state: synth_lights_chest
 
 - type: marking
+  id: WGMeridianMarkingSynthPecsChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: synth_pecs_chest
+
+- type: marking
   id: WGMeridianMarkingSynthPecsChestFeminine
   bodyPart: Chest
   markingCategory: Chest
@@ -1267,6 +1426,22 @@
     state: synth_pecs_chest_f
 
 - type: marking
+  id: WGMeridianMarkingSynthScutesChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: synth_scutes_chest
+
+- type: marking
   id: WGMeridianMarkingSynthScutesChestFeminine
   bodyPart: Chest
   markingCategory: Chest
@@ -1282,6 +1457,39 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_chest.rsi
     state: synth_scutes_chest_f
+
+- type: marking
+  id: WGMeridianMarkingTajaranChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: tajaran_chest
+
+- type: marking
+  id: WGMeridianMarkingTajaranChestFeminine
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Reptilian, Rodentia, Synth, Yowie]
+  sexRestriction: [Female]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: tajaran_chest_f
 
 - type: marking
   id: WGMeridianMarkingTattooButterflyChest
@@ -1366,6 +1574,22 @@
   sprites:
   - sprite: _WG/MeridianMarkings/body_chest.rsi
     state: tattoo_tiger_groin_chest
+
+- type: marking
+  id: WGMeridianMarkingTigerSpotChest
+  bodyPart: Chest
+  markingCategory: Chest
+  speciesRestriction: [Asakim, Chitinid, Dwarf, Felinid, Feroxi, Gingerbread, Goblin, Harpy, Human, Moth, Oni, Protogen, Reptilian, Rodentia, SlimePerson, Synth, Tajaran, Vulpkanin, WGCanine, Yowie]
+  coloring:
+    default:
+      type:
+        !type:CategoryColoring
+          category: Hair
+      fallbackTypes:
+        - !type:SkinColoring
+  sprites:
+  - sprite: _WG/MeridianMarkings/body_chest.rsi
+    state: tiger_spot_chest
 
 - type: marking
   id: WGMeridianMarkingTigerSpotChestFeminine

@@ -2,7 +2,6 @@ using System.Linq;
 using Content.Server.Body.Components;
 using Content.Shared._WG.Biotype;
 using Content.Shared.Body.Components;
-using Content.Shared.Body.Part;
 using Content.Shared.Body.Prototypes;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.EntitySystems;
@@ -110,6 +109,9 @@ public sealed partial class WGBiotypeSystem : SharedWGBiotypeSystem
             humanoid.Biotype = effective;
             Dirty(mob, humanoid);
         }
+
+        var settled = new WGBiotypeSettledEvent(mob, effective, species);
+        RaiseLocalEvent(ref settled);
     }
 
     /// <summary>The body prototype the species' own mob is built with.</summary>
@@ -176,7 +178,7 @@ public sealed partial class WGBiotypeSystem : SharedWGBiotypeSystem
                 slot.ContainerSlot is not { } container)
                 continue;
 
-            var item = Spawn(starting, Transform(mob).Coordinates);
+            var item = SpawnAttachedTo(starting, Transform(mob).Coordinates);
             if (!_containers.Insert(item, container))
                 Del(item);
         }
@@ -198,14 +200,14 @@ public sealed partial class WGBiotypeSystem : SharedWGBiotypeSystem
         }
     }
 
-    /// <summary>Body-part hands the new body has no part for are removed; what they held drops at the mob's feet.</summary>
+    /// <summary>Hands the new body has nothing to hold with for are removed; what they held drops at the mob's feet.</summary>
     private void DropStaleHands(EntityUid mob)
     {
         if (!TryComp(mob, out HandsComponent? hands))
             return;
 
         var kept = new HashSet<string>();
-        foreach (var (part, _) in _body.GetBodyChildrenOfType(mob, BodyPartType.Hand))
+        foreach (var (part, _) in _body.WgHolders(mob))
         {
             if (_containers.TryGetContainingContainer((part, null, null), out var container))
                 kept.Add(container.ID);

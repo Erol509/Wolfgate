@@ -2,7 +2,7 @@
 wg-sector-faction-reavers = Ashfall Reavers
 
 # The Underground black market's company, which the Reavers leave alone
-wg-company-underground-description = The Underground is the black market and the people who work out of it: fugitives, fixers and their boss. The Reavers leave its ships and crews alone.
+wg-company-underground-description = The Reavers leave the Filthy Grail alone. That truce doesn't cover visiting ships.
 
 # Border notices for Reaver space, in place of the sector control defaults
 wg-reaver-notice-entered = WARNING: entering Ashfall Reaver controlled space ({$callsign}). Their patrols attack on sight and will come looking for you.
@@ -139,7 +139,10 @@ wg-reaver-reinforcement-destroyed = Reaver reinforcements bound for {$callsign} 
         } paid.
     }
 
-wg-reaver-raid-warning-pa = Reaver raiders are heading for {$ship}, bearing {$bearing}, {$range} km.
+# A smuggling funding payout
+wg-reaver-funded = Smuggling money is reaching the Ashfall Reavers. Expect more of their ships.
+
+wg-reaver-raid-warning-pa =Reaver raiders are heading for {$ship}, bearing {$bearing}, {$range} km.
 wg-reaver-raid-station-warning = Reaver raiders are heading for {$station}, bearing {$bearing}, {$range} km.
 wg-reaver-raid-hunting = Reaver raiders are hunting {$ship}, bearing {$bearing}, {$range} km.
 wg-reaver-intercept-warning = Reaver patrol turning to intercept {$ship}, bearing {$bearing}, {$range} km.
@@ -247,7 +250,7 @@ cmd-wg_reavers-status-counts = { $strongholds ->
     }.
 cmd-wg_reavers-status-clocks = Seconds to next spread: {$spread}. Seconds to next raid: {$raid}.
 cmd-wg_reavers-status-population = Population: {$population} (now {$live}), bracket from {$bracket} players.
-cmd-wg_reavers-status-funding = Smuggling funding: {$crates}/{$needed} crates toward the next payout, {$funded} paid out this round.
+cmd-wg_reavers-status-funding = Smuggling funding: {$crates} crates in the war chest (of {$chest}), {$needed} to a payout, {$funded} paid out this round.
 cmd-wg_reavers-no-stronghold = No stronghold stands. Run wg_reavers found to place one now.
 cmd-wg_reavers-status-switch-off = No stronghold stands and none will be founded: {$cvar} is off. Run wg_reavers found to place one anyway.
 cmd-wg_reavers-status-mode-off = No stronghold stands and none will be founded: the Contested Sector game mode is not running. Admins can force it with {$cvar} or by adding the rule (addgamerule WGReaverCampaignRule).

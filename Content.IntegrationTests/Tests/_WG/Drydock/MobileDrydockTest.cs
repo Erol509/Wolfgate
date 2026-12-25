@@ -37,7 +37,7 @@ public sealed class MobileDrydockTest
     private static readonly EntProtoId ShuttleWall = "WallShuttle";
 
     private static readonly ProtoId<TechnologyPrototype> Shuttlecraft = "Shuttlecraft";
-    private static readonly ProtoId<LatheRecipePrototype> ConsoleBoardRecipe = "WGComputerMobileDrydockCircuitboard";
+    private static readonly EntProtoId ConsoleBoard = "WGComputerMobileDrydockCircuitboard";
     private static readonly ProtoId<LatheRecipePrototype> CraneBoardRecipe = "WGMobileDrydockCraneMachineCircuitboard";
 
     /// <summary>Spawns a host grid with a mobile crane, a material console, and MV power from a substation on the HV debug generator.</summary>
@@ -210,6 +210,46 @@ public sealed class MobileDrydockTest
                 Assert.That(drydock.RebuildPrice(station, protoMan.Index(PlastitaniumWall)),
                     Is.GreaterThan(2 * drydock.RebuildPrice(station, protoMan.Index(ShuttleWall))),
                     "A plastitanium wall should cost well over a shuttle wall to rebuild.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A console that charges materials also shows what Anvilhold would charge for the same repair (#1291): priced by an
+    /// Anvilhold berth console, a credits console on the unbreakable drydock station.
+    /// </summary>
+    [Test]
+    public async Task MaterialConsoleShowsAnvilholdQuote()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var anvilhold = DrydockTest.CreateShip(pair, map.MapId, new Vector2(3000, 3000));
+            DrydockTest.SetFloor(pair, anvilhold, 3);
+            em.AddComponent<WGDrydockUnbreakableComponent>(anvilhold);
+            DrydockTest.SpawnAnchored(pair, anvilhold, "WGComputerDrydock", new Vector2i(0, 0));
+
+            var (console, _, ship, _) = SetUpMobileRepair(pair, map.MapId);
+            var wall = DrydockTest.SpawnAnchored(pair, ship, PlastitaniumWall, new Vector2i(2, 2));
+            server.System<ShipRepairSystem>().GenerateRepairData(ship);
+            em.DeleteEntity(wall);
+
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+            drydock.UpdateUi(console, comp, force: true);
+            Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGDrydockConsoleState>(console,
+                WGDrydockConsoleUiKey.Key, out var state), Is.True, "The console should have a state.");
+            Assert.Multiple(() =>
+            {
+                Assert.That(state!.PaysWithMaterials, Is.True);
+                Assert.That(state.RepairMaterials, Is.Not.Empty, "The repair should be billed in materials.");
+                Assert.That(state.AnvilholdQuote, Is.GreaterThan(0), "Anvilhold's credit price should be shown beside it.");
             });
         });
 
@@ -415,7 +455,7 @@ public sealed class MobileDrydockTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The mobile crane's board builds it, and the Shuttlecraft tech unlocks both of its boards.</summary>
+    /// <summary>The mobile crane's board builds it and Shuttlecraft unlocks it; no lathe recipe prints the console board.</summary>
     [Test]
     public async Task CraneIsConstructible()
     {
@@ -427,19 +467,21 @@ public sealed class MobileDrydockTest
 
         await server.WaitAssertion(() =>
         {
-            var board = em.SpawnEntity("WGMobileDrydockCraneMachineCircuitboard", new MapCoordinates(0, 0, map.MapId));
+            var board = em.Spawn("WGMobileDrydockCraneMachineCircuitboard", new MapCoordinates(0, 0, map.MapId));
             Assert.That(em.GetComponent<MachineBoardComponent>(board).Prototype.Id, Is.EqualTo("WGMobileDrydockCrane"),
                 "The crane board should build a mobile drydock crane.");
             Assert.That(em.GetComponent<MachineBoardComponent>(board).FrameSize, Is.EqualTo("2x2"),
                 "The crane board should only fit the 2x2 frame its crane occupies.");
 
-            var unlocks = protos.Index(Shuttlecraft).RecipeUnlocks;
+            var consoleRecipes = protos.EnumeratePrototypes<LatheRecipePrototype>()
+                .Where(recipe => recipe.Result == ConsoleBoard)
+                .Select(recipe => recipe.ID);
             Assert.Multiple(() =>
             {
-                Assert.That(unlocks, Does.Contain(ConsoleBoardRecipe), "Shuttlecraft should unlock the console board.");
-                Assert.That(unlocks, Does.Contain(CraneBoardRecipe), "Shuttlecraft should unlock the crane board.");
-                Assert.That(protos.HasIndex(ConsoleBoardRecipe), Is.True, "The console board recipe should exist.");
                 Assert.That(protos.HasIndex(CraneBoardRecipe), Is.True, "The crane board recipe should exist.");
+                Assert.That(protos.Index(Shuttlecraft).RecipeUnlocks, Does.Contain(CraneBoardRecipe),
+                    "Shuttlecraft should unlock the crane board.");
+                Assert.That(consoleRecipes, Is.Empty, "A mobile drydock console comes with its ship; its board must not be printable.");
             });
         });
 
@@ -619,7 +661,7 @@ public sealed class MobileDrydockTest
         {
             foreach (var proto in new[] { "WGDrydockCrane", "WGDrydockCraneMirrored", "WGComputerDrydock", "WGComputerDrydockTraffic" })
             {
-                var uid = em.SpawnEntity(proto, new MapCoordinates(0, 0, map.MapId));
+                var uid = em.Spawn(proto, new MapCoordinates(0, 0, map.MapId));
 #pragma warning disable RA0002
                 var flags = em.GetComponent<AnchorableComponent>(uid).Flags;
 #pragma warning restore RA0002
@@ -709,8 +751,8 @@ public sealed class MobileDrydockTest
         {
             (host, crane, console) = SpawnMobileYard(pair, map.MapId);
             station = DrydockTest.SpawnAnchored(pair, host, "WGDrydockCrane", new Vector2i(2, 1));
-            user = em.SpawnEntity("MobHuman", new EntityCoordinates(host, 2.5f, 3.5f));
-            cutters = em.SpawnEntity("Wirecutter", new EntityCoordinates(host, 2.5f, 3.5f));
+            user = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(host, 2.5f, 3.5f));
+            cutters = em.SpawnAttachedTo("Wirecutter", new EntityCoordinates(host, 2.5f, 3.5f));
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, cutters), Is.True, "The user should hold the wirecutters.");
 
             bodyBefore = BodyBox(em, crane);

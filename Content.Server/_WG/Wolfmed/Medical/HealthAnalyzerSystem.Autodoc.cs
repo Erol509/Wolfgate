@@ -51,6 +51,11 @@ public sealed partial class HealthAnalyzerSystem
             BuildWoundDiagnostics(target),
             BuildOrganInfo(target),
             BuildChemicalInfo(target, bloodstream),
-            BuildVitalDamage(target));
+            BuildVitalDamage(target))
+        {
+            Conditions = _wgConditions.Build(target),
+            Augments = _wgAugments.ReadInstalled(target),
+            BioAugments = _wgAugments.ReadMutations(target),
+        };
     }
 }

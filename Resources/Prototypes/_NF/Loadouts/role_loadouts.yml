@@ -113,8 +113,10 @@
 - type: roleLoadout
   id: JobCCServiceWorker # Mono
   groups:
+  - WGCCWorkerHead # WOLFGATE(StationRoles): the hat is a choice
   - ContractorNeck
   - ValetJumpsuit
+  - ContractorGloves # WOLFGATE(StationRoles): the gloves are a choice
   - ContractorBackpack
   - ValetOuterClothing
   - ContractorShoes
@@ -222,6 +224,7 @@
 #  - ContractorFace
 #  - ContractorGlasses
 #  - ContractorBelt
+  - WGOverseerBelt # WOLFGATE(Judges): optional chest rig, none by default
   - MonoSecurityGuardHud
   - StationRepEars
   - MonoSecurityGuardShoes
@@ -246,7 +249,7 @@
   # Mono Start
   - MonoSecurityGuardOuterClothing
   - MonoSecurityGuardBelt
-  - MonoSecurityGuardGaiter
+  # - MonoSecurityGuardGaiter # WOLFGATE(Judges): gaiters are picked in SecurityGuardFace now
   - MonoSecurityGuardHud
   - MonoSecurityGuardShoes
   - MonoSecurityGuardJumpsuit
@@ -258,6 +261,7 @@
   - SecurityGuardGloves
   - SecurityGuardHead
   - SecurityGuardEars
+  - SecurityGuardFace # WOLFGATE(Judges): face slot is a visible choice
   - NfsdBoxSurvival
   - SecurityGuardPDA
   - ContractorWallet
@@ -270,6 +274,8 @@
   - ContractorBureaucracy
   - NFSpeciesSpecific
   #- FactionArmorPlates # Mono
+  - HeadofSecurityNeck # WOLFGATE(Judges): Judges pick neckwear from the HoS group
+  - WGJudgeTranslators # WOLFGATE(Judges): up to two handheld translators
 
 - type: roleLoadout
   id: JobDirectorOfCare

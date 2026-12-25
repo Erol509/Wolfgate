@@ -18,9 +18,9 @@ namespace Content.Client._WG.Administration.UI.AdminRadar;
 public sealed class AdminRadarControl : ShuttleNavControl
 {
     /// <summary>
-    /// Furthest zoom, measured from the centre to the edge of the longer side. Grids past it aren't looked up.
+    /// Furthest zoom, measured from the centre to the edge of the longer side. Grids are looked up out to the view's corners.
     /// </summary>
-    public const float AdminMaxRange = 25600f;
+    public const float AdminMaxRange = 76800f;
 
     private const float AdminMinRange = 64f;
     private const float StartRange = 256f;
@@ -49,6 +49,7 @@ public sealed class AdminRadarControl : ShuttleNavControl
         _adminRadar = EntManager.System<AdminRadarSystem>();
         _shuttle = EntManager.System<ShuttleSystem>();
         _xform = EntManager.System<SharedTransformSystem>();
+        MaxRadarRange = AdminMaxRange * MathF.Sqrt(2f);
 
         // The nav control fixes itself to a square; here the window sets the size and the drawing follows it.
         SetSize = new Vector2(float.NaN, float.NaN);
@@ -200,7 +201,8 @@ public sealed class AdminRadarControl : ShuttleNavControl
     /// </summary>
     private void DrawFarCircles(DrawingHandleScreen handle)
     {
-        var cornerDistance = MathF.Sqrt(2f) * WorldRange;
+        var cornerDistance = MathF.Sqrt(2f) * WorldRange + WgInstrumentShiftMetres;
+        var origin = WgInstrumentCentre;
         var color = Color.ToSrgb(Color.LightGray).WithAlpha(0.05f);
 
         for (var radius = LastNavRing * 2f; radius <= cornerDistance; radius *= 2f)
@@ -209,8 +211,8 @@ public sealed class AdminRadarControl : ShuttleNavControl
             var text = Loc.GetString("wg-admin-radar-ring", ("metres", $"{radius:0}"));
             var textDimensions = handle.GetDimensions(Font, text, UIScale);
 
-            handle.DrawCircle(MidPointVector, MinimapScale * radius, color, false);
-            handle.DrawString(Font, ScalePosition(new Vector2(0f, -radius)) - new Vector2(0f, textDimensions.Y), text, UIScale, color);
+            handle.DrawCircle(origin, MinimapScale * radius, color, false);
+            handle.DrawString(Font, origin - new Vector2(0f, MinimapScale * radius + textDimensions.Y), text, UIScale, color);
         }
     }
 }

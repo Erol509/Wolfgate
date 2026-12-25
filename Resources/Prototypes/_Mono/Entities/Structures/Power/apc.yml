@@ -10,6 +10,9 @@
     maxAmount: 5000
   - type: AccessReader
     access: [["TsfmcEngineering"]]
+  - type: ShipRepairable # WOLFGATE(ShipRepair): rebuilt like the basic APC it is a locked version of
+    repairTime: 3
+    repairCost: 10
 
 - type: entity
   id: LargeAPC
@@ -18,6 +21,11 @@
   description: A centralized, reinforced substation terminal for the vessel's electrical systems. Tranforms current from HV to LV in bulk. Useful for shield generators and the like.
   components:
   - type: StationAiWhitelist
+  # WOLFGATE(Drydock) START: a drydock or repair tool rebuilds a destroyed LAPC like any APC
+  - type: ShipRepairable
+    repairTime: 3
+    repairCost: 10
+  # WOLFGATE END
   - type: AmbientOnPowered
   - type: AmbientSound
     volume: -9
@@ -104,6 +112,11 @@
     maxChargeRate: 20000
     supplyRampTolerance: 15000
     supplyRampRate: 2000
+  # WOLFGATE(Power) START: capacitors scale the LAPC's output, and its instant headroom matches its rated supply
+  - type: WGNetworkBatteryUpgrade
+    baseSupply: 60000
+    baseRampTolerance: 60000
+  # WOLFGATE END
   - type: WiresPanel
   - type: WiresVisuals
   - type: Damageable
@@ -148,6 +161,7 @@
     price: 2000
   - type: GuideHelp
     guides:
+    - WGLargeApc # WOLFGATE(Power): the LAPC's own page comes first
     - VoltageNetworks
     - Power
   - type: BatteryDrinkerSource # EE IPCs

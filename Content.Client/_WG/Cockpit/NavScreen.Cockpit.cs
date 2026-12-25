@@ -99,7 +99,7 @@ public sealed partial class NavScreen
         radar.VerticalExpand = true;
         var layers = ScopeLayers(radar, Vector2.Zero);
         var keys = new WGCockpitRadarKeys(Key(IFFToggle, "shuttle-console-iff-toggle-short"),
-            Key(IFFDetailedToggle, "shuttle-console-iff-detailed-short"), Key(DockToggle, "shuttle-console-dock-toggle-short"));
+            Key(IFFDetailedToggle, "shuttle-console-iff-detailed-short"));
         layers.AddChild(keys);
         LayoutContainer.SetAnchorAndMarginPreset(keys, LayoutContainer.LayoutPreset.Wide);
         return layers;
@@ -146,6 +146,6 @@ public sealed partial class NavScreen
         });
         NetworkPortsBox.Columns = 2;
         return Column(new WGGlassReadout(Column(lease.Take(ShuttleDesignation), lease.Take(GridPosition))),
-            lease.Take(MaximumShuttleSpeedBox), lease.Take(IffSearchBox), lease.Take(MaximumIFFDistanceBox), lease.Take(NetworkPortsBox));
+            Row(lease.Take(MaximumShuttleSpeedBox), lease.Take(WgTurnLimit)), lease.Take(IffSearchBox), lease.Take(MaximumIFFDistanceBox), lease.Take(NetworkPortsBox));
     }
 }
