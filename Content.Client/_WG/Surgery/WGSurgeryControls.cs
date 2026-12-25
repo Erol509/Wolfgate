@@ -28,6 +28,8 @@ public sealed class WGSurgeryButton : Button
         _selected = accent;
         _box = theme.ButtonBox(theme.ButtonTanDefault);
         StyleBoxOverride = _box;
+        // The global button stylesheet tints buttons through ActualModulateSelf; the local box owns the colour.
+        ModulateSelfOverride = Color.White;
         MinHeight = 24;
         Text = text ?? string.Empty;
         Label.FontOverride = theme.Sans(11);
@@ -79,7 +81,7 @@ public sealed class WGSurgeryButton : Button
         if (Disabled)
         {
             _box.Modulate = _theme.ButtonTanDisabled;
-            Label.FontColorOverride = _theme.Disabled;
+            Label.FontColorOverride = _theme.Muted;
         }
         else if (selected && _positive)
         {
