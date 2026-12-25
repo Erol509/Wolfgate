@@ -46,6 +46,9 @@ public partial class SurgicalRadialBui : BoundUserInterface
 
     private OrganSelectionWindow? _organWindow;
 
+    /// <summary>The organ picker opened by the generic organ-manipulation operation, exposed for integration tests.</summary>
+    public OrganSelectionWindow? OrganWindow => _organWindow;
+
     public SurgicalRadialBui(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
         _sprites = EntMan.System<SpriteSystem>();

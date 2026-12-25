@@ -325,9 +325,9 @@ public sealed class SurgeryUiTest : GameTest
             entMan.EnsureComponent<RibcageOpenComponent>(torso);
             entMan.EnsureComponent<InternalBleedersClampedComponent>(torso);
             entMan.System<SurgicalSiteSystem>().Recalculate(torso);
-            var hemostat = entMan.SpawnAttachedTo("Hemostat", map.GridCoords);
-            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(patient, hemostat, checkActionBlocker: false),
-                Is.True, "the surgeon could not hold the hemostat.");
+            var crowbar = entMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(patient, crowbar, checkActionBlocker: false),
+                Is.True, "the surgeon could not hold the crowbar.");
 
             var ui = entMan.System<Robust.Shared.GameObjects.SharedUserInterfaceSystem>();
             Assert.That(ui.TryOpenUi(patient, SurgeryUIKey.Key, patient), Is.True,
@@ -348,8 +348,17 @@ public sealed class SurgeryUiTest : GameTest
         await Client.WaitAssertion(() =>
         {
             Assert.That(Client.EntMan.System<Robust.Shared.GameObjects.SharedUserInterfaceSystem>()
-                .TryGetOpenUi<SurgicalRadialBui>(clientPatient, SurgeryUIKey.Key, out _), Is.True,
+                .TryGetOpenUi<SurgicalRadialBui>(clientPatient, SurgeryUIKey.Key, out var bui), Is.True,
                 "the organ picker closed the surgery interface.");
+            var organWindow = bui!.OrganWindow;
+            Assert.That(organWindow, Is.Not.Null, "the organ picker window did not open.");
+            Assert.Multiple(() =>
+            {
+                Assert.That(organWindow!.IsOpen, Is.True, "the organ picker window is not open.");
+                Assert.That(organWindow.Visible, Is.True, "the organ picker window is hidden.");
+                Assert.That(organWindow.Options.ChildCount, Is.GreaterThan(0),
+                    "the organ picker opened with no organs to choose.");
+            });
         });
     }
 }

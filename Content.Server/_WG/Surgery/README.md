@@ -48,9 +48,10 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   detached limb on the patient while targeting the torso. Reattaching clears the stump's amputation-consequence
   wound instead of requiring a separate repair procedure first.
 - Organ insertion and removal go through the single generic organ-manipulation operation: the radial shows one
-  slice, and choosing it opens a small organ list with OK and Cancel. Closing the site (`WGMendSkin`) affixes
-  limbs and organs that the operation reattached, because the per-surgery seal-wound steps are not generated.
-  The autodoc keeps calling the legacy surgery and step prototypes directly, so it needs no changes.
+  slice, and choosing it opens a small organ list with OK and Cancel. A reattached limb or organ is secured as
+  soon as the insertion operation completes; because the per-surgery seal-wound steps are not generated, close
+  the site afterwards with `WGMendSkin` to seal the incision. The autodoc keeps calling the legacy surgery and
+  step prototypes directly, so it needs no changes.
 - Cavity widening and closing are not offered at present: the chest cavity state and its marker still exist for
   legacy compatibility, but nothing sets it.
 - A procedure's last generated step ends its Wolfmed "in progress" listing instead of waiting for the skipped
@@ -170,6 +171,10 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   - read the part's own item slot without assuming it was duplicated client-side.
 - [`Content.Shared/_Shitmed/Surgery/Steps/SurgeryCanPerformStepEvent.cs`](../../../Content.Shared/_Shitmed/Surgery/Steps/SurgeryCanPerformStepEvent.cs): caller-validated tools
 - [`Content.Shared/_Shitmed/Surgery/SurgeryStepEvent.cs`](../../../Content.Shared/_Shitmed/Surgery/SurgeryStepEvent.cs): caller-validated tools
+- [`Content.Shared/Containers/ItemSlot/ItemSlotsComponent.cs`](../../../Content.Shared/Containers/ItemSlot/ItemSlotsComponent.cs)
+  - the torso cavity is filled through surgery, not generic item insertion
+  - the torso cavity is surgery-only
+- [`Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs`](../../../Content.Shared/Containers/ItemSlot/ItemSlotsSystem.cs): the torso cavity is surgery-only
 - [`Resources/Prototypes/_Onyx/Wounds/wounds.yml`](../../../Resources/Prototypes/_Onyx/Wounds/wounds.yml): a bone sawed open during surgery, removed only by mending it.
 - [`Resources/Prototypes/_Shitmed/Entities/Surgery/surgery_steps.yml`](../../../Resources/Prototypes/_Shitmed/Entities/Surgery/surgery_steps.yml)
   - health analyzer feedback for sawed bones

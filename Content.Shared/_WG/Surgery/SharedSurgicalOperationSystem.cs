@@ -364,6 +364,12 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
             if (valid.Cancelled)
                 return false;
 
+            if (HasLegacyStepCompletion(operation) &&
+                IsLegacyStepComplete(body, part, stepId, surgeryEnt))
+            {
+                return false;
+            }
+
             if (operation.RequirePreviousSteps && !operation.Flags.HasFlag(SurgicalOperationFlags.IgnoreStepOrder) &&
                 !PreviousLegacyStepsComplete(body, part, (surgeryEnt, surgery), stepId))
             {
@@ -958,13 +964,42 @@ public abstract partial class SharedSurgicalOperationSystem : EntitySystem
         if (operation.Flags.HasFlag(SurgicalOperationFlags.Organic) && _sites.IsMechanical(part))
             return false;
 
-        if (GetSingleton(operation.Surgery) is not { } surgeryEnt)
+        if (GetSingleton(operation.Surgery) is not { } surgeryEnt ||
+            !TryComp(surgeryEnt, out SurgeryComponent? surgery))
             return false;
 
         var ev = new SurgeryValidEvent(patient, part);
         RaiseLocalEvent(surgeryEnt, ref ev);
-        return !ev.Cancelled;
+        if (ev.Cancelled)
+            return false;
+
+        if (operation.Step is { } stepId)
+        {
+            if (GetSingleton(stepId) is not { } step)
+                return false;
+
+            RaiseLocalEvent(step, ref ev);
+            if (ev.Cancelled)
+                return false;
+
+            if (operation.RequirePreviousSteps && !operation.Flags.HasFlag(SurgicalOperationFlags.IgnoreStepOrder) &&
+                !PreviousLegacyStepsComplete(patient, part, (surgeryEnt, surgery), stepId))
+            {
+                return false;
+            }
+
+            if (HasLegacyStepCompletion(operation) &&
+                IsLegacyStepComplete(patient, part, stepId, surgeryEnt))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
+
+    private static bool HasLegacyStepCompletion(SurgicalOperationPrototype operation) =>
+        operation.Kind is not (SurgicalOperationKind.OrganManipulation or SurgicalOperationKind.ImplantRemoval);
 
     private SurgeryState GetEffectiveStateSafe(EntityUid part) => _sites.GetEffectiveState(part);
 

@@ -28,10 +28,12 @@ public abstract partial class SharedSurgerySystem
     [Dependency] private WolfmedWoundDamageSyncSystem _wolfmedDamageSync = default!; // WOLFGATE (AUTODOC5): HOOK 27
     [Dependency] private WolfmedWoundTraitSystem _wolfmedTraits = default!; // WOLFGATE (playtest 3 IPC 2): HOOK 24
 
-    /// <summary>The parts a tend-wounds pass treats together: an arm with its hand, a leg with its foot.</summary>
+    /// <summary>The organic parts a tend-wounds pass treats together: an arm with its hand, a leg with its foot.</summary>
     private List<EntityUid> WolfmedTendGroup(EntityUid part)
     {
-        var parts = new List<EntityUid> { part };
+        var parts = new List<EntityUid>();
+        if (!_wolfmedTraits.IsMechanical(part))
+            parts.Add(part);
         if (!TryComp(part, out BodyPartComponent? bodyPart))
             return parts;
 
@@ -44,7 +46,7 @@ public abstract partial class SharedSurgerySystem
             _ => null,
         };
 
-        if (linked is { } other && other != part)
+        if (linked is { } other && other != part && !_wolfmedTraits.IsMechanical(other))
             parts.Add(other);
 
         return parts;

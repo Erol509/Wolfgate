@@ -646,11 +646,20 @@ public sealed partial class AutodocSystem
             if (performed)
                 queued.StepsDone++;
 
+            // Cavity insertion ends the procedure so the item stays in the cavity; removal is its own action
+            // when the cavity is full.
+            var cavityInserted = performed && surgeryId == queued.Surgery &&
+                                 _surgery.GetSingleton(stepId) is { } performedStep &&
+                                 TryComp(performedStep, out SurgeryStepCavityEffectComponent? cavity) &&
+                                 cavity.Action == "Insert" &&
+                                 _surgery.WolfmedIsStepComplete(body, part, stepId, surgeryId);
+
             // Two ways a procedure ends. Its own last step reads as done - the closing step usually removes
             // the incision its requirement opened, so GetNextStep would otherwise send the pod back to
             // re-open it forever. Or the surgery stops being valid at all, which is what a surgeon sees as
             // the entry leaving the menu once the fracture is mended.
-            if (surgeryId == queued.Surgery && IsFinalStep(queued.Surgery, stepId) &&
+            if (cavityInserted ||
+                surgeryId == queued.Surgery && IsFinalStep(queued.Surgery, stepId) &&
                 _surgery.WolfmedIsStepComplete(body, part, stepId, surgeryId) ||
                 !performed && queued.StepsDone > 0)
             {

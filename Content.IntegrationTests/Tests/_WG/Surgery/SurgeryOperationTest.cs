@@ -1,10 +1,12 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server.Medical;
+using Content.Server.Power.EntitySystems;
 using Content.Server._WG.Surgery;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Medical.Surgery;
@@ -23,6 +25,7 @@ using Content.Shared.Interaction.Components;
 using Content.Shared.Research.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Standing;
+using Content.Shared.Verbs;
 using Content.Server.Research.Systems;
 using NUnit.Framework;
 using Robust.Shared.GameObjects;
@@ -756,6 +759,167 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
                 $"the wound on {selectedZone} was not tended.");
             Assert.That(wounds.GetWounds(other).Any(wound => wound.Comp.Prototype == "SlashWound"), Is.False,
                 $"tending {selectedZone} did not tend {otherZone} as well.");
+        });
+    }
+
+    [Test]
+    public async Task FractureOperationsFollowReductionOrder()
+    {
+        var (_, patient, torso) = await SpawnPair();
+
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(torso);
+            SEntMan.EnsureComponent<BleedersClampedComponent>(torso);
+            Sites.Recalculate(torso);
+
+            var wounds = SEntMan.System<WoundSystem>();
+            var wound = wounds.CreateOrMergeWound(torso, "BoneFractureWound", 20);
+            Assert.That(wound, Is.Not.Null, "the test could not create a fracture wound.");
+            var fracture = SEntMan.EnsureComponent<WoundFractureComponent>(wound!.Value);
+            fracture.Grade = FractureGrade.Comminuted;
+
+            var prototypes = Server.ResolveDependency<Robust.Shared.Prototypes.IPrototypeManager>();
+            const string setBone = "WGOpWGSurgeryMendFracture_WGSurgeryStepSetBone";
+            const string mend = "WGOpWGSurgeryMendFracture_WGSurgeryStepMendFracture";
+
+            var before = Surgery.GetStateAvailableOperations(patient, torso, TargetBodyPart.Torso)
+                .Select(operation => operation.ID)
+                .ToList();
+            Assert.Multiple(() =>
+            {
+                Assert.That(before, Does.Contain(setBone), "setting the bone should be available first.");
+                Assert.That(before, Does.Not.Contain(mend),
+                    "mending the fracture must wait until the bone is set.");
+            });
+
+            fracture.Treatment = FractureTreatment.Reduced;
+            var after = Surgery.GetStateAvailableOperations(patient, torso, TargetBodyPart.Torso)
+                .Select(operation => operation.ID)
+                .ToList();
+            Assert.Multiple(() =>
+            {
+                Assert.That(after, Does.Not.Contain(setBone), "a set bone should stop being offered.");
+                Assert.That(after, Does.Contain(mend), "mending the fracture should follow reduction.");
+            });
+        });
+    }
+
+    [Test]
+    public async Task EmptyCauteryGunDoesNotStartOperation()
+    {
+        var (surgeon, patient, torso) = await SpawnPair();
+
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(torso);
+            SEntMan.EnsureComponent<BleedersClampedComponent>(torso);
+            Sites.Recalculate(torso);
+
+            var coords = SEntMan.GetComponent<TransformComponent>(patient).Coordinates;
+            var gun = SEntMan.SpawnAttachedTo("WeaponEnergyGun", coords);
+            SEntMan.System<BatterySystem>().SetCharge(gun, 0);
+            Hold(surgeon, gun);
+
+            var option = Surgery.GetAvailableOperations(surgeon, patient, gun)
+                .FirstOrDefault(option => option.Operation.ID == "WGMendSkin");
+            Assert.That(option, Is.Not.Null, "the energy gun should still match the cautery operation.");
+            Surgery.StartOperation(surgeon, patient, gun, option!);
+            Assert.That(SEntMan.HasComponent<Content.Shared.DoAfter.ActiveDoAfterComponent>(surgeon), Is.False,
+                "an empty energy gun must be refused before its do-after starts.");
+        });
+    }
+
+    [Test]
+    public async Task WrenchEndoskeletonSecuresRibcageAndAllowsReopening()
+    {
+        var map = await CreateTestMap();
+        EntityUid patient = default, surgeon = default, torso = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            patient = SEntMan.SpawnAttachedTo("MobIPC", map.GridCoords);
+            Standing.Down(patient, playSound: false, dropHeldItems: false);
+            torso = Body.GetBodyChildrenOfType(patient, BodyPartType.Torso).First().Id;
+            surgeon = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            if (SEntMan.TryGetComponent<TargetingComponent>(surgeon, out var targeting))
+                targeting.Target = TargetBodyPart.Torso;
+
+            SEntMan.EnsureComponent<IncisionOpenComponent>(torso);
+            SEntMan.EnsureComponent<SkinRetractedComponent>(torso);
+            SEntMan.EnsureComponent<BleedersClampedComponent>(torso);
+            SEntMan.EnsureComponent<RibcageSawedComponent>(torso);
+            SEntMan.EnsureComponent<RibcageOpenComponent>(torso);
+            Sites.Recalculate(torso);
+
+            var wrench = SEntMan.SpawnAttachedTo("Wrench", map.GridCoords);
+            Hold(surgeon, wrench);
+            var option = Surgery.GetAvailableOperations(surgeon, patient, wrench)
+                .FirstOrDefault(option => option.Operation.ID == "WGWrenchEndoskeleton");
+            Assert.That(option, Is.Not.Null, "the mechanical torso should offer endoskeleton wrenching.");
+            Surgery.StartOperation(surgeon, patient, wrench, option!);
+        });
+
+        await RunSeconds(6);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<RibcageOpenComponent>(torso), Is.False,
+                "securing the endoskeleton must close the ribcage.");
+            Assert.That(SEntMan.HasComponent<RibcageSawedComponent>(torso), Is.True,
+                "securing the endoskeleton must keep the ribcage sawed for reopening.");
+            Sites.Recalculate(torso);
+
+            var retractor = SEntMan.SpawnAttachedTo("Retractor", map.GridCoords);
+            Hold(surgeon, retractor);
+            var reopen = Surgery.GetAvailableOperations(surgeon, patient, retractor)
+                .FirstOrDefault(option => option.Operation.ID == "WGOpSurgeryOpenRibcage_SurgeryStepPriseOpenBones");
+            Assert.That(reopen, Is.Not.Null, "the secured torso should be priseable open again.");
+        });
+    }
+
+    [Test]
+    public async Task DetachedTorsoRejectsGenericCavityInsertion()
+    {
+        var map = await CreateTestMap();
+        EntityUid user = default, torso = default, analyzer = default;
+        EntityUid explicitItem = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            user = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            torso = SEntMan.SpawnAttachedTo("TorsoHuman", map.GridCoords);
+            analyzer = SEntMan.SpawnAttachedTo("HandheldHealthAnalyzer", map.GridCoords);
+            Assert.That(Hands.TryPickupAnyHand(user, analyzer, checkActionBlocker: false), Is.True);
+
+            var slots = SEntMan.System<ItemSlotsSystem>();
+            var slotName = SEntMan.GetComponent<BodyPartComponent>(torso).ContainerName;
+            Assert.That(slots.TryGetSlot(torso, slotName, out var slot), Is.True);
+            Assert.That(slots.CanInsert(torso, analyzer, user, slot!), Is.True,
+                "the explicit surgery insertion API should still accept the item.");
+
+            var coords = SEntMan.GetComponent<TransformComponent>(torso).Coordinates;
+            var interact = new InteractUsingEvent(user, analyzer, torso, coords);
+            SEntMan.EventBus.RaiseLocalEvent(torso, interact);
+            Assert.Multiple(() =>
+            {
+                Assert.That(interact.Handled, Is.False, "a generic click must not insert into the torso.");
+                Assert.That(slot!.HasItem, Is.False, "a generic click must leave the torso cavity empty.");
+            });
+
+            var hands = SEntMan.GetComponent<HandsComponent>(user);
+            var verbs = new GetVerbsEvent<AlternativeVerb>(user, torso, analyzer, hands,
+                canInteract: true, canComplexInteract: true, canAccess: true, extraCategories: new List<VerbCategory>());
+            SEntMan.EventBus.RaiseLocalEvent(torso, verbs);
+            Assert.That(verbs.Verbs.Any(verb => verb.Category == VerbCategory.Insert), Is.False,
+                "the torso must not offer a generic insert verb.");
+
+            explicitItem = SEntMan.SpawnAttachedTo("HandheldHealthAnalyzer", coords);
+            Assert.That(slots.TryInsert(torso, slot, explicitItem, null), Is.True,
+                "the explicit surgery insertion API must still fill the cavity.");
+            Assert.That(slot.Item, Is.EqualTo(explicitItem));
         });
     }
 

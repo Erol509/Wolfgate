@@ -1250,6 +1250,28 @@ public sealed class WolfmedAutodocTest : WolfmedGameTest
                     Is.EqualTo(internalTools), "the pod lost an internal instrument.");
             });
         });
+
+        for (var tick = 0; tick < 300; tick++)
+        {
+            var done = false;
+            await Pair.RunTicksSync(1);
+            await server.WaitAssertion(() => done = pod.Comp!.State == AutodocState.Complete);
+            if (done)
+                break;
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var slots = entities.System<ItemSlotsSystem>();
+            var slotName = entities.GetComponent<BodyPartComponent>(torso).ContainerName;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pod.Comp!.State, Is.EqualTo(AutodocState.Complete),
+                    "the cavity insertion procedure did not finish.");
+                Assert.That(slots.TryGetSlot(torso, slotName, out var slot) && slot!.Item == analyzer, Is.True,
+                    "completing the cavity insertion removed the inserted item.");
+            });
+        });
     }
 
     /// <summary>Every surgery the triage prototype names, in the order the planner would reach it.</summary>

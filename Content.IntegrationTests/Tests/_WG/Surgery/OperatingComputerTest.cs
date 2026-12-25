@@ -59,6 +59,47 @@ public sealed class OperatingComputerTest : WolfmedGameTest
     }
 
     [Test]
+    public async Task OperatingComputerUpgradeLockFollowsPatientResearch()
+    {
+        var map = await CreateTestMap();
+        EntityUid patient = default;
+        EntityUid server = default;
+        EntityUid computer = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var coords = map.GridCoords;
+            patient = SEntMan.SpawnAttachedTo("MobHuman", coords);
+            server = SEntMan.SpawnAttachedTo("ResearchAndDevelopmentServer",
+                coords.Offset(new System.Numerics.Vector2(2, 0)));
+            computer = SEntMan.SpawnAttachedTo("WGOperatingComputer",
+                coords.Offset(new System.Numerics.Vector2(1, 0)));
+
+            var research = SEntMan.System<ResearchSystem>();
+            Assert.That(SEntMan.TryGetComponent<ResearchClientComponent>(computer, out var client), Is.True);
+            Assert.That(SEntMan.TryGetComponent<ResearchServerComponent>(server, out var serverComp), Is.True);
+
+            var surgery = SEntMan.System<SurgicalOperationSystem>();
+            var operation = SProtoMan.Index<SurgicalOperationPrototype>("WGAdvancedTendWoundsBrute");
+            Assert.That(surgery.IsOperationLocked(operation, patient), Is.True,
+                "an unresearched operating-computer upgrade should start locked.");
+
+            research.RegisterClient(computer, server, client, serverComp);
+            Assert.That(surgery.IsOperationLocked(operation, patient), Is.True,
+                "a linked computer without the technology should stay locked.");
+
+            research.AddTechnology(server, "WGAdvancedSurgery");
+            Assert.That(surgery.IsOperationLocked(operation, patient), Is.False,
+                "patient-specific research should unlock the operation in the catalog.");
+
+            var transform = SEntMan.System<SharedTransformSystem>();
+            transform.SetCoordinates(patient, coords.Offset(new System.Numerics.Vector2(10f, 0f)));
+            Assert.That(surgery.IsOperationLocked(operation, patient), Is.True,
+                "moving the patient out of the computer's range should lock it again.");
+        });
+    }
+
+    [Test]
     public async Task ResearchUnlocksOperation()
     {
         var map = await CreateTestMap();

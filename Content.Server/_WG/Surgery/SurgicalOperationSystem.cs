@@ -156,6 +156,15 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         _prototypes.TryIndex(operationId, out SurgicalOperationPrototype? operation) &&
         (!operation.Flags.HasFlag(SurgicalOperationFlags.Locked) || _unlocked.Contains(operationId));
 
+    /// <summary>Whether an operation is locked for this patient's catalog entry.</summary>
+    public bool IsOperationLocked(SurgicalOperationPrototype operation, EntityUid? patient)
+    {
+        if (operation.Flags.HasFlag(SurgicalOperationFlags.OperatingComputerUpgrade))
+            return patient is not { } target || !IsOperationUnlocked(operation, target, target);
+
+        return operation.Flags.HasFlag(SurgicalOperationFlags.Locked) && !IsUnlocked(operation.ID);
+    }
+
     /// <summary>Generic state steps, for legacy callers that still address a surgery step by prototype id.</summary>
     private static readonly Dictionary<string, string> GenericStepOperations = new()
     {
@@ -533,6 +542,14 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
 
         if (!CanRevalidate(user, target, tool, option) || !CanAttemptOperation(user, target, option))
             return;
+
+        if (tool is { } usedTool && option.Operation.Tools.Count > 0)
+        {
+            var usedEv = new SurgeryToolUsedEvent(user, target);
+            RaiseLocalEvent(usedTool, ref usedEv);
+            if (usedEv.Cancelled)
+                return;
+        }
 
         var time = legacyTiming ? GetBaseTime(option) : GetOperationTime(option, user, target);
         var doAfter = new DoAfterArgs(EntityManager, user, TimeSpan.FromSeconds(time),

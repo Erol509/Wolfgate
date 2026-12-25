@@ -67,7 +67,9 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         if (!TryComp<ResearchClientComponent>(ent.Owner, out var client))
             return;
 
-        if (args.ServerId < 0 || !_research.TryGetServerById(args.ServerId, out var server, out var serverComp))
+        if (args.ServerId < 0 ||
+            !_research.GetNFServerIds(ent.Owner).Contains(args.ServerId) ||
+            !_research.TryGetServerById(args.ServerId, out var server, out var serverComp))
         {
             _research.UnregisterClient(ent.Owner, client);
             SendState(ent, force: true);
@@ -366,13 +368,13 @@ public sealed partial class OperatingComputerSystem : EntitySystem
 
         foreach (var operation in _surgery.AllOperations)
         {
-            var entry = MakeOperationState(operation);
+            var entry = MakeOperationState(operation, patient);
             entry.ShowAsNext = available.Contains(operation);
             state.Operations.Add(entry);
         }
     }
 
-    private OperatingComputerOperationState MakeOperationState(SurgicalOperationPrototype operation) => new()
+    private OperatingComputerOperationState MakeOperationState(SurgicalOperationPrototype operation, EntityUid? patient) => new()
     {
         Id = operation.ID,
         Name = Loc.GetString($"{(operation.RndName is { } rnd ? rnd.Id : operation.Name.Id)}.menu"),
@@ -381,7 +383,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         Priority = operation.Flags.HasFlag(SurgicalOperationFlags.PriorityNextStep),
         Mechanic = operation.Flags.HasFlag(SurgicalOperationFlags.Mechanical),
         Organic = operation.Flags.HasFlag(SurgicalOperationFlags.Organic),
-        Locked = operation.Flags.HasFlag(SurgicalOperationFlags.Locked) && !_surgery.IsUnlocked(operation.ID),
+        Locked = _surgery.IsOperationLocked(operation, patient),
         Icon = operation.Icon,
         Requirements = DescribeRequirements(operation),
     };
@@ -479,6 +481,8 @@ public sealed partial class OperatingComputerSystem : EntitySystem
             lines.Add(Loc.GetString("surgery-req-plastic-applied"));
         if (states.HasAny(SurgeryState.ProstheticUnsecured))
             lines.Add(Loc.GetString("surgery-req-prosthetic-unsecured"));
+        if (states.HasAny(SurgeryState.FeatureSawed))
+            lines.Add(Loc.GetString("surgery-req-feature-sawed"));
 
         return lines;
     }
@@ -498,6 +502,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
             SurgeryState.PlasticApplied => Loc.GetString("surgery-req-plastic-applied" + suffix),
             SurgeryState.ProstheticUnsecured => Loc.GetString("surgery-req-prosthetic-unsecured" + suffix),
             SurgeryState.CavityWidened => Loc.GetString("surgery-req-cavity-widened" + suffix),
+            SurgeryState.FeatureSawed => Loc.GetString("surgery-req-feature-sawed" + suffix),
             _ => string.Empty,
         };
     }
