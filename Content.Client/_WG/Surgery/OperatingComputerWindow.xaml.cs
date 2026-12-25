@@ -12,13 +12,29 @@ public sealed partial class OperatingComputerWindow : BaseWindow
     {
         RobustXamlLoader.Load(this);
         MouseFilter = MouseFilterMode.Stop;
+        Resizable = true;
         CloseButton.OnPressed += _ => Close();
     }
 
     protected override DragMode GetDragModeFor(Vector2 relativeMousePos)
     {
-        // The whole title bar drags the window, like DefaultWindow's header.
-        if (relativeMousePos.Y <= 25f)
+        const float margin = 6f;
+        var mode = DragMode.None;
+
+        if (relativeMousePos.Y < margin)
+            mode |= DragMode.Top;
+        else if (relativeMousePos.Y > Size.Y - margin)
+            mode |= DragMode.Bottom;
+
+        if (relativeMousePos.X < margin)
+            mode |= DragMode.Left;
+        else if (relativeMousePos.X > Size.X - margin)
+            mode |= DragMode.Right;
+
+        if (mode != DragMode.None)
+            return mode;
+
+        if (relativeMousePos.Y <= 32f)
             return DragMode.Move;
 
         return base.GetDragModeFor(relativeMousePos);

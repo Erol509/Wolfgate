@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Body.Components;
+using Content.Server.Research.Systems;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Tools;
 using Content.Shared._Shitmed.Targeting;
@@ -12,6 +13,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Prototypes;
+using Content.Shared.Research.Components;
 using Robust.Shared.Prototypes;
 using Robust.Server.GameObjects;
 using Robust.Shared.Timing;
@@ -29,6 +31,7 @@ public sealed partial class OperatingComputerSystem : EntitySystem
     [Dependency] private SurgicalSiteSystem _sites = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private ResearchSystem _research = default!;
 
     private float _updateAccumulator;
     private const float UpdateInterval = 0.5f;
@@ -41,12 +44,38 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         SubscribeLocalEvent<OperatingComputerComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<OperatingComputerComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<OperatingComputerComponent, ActivateInWorldEvent>(OnActivate);
+        SubscribeLocalEvent<OperatingComputerComponent, TechnologyDatabaseModifiedEvent>(OnDatabaseModified);
         SubscribeLocalEvent<SurgicalUnlockEvent>(OnUnlock);
 
         Subs.BuiEvents<OperatingComputerComponent>(OperatingComputerUiKey.Key, subs =>
         {
             subs.Event<OperatingComputerChangeZoneMessage>(OnChangeZone);
+            subs.Event<OperatingComputerSelectServerMessage>(OnSelectServer);
         });
+    }
+
+    private void OnDatabaseModified(Entity<OperatingComputerComponent> ent, ref TechnologyDatabaseModifiedEvent args)
+    {
+        if (_ui.IsUiOpen(ent.Owner, OperatingComputerUiKey.Key))
+            SendState(ent, force: true);
+    }
+
+    private void OnSelectServer(Entity<OperatingComputerComponent> ent, ref OperatingComputerSelectServerMessage args)
+    {
+        if (!TryComp<ResearchClientComponent>(ent.Owner, out var client))
+            return;
+
+        if (args.ServerId < 0 || !_research.TryGetServerById(args.ServerId, out var server, out var serverComp))
+        {
+            _research.UnregisterClient(ent.Owner, client);
+            SendState(ent, force: true);
+            return;
+        }
+
+        _research.RegisterClient(ent.Owner, server!.Value, client, serverComp);
+        if (TryComp<TechnologyDatabaseComponent>(server.Value, out var database))
+            _surgery.UnlockFromDatabase(database);
+        SendState(ent, force: true);
     }
 
     private void OnMapInit(Entity<OperatingComputerComponent> ent, ref MapInitEvent args) => FindTable(ent);
@@ -219,6 +248,8 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         // The catalog is part of the same state: a second state type would be overwritten before it is sent.
         FillOperations(state, patient, part);
 
+        FillServers(state, ent.Owner);
+
         var signature = BuildSignature(state, patient);
         if (!force && _signatures.TryGetValue(ent.Owner, out var last) && last == signature)
             return;
@@ -240,6 +271,8 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         builder.Append('|').Append((int) state.Brute).Append('|').Append((int) state.Burn);
         builder.Append('|').Append((int) state.Toxin).Append('|').Append((int) state.Oxy);
         builder.Append('|').Append(string.Join(',', state.SurgeryState));
+        builder.Append('|').Append(state.SelectedServerId);
+        builder.Append('|').Append(string.Join(',', state.ServerIds));
 
         foreach (var operation in state.Operations)
         {
@@ -304,6 +337,17 @@ public sealed partial class OperatingComputerSystem : EntitySystem
     private static float Group(DamageableComponent damageable, string group) =>
         damageable.DamagePerGroup.TryGetValue(group, out var value) ? (float) value : 0f;
 
+    private void FillServers(OperatingComputerState state, EntityUid computer)
+    {
+        state.ServerIds = _research.GetNFServerIds(computer);
+        state.ServerNames = _research.GetNFServerNames(computer);
+        state.SelectedServerId = TryComp<ResearchClientComponent>(computer, out var client) &&
+                                 client.Server is { } server &&
+                                 TryComp<ResearchServerComponent>(server, out var serverComp)
+            ? serverComp.Id
+            : -1;
+    }
+
     private void FillOperations(OperatingComputerState state, EntityUid? patient, EntityUid? part)
     {
         foreach (var operation in _surgery.AllOperations)
@@ -324,7 +368,9 @@ public sealed partial class OperatingComputerSystem : EntitySystem
         Tool = _surgery.GetRecommendedToolName(operation),
         Priority = operation.Flags.HasFlag(SurgicalOperationFlags.PriorityNextStep),
         Mechanic = operation.Flags.HasFlag(SurgicalOperationFlags.Mechanical),
+        Organic = operation.Flags.HasFlag(SurgicalOperationFlags.Organic),
         Locked = operation.Flags.HasFlag(SurgicalOperationFlags.Locked) && !_surgery.IsUnlocked(operation.ID),
+        Icon = operation.Icon,
         Requirements = DescribeRequirements(operation),
     };
 

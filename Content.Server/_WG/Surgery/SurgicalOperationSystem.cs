@@ -84,7 +84,8 @@ public sealed partial class SurgicalOperationSystem : SharedSurgicalOperationSys
         ref TechnologyDatabaseModifiedEvent args) =>
         UnlockFromDatabase(ent.Comp);
 
-    private void UnlockFromDatabase(TechnologyDatabaseComponent database)
+    /// <summary>Unlocks every operation mapped to a technology in the database.</summary>
+    public void UnlockFromDatabase(TechnologyDatabaseComponent database)
     {
         foreach (var technology in database.UnlockedTechnologies)
         {

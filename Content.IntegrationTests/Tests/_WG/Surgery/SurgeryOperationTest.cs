@@ -204,7 +204,7 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
             SEntMan.EnsureComponent<RibcageSawedComponent>(torso);
             Sites.Recalculate(torso);
 
-            // Sawing the ribs leaves a fracture behind, as the real wound system does.
+            // An existing fracture must also be mended by the bone repair.
             var wounds = SEntMan.System<WoundSystem>();
             var wound = wounds.CreateOrMergeWound(torso, "BoneFractureWound", 20);
             Assert.That(wound, Is.Not.Null, "the test could not create a fracture wound.");

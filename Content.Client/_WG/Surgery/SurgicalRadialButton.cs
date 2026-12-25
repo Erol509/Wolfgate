@@ -1,23 +1,21 @@
 using Content.Client.UserInterface.Controls;
-using Robust.Client.Graphics;
 
 namespace Content.Client._WG.Surgery;
 
-/// <summary>Operation slot of the surgical wheel, drawn with /tg/station's radial slice sprites.</summary>
-public sealed class SurgicalRadialButton : RadialMenuTextureButton
+/// <summary>One true annulus sector of the surgical wheel, styled from the active Wolfgate skin.</summary>
+public sealed class SurgicalRadialButton : RadialMenuTextureButtonWithSector
 {
-    private readonly Texture _slice;
-    private readonly Texture _focus;
-
-    public SurgicalRadialButton(Texture slice, Texture focus)
+    public SurgicalRadialButton(WGSurgeryTheme theme, bool priority)
     {
-        _slice = slice;
-        _focus = focus;
-    }
-
-    protected override void Draw(DrawingHandleScreen handle)
-    {
-        var texture = DrawMode is DrawModeEnum.Hover or DrawModeEnum.Pressed ? _focus : _slice;
-        handle.DrawTextureRect(texture, PixelSizeBox);
+        DrawBorder = true;
+        BorderColor = priority ? theme.Good : theme.Edge;
+        HoverBorderColor = priority ? theme.Good : theme.Accent;
+        BackgroundColor = priority
+            ? Color.InterpolateBetween(theme.GlassLight, theme.Good, 0.22f)
+            : Color.InterpolateBetween(theme.GlassLight, theme.Ink, 0.15f);
+        HoverBackgroundColor = priority
+            ? Color.InterpolateBetween(theme.ButtonHovered, theme.Good, 0.25f)
+            : theme.ButtonHovered;
+        SeparatorColor = theme.Edge;
     }
 }

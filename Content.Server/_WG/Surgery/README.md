@@ -27,8 +27,10 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   per-surgery seal-wound steps) are skipped so the wheel does not repeat them. Run it after editing a legacy surgery.
 - The operating computer tracks the patient buckled to an adjacent operating table and publishes vitals, the
   selected zone's surgical state and every operation the state permits. It opens on a hand click or with a
-  surgical tool; the table itself has no UI. Only operations marked `Locked` need the station to research the
-  technology named in a `surgicalResearch` prototype; basic operations such as `WGInciseSkin` stay available.
+  surgical tool; the table itself has no UI. Its resizable window shows vitals and possible operations in
+  side-by-side blocks, a paginated operation catalogue with organic/mechanical filtering defaulted to the
+  patient's type, and a research server selector. Only operations marked `Locked` need the station to research
+  the technology named in a `surgicalResearch` prototype; basic operations such as `WGInciseSkin` stay available.
 
 ## Compatibility notes
 
@@ -36,8 +38,8 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   internal callers keep working without a second execution engine. The old step window itself (SurgeryWindow,
   SurgeryStepButton) was removed; SurgeryBui keeps its registered name but now opens the radial.
 - Detached-limb surgery is limited to operations flagged `NoPatient`; the radial itself opens on a patient.
-- The radial shows at most eight slots at once and puts the rest on further pages (the tg next-page sprite), so a
-  deep anatomical state never produces an unreadably large wheel.
+- The radial is a skin-styled ring of sector buttons, at most eight slots at once, with the rest on further pages
+  (the tg next-page sprite), so a deep anatomical state never produces an unreadably large wheel.
 - A missing limb is replaced the tg way: open the torso (skin cut, retracted and bleeders clamped), then use the
   detached limb on the patient while targeting the torso. Reattaching clears the stump's amputation-consequence
   wound instead of requiring a separate repair procedure first.
@@ -50,10 +52,10 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 - A procedure's last generated step ends its Wolfmed "in progress" listing instead of waiting for the skipped
   legacy closing step, so stopping internal bleeding or extracting embedded objects removes those slices as soon
   as the part no longer has the wound or object.
-- The operating computer keeps its shell while state updates arrive: only the active tab is refreshed, the
-  possible-operations and catalog scroll positions are preserved, and the mechanical filter toggles visibility
-  in place instead of rebuilding the list. Its possible-operations list also checks each operation's body part
-  and zone, so an open torso does not list head or limb procedures.
+- The operating computer keeps its shell while state updates arrive: the active page is refreshed, the
+  possible-operations and catalog scroll positions are preserved, and the organic/mechanical filters apply in
+  place instead of blocking incompatible operations. Its possible-operations list also checks each operation's
+  body part and zone, so an open torso does not list head or limb procedures.
 - Advanced tg operations without a Wolfgate equivalent yet (lobotomy, pacify, brainwash, revival, autopsy,
   dentals, plastic surgery naming, bioware, xeno surgery) are not shipped. The framework supports them; they need
   Wolfgate-side effects before they can be added honestly.
@@ -96,6 +98,8 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 - [`Content.Client/_WG/Surgery/SurgicalRadialButton.cs`](../../../Content.Client/_WG/Surgery/SurgicalRadialButton.cs)
 - [`Content.Client/_WG/Surgery/SurgicalRadialMenu.xaml`](../../../Content.Client/_WG/Surgery/SurgicalRadialMenu.xaml)
 - [`Content.Client/_WG/Surgery/SurgicalRadialMenu.xaml.cs`](../../../Content.Client/_WG/Surgery/SurgicalRadialMenu.xaml.cs)
+- [`Content.Client/_WG/Surgery/WGSurgeryControls.cs`](../../../Content.Client/_WG/Surgery/WGSurgeryControls.cs)
+- [`Content.Client/_WG/Surgery/WGSurgeryTheme.cs`](../../../Content.Client/_WG/Surgery/WGSurgeryTheme.cs)
 
 ### Integration tests
 

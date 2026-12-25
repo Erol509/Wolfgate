@@ -1,6 +1,7 @@
 using Content.Shared._Shitmed.Targeting;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
+using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.Surgery;
 
@@ -42,8 +43,10 @@ public sealed class OperatingComputerOperationState
     public bool ShowAsNext;
     public bool Priority;
     public bool Mechanic;
+    public bool Organic;
     public bool Locked;
     public bool InList = true;
+    public SpriteSpecifier? Icon;
     public List<string> Requirements = new();
 }
 
@@ -73,8 +76,25 @@ public sealed class OperatingComputerState : BoundUserInterfaceState
     /// <summary>Every operation the computer can list, with the next-step flag resolved for the patient.</summary>
     public List<OperatingComputerOperationState> Operations = new();
 
+    /// <summary>Research servers this station offers to connect to.</summary>
+    public int[] ServerIds = Array.Empty<int>();
+    public string[] ServerNames = Array.Empty<string>();
+    public int SelectedServerId = -1;
+
     public bool HasTechweb;
     public List<string> Experiments = new();
+}
+
+/// <summary>Asks the computer to connect to a research server, or -1 to disconnect.</summary>
+[Serializable, NetSerializable]
+public sealed class OperatingComputerSelectServerMessage : BoundUserInterfaceMessage
+{
+    public int ServerId;
+
+    public OperatingComputerSelectServerMessage(int serverId)
+    {
+        ServerId = serverId;
+    }
 }
 
 /// <summary>Asks the computer to show another body zone.</summary>

@@ -161,7 +161,7 @@
   time: 2
   requiredStates: [SkinOpen]
   blockedStates: [OrgansCut]
-  zones: [LeftArm, RightArm, LeftHand, RightHand, LeftLeg, RightLeg, LeftFoot, RightFoot]
+  zones: [Head, LeftArm, RightArm, LeftHand, RightHand, LeftLeg, RightLeg, LeftFoot, RightFoot]
   priority: 4
   flags: [Organic, NoPatient]
   tools:

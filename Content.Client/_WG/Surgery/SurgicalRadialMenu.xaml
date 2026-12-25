@@ -5,6 +5,12 @@
     HorizontalExpand="True"
     MinSize="450 450"
     SetSize="450 450">
-    <ui:RadialContainer Name="Main" InitialRadius="58" HorizontalExpand="True" VerticalExpand="True">
+    <ui:RadialContainer Name="Main"
+                        InitialRadius="92"
+                        InnerRadiusMultiplier="0.42"
+                        OuterRadiusMultiplier="1.28"
+                        ReserveSpaceForHiddenChildren="False"
+                        HorizontalExpand="True"
+                        VerticalExpand="True">
     </ui:RadialContainer>
 </ui:RadialMenu>

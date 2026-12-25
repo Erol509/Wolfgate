@@ -321,6 +321,12 @@ def state_requirements(surgery, step, markers):
     if step_id == "WGSurgeryStepStopInternalBleeding" and "OrgansCut" not in required:
         required.append("OrgansCut")
 
+    # Amputation proper only follows sawing the feature and clamping its internal bleeders.
+    if step_id == "SurgeryStepRemoveFeature":
+        for needed in ("FeatureSawed", "OrgansCut"):
+            if needed not in required:
+                required.append(needed)
+
     # Repeat prevention for state-changing procedure-specific steps.
     if not step["repeatable"]:
         for added in step["add"]:
@@ -558,7 +564,10 @@ def main():
 
             lower = step_id.lower()
             flags = []
-            if "Synth" in surgery_id or "Chassis" in surgery_id:
+            if "Synth" in surgery_id or "Chassis" in surgery_id or surgery_id in (
+                "WGSurgeryReplaceServo",
+                "WGSurgeryRepairCore",
+            ):
                 flags.append("Mechanical")
             if any(word in lower for word in CLOSING):
                 flags.append("PriorityNextStep")

@@ -1,49 +1,46 @@
 using System.Numerics;
+using Content.Client._WG.FontAwesome;
 using Content.Client.UserInterface.Controls;
-using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
+using Robust.Shared.Maths;
 
 namespace Content.Client._WG.Surgery;
 
 /// <summary>Radial wheel of the surgical operations currently available on a patient.</summary>
 public sealed partial class SurgicalRadialMenu : RadialMenu
 {
-    private const string RsiPath = "/Textures/_WG/Surgery/RadialUI.rsi";
-
     public SurgicalRadialMenu()
     {
         RobustXamlLoader.Load(this);
 
-        // Keep the wheel square and fixed: the ring and the central button share one centre.
         SetSize = new Vector2(450, 450);
+        MinSize = new Vector2(450, 450);
         Resizable = false;
 
-        // The contextual centre button closes the wheel, drawn like the operation slots.
-        var rsi = IoCManager.Resolve<IResourceCache>().GetResource<RSIResource>(RsiPath).RSI;
-        var normal = rsi["radial_center"].Frame0;
-        var focus = rsi["radial_center_focus"].Frame0;
-        var icon = new TextureRect
+        var theme = new WGSurgeryTheme();
+        var closePanel = new PanelContainer
         {
-            Texture = normal,
-            SetSize = new Vector2(64, 64),
+            SetSize = new Vector2(56, 56),
             HorizontalAlignment = Control.HAlignment.Center,
             VerticalAlignment = Control.VAlignment.Center,
+            PanelOverride = theme.TextureBox("pill_bordered.png", 4, new Thickness(0), theme.GlassRaised),
             MouseFilter = MouseFilterMode.Ignore,
         };
-
-        ContextualButton.AddChild(icon);
+        var closeIcon = WGFontAwesome.TextureRect("xmark", 22);
+        closeIcon.Modulate = theme.Accent;
+        closePanel.AddChild(closeIcon);
+        ContextualButton.AddChild(closePanel);
         ContextualButton.ToolTip = Loc.GetString("surgery-radial-close");
-        ContextualButton.OnMouseEntered += _ => icon.Texture = focus;
-        ContextualButton.OnMouseExited += _ => icon.Texture = normal;
     }
 
     protected override Vector2 ArrangeOverride(Vector2 finalSize)
     {
         var result = base.ArrangeOverride(finalSize);
         var center = finalSize * 0.5f;
-        LayoutContainer.SetPosition(ContextualButton, center - ContextualButton.Size * 0.5f);
+        ContextualButton.SetSize = new Vector2(64, 64);
+        LayoutContainer.SetPosition(ContextualButton, center - new Vector2(32, 32));
         return result;
     }
 }

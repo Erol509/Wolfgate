@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Content.Client._WG.FontAwesome;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Surgery;
 using Content.Shared.Input;
@@ -30,8 +31,7 @@ public partial class SurgicalRadialBui : BoundUserInterface
 
     private readonly SpriteSystem _sprites;
     private readonly TransformSystem _transform;
-    private readonly Texture _slice;
-    private readonly Texture _sliceFocus;
+    private readonly WGSurgeryTheme _theme;
     private readonly Texture _next;
 
     private SurgicalRadialState? _shownState;
@@ -49,13 +49,9 @@ public partial class SurgicalRadialBui : BoundUserInterface
     {
         _sprites = EntMan.System<SpriteSystem>();
         _transform = EntMan.System<TransformSystem>();
-        _slice = Frame("radial_slice");
-        _sliceFocus = Frame("radial_slice_focus");
-        _next = Frame("radial_next");
+        _theme = new WGSurgeryTheme();
+        _next = _sprites.Frame0(new SpriteSpecifier.Rsi(new ResPath("/Textures/_WG/Surgery/RadialUI.rsi"), "radial_next"));
     }
-
-    private Texture Frame(string state) =>
-        _sprites.Frame0(new SpriteSpecifier.Rsi(new ResPath("/Textures/_WG/Surgery/RadialUI.rsi"), state));
 
     protected override void Open()
     {
@@ -85,9 +81,6 @@ public partial class SurgicalRadialBui : BoundUserInterface
     /// <summary>Switches from the radial to the organ list the generic organ-manipulation operation opened.</summary>
     private void ShowOrganPicker(SurgicalOrganSelectState state)
     {
-        // Closing a CreateWindow window closes the whole BUI, and the UI system calls UpdateState from inside
-        // its queued open/close loop, so that would mutate the queue while it is enumerated. Hide the wheel
-        // instead; Build() shows it again if the state ever returns to it.
         if (_menu is { Visible: true })
             _menu.Visible = false;
 
@@ -138,6 +131,10 @@ public partial class SurgicalRadialBui : BoundUserInterface
         _page = Math.Clamp(_page, 0, pages - 1);
 
         var container = _menu.FindControl<RadialContainer>("Main");
+        container.InitialRadius = options.Count > 4 ? 92f : 82f;
+        container.InnerRadiusMultiplier = 0.42f;
+        container.OuterRadiusMultiplier = 1.28f;
+        container.ReserveSpaceForHiddenChildren = false;
         container.DisposeAllChildren();
 
         var first = _page * perPage;
@@ -145,12 +142,16 @@ public partial class SurgicalRadialBui : BoundUserInterface
         for (var i = first; i < last; i++)
         {
             var option = options[i];
-            var button = new SurgicalRadialButton(_slice, _sliceFocus)
+            var tooltip = option.Tool.Length > 0
+                ? $"{option.Name}\n{option.Description}\n{Loc.GetString("surgery-radial-tool", ("tool", option.Tool))}"
+                : $"{option.Name}\n{option.Description}";
+            if (option.Priority)
+                tooltip += "\n" + Loc.GetString("operating-computer-priority");
+
+            var button = new SurgicalRadialButton(_theme, option.Priority)
             {
                 SetSize = new Vector2(64, 64),
-                ToolTip = option.Tool.Length > 0
-                    ? $"{option.Name}\n{option.Description}\n{Loc.GetString("surgery-radial-tool", ("tool", option.Tool))}"
-                    : $"{option.Name}\n{option.Description}",
+                ToolTip = tooltip,
             };
 
             var key = option.Key;
@@ -162,15 +163,25 @@ public partial class SurgicalRadialBui : BoundUserInterface
 
                 SendMessage(new SurgicalRadialChooseMessage(key));
             };
-            button.AddChild(Icon(option.Icon));
+            button.AddChild(Icon(option.Icon, scale: 1.35f));
             if (option.OverlayIcon != null)
                 button.AddChild(Icon(option.OverlayIcon, scale: 1f));
+            if (option.Priority)
+            {
+                var badge = WGFontAwesome.Label("circle-check", 15);
+                badge.FontColorOverride = _theme.Good;
+                badge.HorizontalAlignment = Control.HAlignment.Right;
+                badge.VerticalAlignment = Control.VAlignment.Top;
+                badge.Margin = new Thickness(0, 5, 7, 0);
+                badge.MouseFilter = Control.MouseFilterMode.Ignore;
+                button.AddChild(badge);
+            }
             container.AddChild(button);
         }
 
         if (pages > 1)
         {
-            var next = new SurgicalRadialButton(_slice, _sliceFocus)
+            var next = new SurgicalRadialButton(_theme, false)
             {
                 SetSize = new Vector2(64, 64),
                 ToolTip = Loc.GetString("surgery-radial-next-page", ("page", _page + 1), ("pages", pages)),
@@ -185,7 +196,7 @@ public partial class SurgicalRadialBui : BoundUserInterface
                 _page = (_page + 1) % pages;
                 Build();
             };
-            next.AddChild(Icon(null, _next));
+            next.AddChild(Icon(null, _next, 1.35f));
             container.AddChild(next);
         }
 
@@ -197,19 +208,22 @@ public partial class SurgicalRadialBui : BoundUserInterface
         else if (_player.LocalEntity is { } local)
             position = _eye.WorldToScreen(_transform.GetMapCoordinates(local).Position) / viewport;
 
-        // CreateWindow may already have centred the window; reposition it on the patient every rebuild.
         _menu.OpenCenteredAt(position);
     }
 
-    private TextureRect Icon(SpriteSpecifier? specifier, Texture? texture = null, float scale = 2f)
+    private TextureRect Icon(SpriteSpecifier? specifier, Texture? texture = null, float scale = 1.35f)
     {
-        return new TextureRect
+        var rect = new TextureRect
         {
-            VerticalAlignment = Control.VAlignment.Center,
-            HorizontalAlignment = Control.HAlignment.Center,
             Texture = texture ?? _sprites.Frame0(specifier ?? DefaultIcon),
-            TextureScale = new Vector2(scale, scale),
+            Stretch = TextureRect.StretchMode.KeepCentered,
+            HorizontalAlignment = Control.HAlignment.Center,
+            VerticalAlignment = Control.VAlignment.Center,
+            MouseFilter = Control.MouseFilterMode.Ignore,
         };
+        if (rect.Texture != null)
+            rect.TextureScale = new Vector2(scale, scale);
+        return rect;
     }
 
     protected override void Dispose(bool disposing)

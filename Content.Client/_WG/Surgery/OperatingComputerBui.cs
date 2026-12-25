@@ -1,40 +1,31 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using Content.Client._WG.FontAwesome;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Surgery;
 using JetBrains.Annotations;
-using Robust.Client.Graphics;
+using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Surgery;
 
 /// <summary>
-/// Operating computer window, reproducing /tg/station's OperatingComputer TGUI: the same tabs, sections,
-/// labeled vitals, body zone selector, possible-operations list and operation catalog.
+/// Operating computer: patient state and possible operations side by side, plus a resizable,
+/// skin-styled operation catalogue and research server selector.
 /// </summary>
 [UsedImplicitly]
 public sealed partial class OperatingComputerBui : BoundUserInterface
 {
-    // Palette from tgui's operating_computer theme.
-    private static readonly Color BaseColor = Color.FromHex("#005C2E");
-    private static readonly Color PrimaryColor = Color.FromHex("#0A6B38");
-    private static readonly Color HeaderColor = Color.FromHex("#004D26");
-    private static readonly Color BorderColor = new Color(255, 255, 255, 190);
-    private static readonly Color TextColor = Color.FromHex("#E8E8E8");
-    private static readonly Color MutedColor = Color.FromHex("#9CC3A8");
-    private static readonly Color SelectedColor = Color.FromHex("#9E0808");
-    private static readonly Color CautionColor = Color.FromHex("#B85C00");
-    private static readonly Color DangerColor = Color.FromHex("#9E9E00");
-    private static readonly Color GoodColor = Color.FromHex("#3CB371");
-    private static readonly Color AverageColor = Color.FromHex("#DAA520");
-    private static readonly Color BadColor = Color.FromHex("#B22222");
-    private static readonly Color ProgressBackground = new Color(0, 0, 0, 120);
+    private readonly WGSurgeryTheme _theme;
+    private readonly SpriteSystem _sprites;
 
     private OperatingComputerWindow? _window;
     private OperatingComputerState? _state;
@@ -42,17 +33,22 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
     private readonly HashSet<string> _pins = new();
     private int _tab;
     private string _search = string.Empty;
-    private string _filterTool = "all tools";
+    private string _filterTool = string.Empty;
     private int _sortMode;
-    private bool _hideMechanic;
-    private bool _hideMechanicTouched;
-    private BoxContainer? _catalogList;
+    private int _typeFilter; // 0 all, 1 organic, 2 mechanical
+    private bool _typeFilterTouched;
+
     private BoxContainer? _host;
+    private BoxContainer? _catalogList;
     private ScrollContainer? _patientScroll;
+    private ScrollContainer? _operationsScroll;
     private ScrollContainer? _catalogScroll;
-    private Button? _hideButton;
+    private WGSurgeryButton? _serverButton;
+    private WGSurgeryButton? _toolFilterButton;
     private string _catalogSignature = string.Empty;
-    private readonly List<(Control Control, bool Mechanic)> _catalogEntries = new();
+    private readonly List<(Control Control, bool Mechanic, bool Organic)> _catalogEntries = new();
+    private readonly List<(WGSurgeryButton Button, int Index)> _tabButtons = new();
+    private readonly List<(WGSurgeryButton Button, int Filter)> _filterButtons = new();
 
     /// <summary>Last state received, exposed for integration tests.</summary>
     public OperatingComputerState? CurrentState => _state;
@@ -62,24 +58,24 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
 
     public OperatingComputerBui(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
+        _theme = new WGSurgeryTheme();
+        _sprites = EntMan.System<SpriteSystem>();
     }
 
     protected override void Open()
     {
         base.Open();
 
-        // The initial state may be assigned directly by the UI system without a UpdateState call.
         if (State is OperatingComputerState initialState)
         {
             _state = initialState;
-            if (!_hideMechanicTouched && initialState.HasPatient)
-                _hideMechanic = !initialState.PatientMechanical;
+            UpdateDefaultTypeFilter(initialState);
         }
 
         _window = new OperatingComputerWindow();
         _window.OnClose += Close;
+        ApplyWindowTheme();
         _window.OpenCentered();
-
         BuildShell();
     }
 
@@ -90,10 +86,8 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         if (state is not OperatingComputerState dynamicState)
             return;
 
-        var previousHide = _hideMechanic;
-        if (!_hideMechanicTouched && dynamicState.HasPatient)
-            _hideMechanic = !dynamicState.PatientMechanical;
         _state = dynamicState;
+        UpdateDefaultTypeFilter(dynamicState);
 
         if (_window == null)
             return;
@@ -105,13 +99,6 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         }
 
         RefreshCurrentTab();
-
-        if (_hideMechanic == previousHide)
-            return;
-
-        if (_hideButton != null)
-            _hideButton.Pressed = _hideMechanic;
-        ApplyMechanicFilter();
     }
 
     protected override void Dispose(bool disposing)
@@ -121,23 +108,44 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             _window?.Dispose();
     }
 
-    /// <summary>Builds the window chrome once; later updates only refresh the active tab's contents.</summary>
+    private void UpdateDefaultTypeFilter(OperatingComputerState state)
+    {
+        if (_typeFilterTouched || !state.HasPatient)
+            return;
+
+        var wanted = state.PatientMechanical ? 2 : 1;
+        if (_typeFilter != wanted)
+            _typeFilter = wanted;
+    }
+
+    private void ApplyWindowTheme()
+    {
+        if (_window == null)
+            return;
+
+        _window.Backdrop.PanelOverride = _theme.WindowBox();
+        _window.HeaderPanel.PanelOverride = _theme.HeaderBox();
+        _window.HeaderTitle.Text = Loc.GetString("operating-computer-title");
+        _window.HeaderTitle.FontOverride = _theme.Display(15);
+        _window.HeaderTitle.FontColorOverride = _theme.Accent;
+        _window.CloseButton.ModulateSelfOverride = _theme.Text;
+    }
+
     private void BuildShell()
     {
         if (_window == null || _state == null)
             return;
 
-        _window.HeaderTitle.Text = Loc.GetString("operating-computer-title");
-        _window.HeaderTitle.FontColorOverride = TextColor;
-        _window.Backdrop.PanelOverride = WindowBox();
-        _window.HeaderPanel.PanelOverride = HeaderBox();
+        ApplyWindowTheme();
 
         var body = _window.Body;
         body.DisposeAllChildren();
         _catalogList = null;
+        _tabButtons.Clear();
+        _filterButtons.Clear();
 
-        body.AddChild(BuildTabs());
-        body.AddChild(new Control { MinSize = new Vector2(0, 4) });
+        body.AddChild(BuildToolbar());
+        body.AddChild(new Control { MinSize = new Vector2(0, 8) });
 
         _host = new BoxContainer
         {
@@ -146,10 +154,76 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             VerticalExpand = true,
         };
         body.AddChild(_host);
-
         body.AddChild(BuildFooter());
 
         ShowTab();
+    }
+
+    private Control BuildToolbar()
+    {
+        var bar = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            SeparationOverride = 6,
+        };
+
+        AddTabButton(bar, Loc.GetString("operating-computer-tab-patient"), 0);
+        AddTabButton(bar, Loc.GetString("operating-computer-tab-catalog"), 1);
+
+        bar.AddChild(new Control { HorizontalExpand = true });
+
+        _serverButton = new WGSurgeryButton(_theme, string.Empty)
+        {
+            MinSize = new Vector2(210, 28),
+            ToolTip = Loc.GetString("operating-computer-server-tooltip"),
+        };
+        _serverButton.Label.FontOverride = _theme.Mono(10);
+        _serverButton.OnPressed += _ => CycleServer();
+        bar.AddChild(_serverButton);
+        RefreshServerButton();
+
+        return bar;
+    }
+
+    private void AddTabButton(BoxContainer bar, string text, int index)
+    {
+        var button = new WGSurgeryButton(_theme, text, accent: _tab == index)
+        {
+            MinSize = new Vector2(160, 28),
+        };
+        button.Label.FontOverride = _theme.Display(12);
+        button.OnPressed += _ =>
+        {
+            _tab = index;
+            ShowTab();
+        };
+        _tabButtons.Add((button, index));
+        bar.AddChild(button);
+    }
+
+    private void RefreshServerButton()
+    {
+        if (_serverButton == null || _state == null)
+            return;
+
+        var index = Array.IndexOf(_state.ServerIds, _state.SelectedServerId);
+        var name = index >= 0 && index < _state.ServerNames.Length
+            ? _state.ServerNames[index]
+            : Loc.GetString("operating-computer-server-none");
+        _serverButton.Text = Loc.GetString("operating-computer-server-button", ("server", name));
+        _serverButton.Disabled = _state.ServerIds.Length == 0;
+        _serverButton.SetAccent(_state.SelectedServerId >= 0);
+    }
+
+    private void CycleServer()
+    {
+        if (_state == null || _state.ServerIds.Length == 0)
+            return;
+
+        var current = Array.IndexOf(_state.ServerIds, _state.SelectedServerId);
+        var next = (current + 1) % _state.ServerIds.Length;
+        SendMessage(new OperatingComputerSelectServerMessage(_state.ServerIds[next]));
     }
 
     private void ShowTab()
@@ -157,31 +231,31 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         if (_window == null || _host == null || _state == null)
             return;
 
-        _window.SetSize = new Vector2(_tab == 0 ? 350 : 430, 610);
+        foreach (var (button, index) in _tabButtons)
+            button.SetAccent(_tab == index);
+
         _host.DisposeAllChildren();
         _catalogEntries.Clear();
         _catalogList = null;
         _catalogScroll = null;
         _patientScroll = null;
-        _hideButton = null;
+        _operationsScroll = null;
+        _toolFilterButton = null;
+        _filterButtons.Clear();
 
         if (_tab == 0)
         {
             _host.AddChild(BuildPatient());
-            return;
         }
-
-        if (_tab == 1)
+        else
         {
             _catalogSignature = CatalogSignature();
             _host.AddChild(BuildCatalog());
-            return;
         }
 
-        _host.AddChild(BuildExperiments());
+        RefreshServerButton();
     }
 
-    /// <summary>Refreshes the visible tab without recreating the other one or losing its scroll position.</summary>
     private void RefreshCurrentTab()
     {
         if (_host == null)
@@ -189,40 +263,28 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
 
         if (_tab == 0)
         {
-            var scroll = _patientScroll?.VScroll ?? 0f;
+            var patientScroll = _patientScroll?.VScroll ?? 0f;
+            var operationsScroll = _operationsScroll?.VScroll ?? 0f;
             _host.DisposeAllChildren();
             _catalogEntries.Clear();
+            _catalogList = null;
             _catalogScroll = null;
             _patientScroll = null;
+            _operationsScroll = null;
             _host.AddChild(BuildPatient());
             if (_patientScroll != null)
-                RestoreScroll(_patientScroll, scroll);
+                RestoreScroll(_patientScroll, patientScroll);
+            if (_operationsScroll != null)
+                RestoreScroll(_operationsScroll, operationsScroll);
+            RefreshServerButton();
             return;
         }
 
-        if (_tab == 1)
-            RefreshCatalogIfChanged();
+        RefreshCatalogIfChanged();
+        RefreshServerButton();
     }
 
-    /// <summary>Rebuilds the catalog only when its contents (not the patient's next steps) changed.</summary>
-    private void RefreshCatalogIfChanged()
-    {
-        if (_catalogList == null)
-            return;
-
-        var signature = CatalogSignature();
-        if (signature == _catalogSignature)
-            return;
-
-        _catalogSignature = signature;
-        var scroll = _catalogScroll?.VScroll ?? 0f;
-        RefreshCatalogList();
-        if (_catalogScroll != null)
-            RestoreScroll(_catalogScroll, scroll);
-    }
-
-    /// <summary>Restores a scroll offset after the rebuilt list has been laid out and has its real range.</summary>
-    private static void RestoreScroll(ScrollContainer scroll, float value)
+    private void RestoreScroll(ScrollContainer scroll, float value)
     {
         if (value <= 0f)
             return;
@@ -234,167 +296,106 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         });
     }
 
-    private string CatalogSignature()
+    private Control BuildPatient()
     {
-        var builder = new StringBuilder();
-        foreach (var operation in CatalogOperations())
-        {
-            builder.Append(operation.Id).Append(operation.Mechanic ? 'm' : 'o')
-                .Append(operation.Locked ? 'l' : 'u').Append(operation.Name).Append('|');
-        }
+        if (_state == null)
+            return new Control();
 
-        return builder.ToString();
-    }
+        if (!_state.HasTable)
+            return NoticeBlock(Loc.GetString("operating-computer-no-table"), _theme.Caution);
 
-    private static StyleBoxFlat WindowBox() => new()
-    {
-        BackgroundColor = BaseColor,
-        BorderColor = BorderColor,
-        BorderThickness = new Thickness(2),
-        ContentMarginLeftOverride = 0,
-        ContentMarginRightOverride = 0,
-        ContentMarginTopOverride = 0,
-        ContentMarginBottomOverride = 0,
-    };
+        if (!_state.HasPatient)
+            return NoticeBlock(Loc.GetString("operating-computer-no-patient"), _theme.Danger);
 
-    private static StyleBoxFlat HeaderBox() => new()
-    {
-        BackgroundColor = HeaderColor,
-        BorderColor = BorderColor,
-        BorderThickness = new Thickness(0, 0, 0, 1),
-        ContentMarginLeftOverride = 0,
-        ContentMarginRightOverride = 0,
-        ContentMarginTopOverride = 0,
-        ContentMarginBottomOverride = 0,
-    };
-
-    private static StyleBoxFlat SectionBox() => new()
-    {
-        BackgroundColor = PrimaryColor,
-        BorderColor = new Color(255, 255, 255, 90),
-        BorderThickness = new Thickness(1),
-        ContentMarginLeftOverride = 5,
-        ContentMarginRightOverride = 5,
-        ContentMarginTopOverride = 5,
-        ContentMarginBottomOverride = 5,
-    };
-
-    private static StyleBoxFlat TileBox() => new()
-    {
-        BackgroundColor = new Color(0, 0, 0, 40),
-        BorderColor = new Color(255, 255, 255, 55),
-        BorderThickness = new Thickness(1),
-        ContentMarginLeftOverride = 6,
-        ContentMarginRightOverride = 6,
-        ContentMarginTopOverride = 4,
-        ContentMarginBottomOverride = 4,
-    };
-
-    private Control BuildTabs()
-    {
-        var bar = new BoxContainer
+        var columns = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             HorizontalExpand = true,
+            VerticalExpand = true,
+            SeparationOverride = 10,
         };
 
-        var tabs = new List<(string Text, int Index)>
-        {
-            (Loc.GetString("operating-computer-tab-patient"), 0),
-            (Loc.GetString("operating-computer-tab-catalog"), 1),
-        };
+        var left = Block(Loc.GetString("operating-computer-tab-patient"), BuildVitals());
+        left.MinSize = new Vector2(380, 0);
+        left.HorizontalExpand = true;
+        columns.AddChild(left);
 
-        if (_state!.HasTechweb)
-            tabs.Add((Loc.GetString("operating-computer-tab-experiments"), 2));
-
-        foreach (var (text, index) in tabs)
-        {
-            var selected = _tab == index;
-            var button = new Button
-            {
-                Text = text,
-                HorizontalExpand = true,
-                MinSize = new Vector2(0, 22),
-                ModulateSelfOverride = selected ? BaseColor : PrimaryColor,
-                Label = { FontColorOverride = TextColor },
-            };
-
-            button.OnPressed += _ =>
-            {
-                _tab = index;
-                ShowTab();
-            };
-
-            bar.AddChild(button);
-        }
-
-        return bar;
+        var right = BuildPossibleOperations();
+        right.HorizontalExpand = true;
+        columns.AddChild(right);
+        return columns;
     }
 
-    private Control BuildPatient()
+    private Control BuildVitals()
     {
-        var panel = Section(SectionBox());
-        panel.VerticalExpand = true;
+        if (_state == null)
+            return new Control();
 
-        if (!_state!.HasTable)
+        var scroll = new ScrollContainer
         {
-            AddToSection(panel, Notice(Loc.GetString("operating-computer-no-table"), CautionColor));
-            return panel;
-        }
-
-        if (!_state.HasPatient)
-        {
-            AddToSection(panel, Notice(Loc.GetString("operating-computer-no-patient"), BadColor));
-            return panel;
-        }
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            Margin = new Thickness(0, 0, 4, 0),
+        };
+        _patientScroll = scroll;
 
         var stack = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             HorizontalExpand = true,
-            VerticalExpand = true,
+            SeparationOverride = 4,
         };
-        AddToSection(panel, stack);
+        scroll.AddChild(stack);
 
-        stack.AddChild(LabeledRow(Loc.GetString("operating-computer-state"), _state.PatientState,
-            StateColor(_state.PatientStateColor)));
-        stack.AddChild(LabeledRow(Loc.GetString("operating-computer-blood-type"), _state.BloodType));
+        stack.AddChild(LabeledValue(Loc.GetString("operating-computer-state"), _state.PatientState,
+            _theme.StateColor(_state.PatientStateColor)));
+        stack.AddChild(LabeledValue(Loc.GetString("operating-computer-blood-type"),
+            string.IsNullOrEmpty(_state.BloodType) ? "—" : _state.BloodType, _theme.Text));
 
-        stack.AddChild(LabeledProgress(Loc.GetString("operating-computer-health"), _state.Health,
-            _state.MinHealth, _state.MaxHealth, GoodColor,
-            $"{MathF.Round(_state.Health / MathF.Max(1f, _state.MaxHealth) * 100f)}%"));
+        stack.AddChild(Rule());
+        stack.AddChild(SectionTitle(Loc.GetString("operating-computer-health")));
+
+        var healthRatio = _state.MaxHealth > 0f ? _state.Health / _state.MaxHealth : 0f;
+        var healthColor = healthRatio >= 0.6f ? _theme.Good : healthRatio >= 0.3f ? _theme.Caution : _theme.Danger;
+        stack.AddChild(BarRow(Loc.GetString("operating-computer-health"), _state.Health, _state.MaxHealth,
+            healthColor, $"{MathF.Round(Math.Clamp(healthRatio, 0f, 1f) * 100f)}%"));
 
         var bloodRatio = _state.StandardBloodLevel > 0f ? _state.BloodLevel / _state.StandardBloodLevel : 0f;
-        stack.AddChild(LabeledProgress(Loc.GetString("operating-computer-blood-level"), _state.BloodLevel, 0f,
-            _state.StandardBloodLevel, bloodRatio >= 0.7f ? GoodColor : bloodRatio >= 0.45f ? AverageColor : BadColor,
-            $"{MathF.Round(bloodRatio * 100f)}%"));
+        var bloodColor = bloodRatio >= 0.7f ? _theme.Good : bloodRatio >= 0.45f ? _theme.Caution : _theme.Danger;
+        stack.AddChild(BarRow(Loc.GetString("operating-computer-blood-level"), _state.BloodLevel,
+            _state.StandardBloodLevel, bloodColor, $"{MathF.Round(Math.Clamp(bloodRatio, 0f, 1f) * 100f)}%"));
 
-        stack.AddChild(LabeledProgress(Loc.GetString("operating-computer-brute"), _state.Brute, 0f,
-            _state.MaxHealth, BadColor, MathF.Round(_state.Brute).ToString()));
-        stack.AddChild(LabeledProgress(Loc.GetString("operating-computer-burn"), _state.Burn, 0f,
-            _state.MaxHealth, BadColor, MathF.Round(_state.Burn).ToString()));
-        stack.AddChild(LabeledProgress(Loc.GetString("operating-computer-toxin"), _state.Toxin, 0f,
-            _state.MaxHealth, BadColor, MathF.Round(_state.Toxin).ToString()));
-        stack.AddChild(LabeledProgress(Loc.GetString("operating-computer-respiratory"), _state.Oxy, 0f,
-            _state.MaxHealth, BadColor, MathF.Round(_state.Oxy).ToString()));
+        stack.AddChild(Rule());
+        stack.AddChild(SectionTitle(Loc.GetString("operating-computer-damage")));
+        stack.AddChild(BarRow(Loc.GetString("operating-computer-brute"), _state.Brute, _state.MaxHealth,
+            _theme.Danger, MathF.Round(_state.Brute).ToString()));
+        stack.AddChild(BarRow(Loc.GetString("operating-computer-burn"), _state.Burn, _state.MaxHealth,
+            _theme.Caution, MathF.Round(_state.Burn).ToString()));
+        stack.AddChild(BarRow(Loc.GetString("operating-computer-toxin"), _state.Toxin, _state.MaxHealth,
+            _theme.Good, MathF.Round(_state.Toxin).ToString()));
+        stack.AddChild(BarRow(Loc.GetString("operating-computer-respiratory"), _state.Oxy, _state.MaxHealth,
+            _theme.Accent, MathF.Round(_state.Oxy).ToString()));
 
-        stack.AddChild(new Control { MinSize = new Vector2(0, 5) });
-        stack.AddChild(BuildZoneAndStateRow());
-        stack.AddChild(BuildPossibleOperations());
-        return panel;
+        stack.AddChild(Rule());
+        stack.AddChild(BuildZoneAndState());
+        return scroll;
     }
 
-    private Control BuildZoneAndStateRow()
+    private Control BuildZoneAndState()
     {
+        if (_state == null)
+            return new Control();
+
         var row = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             HorizontalExpand = true,
-            Margin = new Thickness(0, 4),
+            Margin = new Thickness(0, 4, 0, 0),
+            SeparationOverride = 8,
         };
 
         var selector = new BodyZoneSelectorControl();
-        selector.SetSelected((TargetBodyPart) _state!.Zone);
+        selector.SetSelected((TargetBodyPart) _state.Zone);
         selector.ZoneChosen += zone => SendMessage(new OperatingComputerChangeZoneMessage((int) zone));
         row.AddChild(selector);
 
@@ -402,11 +403,28 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             HorizontalExpand = true,
-            Margin = new Thickness(8, 0, 0, 0),
+            SeparationOverride = 2,
         };
-
+        states.AddChild(SectionTitle(Loc.GetString("operating-computer-surgery-state")));
         foreach (var line in _state.SurgeryState)
-            states.AddChild(Text($"- {line}", MutedColor));
+        {
+            var stateRow = new BoxContainer
+            {
+                Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                HorizontalExpand = true,
+                SeparationOverride = 4,
+            };
+            var missing = line.Contains("lacks", StringComparison.OrdinalIgnoreCase) ||
+                          line == Loc.GetString("operating-computer-bodypart-missing");
+            var mark = WGFontAwesome.Label(missing ? "triangle-exclamation" : "circle-check", 11);
+            mark.FontColorOverride = missing ? _theme.Caution : _theme.Good;
+            mark.VerticalAlignment = Control.VAlignment.Center;
+            stateRow.AddChild(mark);
+            var label = WGSurgeryUi.Text(_theme, line, missing ? _theme.Caution : _theme.Text, 11);
+            label.HorizontalExpand = true;
+            stateRow.AddChild(label);
+            states.AddChild(stateRow);
+        }
 
         row.AddChild(states);
         return row;
@@ -414,7 +432,10 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
 
     private Control BuildPossibleOperations()
     {
-        var tools = new List<string> { "all tools" };
+        if (_state == null)
+            return new Control();
+
+        var tools = new List<string> { string.Empty };
         foreach (var operation in AvailableOperations())
         {
             foreach (var tool in operation.Tool.Split(" / "))
@@ -427,70 +448,87 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         if (!tools.Contains(_filterTool))
             _filterTool = tools[0];
 
-        var filter = new Button
+        var filter = new WGSurgeryButton(_theme, ToolFilterLabel(tools),
+            accent: _filterTool.Length > 0)
         {
-            Text = Capitalize(_filterTool),
-            MinSize = new Vector2(100, 0),
-            ModulateSelfOverride = _filterTool == tools[0] ? PrimaryColor : SelectedColor,
-            Label = { FontColorOverride = TextColor },
+            MinSize = new Vector2(128, 24),
             ToolTip = Loc.GetString("operating-computer-filter-tool"),
         };
-
+        filter.Label.FontOverride = _theme.Mono(10);
         filter.OnPressed += _ =>
         {
             var index = tools.IndexOf(_filterTool);
             _filterTool = tools[(index + 1) % tools.Count];
             RefreshCurrentTab();
         };
+        _toolFilterButton = filter;
 
-        var section = Section(SectionBox(), Loc.GetString("operating-computer-next-operations"), filter);
-        section.VerticalExpand = true;
+        var block = Block(Loc.GetString("operating-computer-next-operations"), BuildOperationList(tools), filter);
+        return block;
+    }
 
-        var scroll = new ScrollContainer { VerticalExpand = true, HorizontalExpand = true };
-        _patientScroll = scroll;
+    private Control BuildOperationList(List<string> tools)
+    {
+        var scroll = new ScrollContainer
+        {
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            Margin = new Thickness(0, 0, 4, 0),
+        };
+        _operationsScroll = scroll;
+
         var list = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             HorizontalExpand = true,
-            VerticalExpand = true,
+            SeparationOverride = 5,
         };
         scroll.AddChild(list);
-        AddToSection(section, scroll);
 
         var next = AvailableOperations()
-            .Where(operation => _filterTool == tools[0] || operation.Tool.Contains(_filterTool, StringComparison.OrdinalIgnoreCase))
+            .Where(operation => _filterTool.Length == 0 ||
+                                operation.Tool.Contains(_filterTool, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(operation => _pins.Contains(operation.Name))
             .ThenByDescending(operation => operation.Priority)
             .ThenBy(operation => operation.Name)
             .ToList();
 
         if (next.Count == 0)
-            list.AddChild(Notice(Loc.GetString("operating-computer-no-operations"), SelectedColor));
+            list.AddChild(Notice(Loc.GetString("operating-computer-no-operations"), _theme.Caution));
 
         foreach (var operation in next)
-            list.AddChild(OperationButton(operation));
+            list.AddChild(OperationRow(operation));
 
-        return section;
+        return scroll;
     }
 
     private Control BuildCatalog()
     {
-        var section = Section(SectionBox());
-        section.VerticalExpand = true;
+        if (_state == null)
+            return new Control();
+
+        var content = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            SeparationOverride = 6,
+        };
 
         var header = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             HorizontalExpand = true,
-            Margin = new Thickness(0, 0, 0, 4),
+            SeparationOverride = 6,
         };
 
         var search = new LineEdit
         {
             PlaceHolder = Loc.GetString("operating-computer-search"),
             Text = _search,
-            MinSize = new Vector2(160, 0),
+            MinSize = new Vector2(190, 26),
             HorizontalExpand = true,
+            StyleBoxOverride = _theme.InputBox(),
         };
         search.OnTextChanged += args =>
         {
@@ -499,32 +537,15 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         };
         header.AddChild(search);
 
-        var hide = new Button
-        {
-            Text = Loc.GetString("operating-computer-hide-mechanic"),
-            MinSize = new Vector2(100, 0),
-            ToggleMode = true,
-            Pressed = _hideMechanic,
-            ModulateSelfOverride = _hideMechanic ? SelectedColor : PrimaryColor,
-            Label = { FontColorOverride = TextColor },
-            ToolTip = Loc.GetString("operating-computer-hide-mechanic"),
-        };
-        _hideButton = hide;
-        hide.OnToggled += args =>
-        {
-            _hideMechanic = args.Pressed;
-            _hideMechanicTouched = true;
-            ApplyMechanicFilter();
-        };
-        header.AddChild(hide);
+        AddFilterButton(header, Loc.GetString("operating-computer-filter-all"), 0);
+        AddFilterButton(header, Loc.GetString("operating-computer-filter-organic"), 1);
+        AddFilterButton(header, Loc.GetString("operating-computer-filter-mechanical"), 2);
 
-        var sort = new Button
+        var sort = new WGSurgeryButton(_theme, SortLabel())
         {
-            Text = SortLabel(),
-            MinSize = new Vector2(70, 0),
-            ModulateSelfOverride = PrimaryColor,
-            Label = { FontColorOverride = TextColor },
+            MinSize = new Vector2(86, 26),
         };
+        sort.Label.FontOverride = _theme.Mono(10);
         sort.OnPressed += _ =>
         {
             _sortMode = (_sortMode + 1) % 3;
@@ -532,25 +553,44 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             RefreshCatalogList();
         };
         header.AddChild(sort);
-
-        AddToSection(section, header);
+        content.AddChild(header);
 
         var scroll = new ScrollContainer
         {
-            VerticalExpand = true,
             HorizontalExpand = true,
+            VerticalExpand = true,
+            Margin = new Thickness(0, 2, 4, 2),
         };
         _catalogScroll = scroll;
         _catalogList = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             HorizontalExpand = true,
+            Margin = new Thickness(0, 0, 6, 0),
         };
         scroll.AddChild(_catalogList);
-        AddToSection(section, scroll);
+        content.AddChild(scroll);
 
         RefreshCatalogList();
-        return section;
+        return Block(Loc.GetString("operating-computer-tab-catalog"), content);
+    }
+
+    private void AddFilterButton(BoxContainer header, string text, int filter)
+    {
+        var button = new WGSurgeryButton(_theme, text, accent: _typeFilter == filter)
+        {
+            MinSize = new Vector2(90, 26),
+        };
+        button.Label.FontOverride = _theme.Mono(10);
+        button.OnPressed += _ =>
+        {
+            _typeFilter = filter;
+            _typeFilterTouched = true;
+            ApplyTypeFilter();
+            RefreshCatalogList();
+        };
+        _filterButtons.Add((button, filter));
+        header.AddChild(button);
     }
 
     private void RefreshCatalogList()
@@ -573,27 +613,35 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             1 => operations.OrderBy(operation => operation.Name),
             2 => operations.OrderBy(operation => operation.Tool),
             _ => operations.OrderByDescending(operation => _pins.Contains(operation.Name))
+                .ThenByDescending(operation => operation.ShowAsNext)
                 .ThenBy(operation => operation.Name),
         };
 
         foreach (var operation in operations)
         {
             var entry = CatalogEntry(operation);
-            _catalogEntries.Add((entry, operation.Mechanic));
+            _catalogEntries.Add((entry, operation.Mechanic, operation.Organic));
             _catalogList.AddChild(entry);
         }
 
-        ApplyMechanicFilter();
+        ApplyTypeFilter();
     }
 
-    /// <summary>Shows or hides mechanical entries without rebuilding the whole catalog.</summary>
-    private void ApplyMechanicFilter()
+    private void ApplyTypeFilter()
     {
-        foreach (var (control, mechanic) in _catalogEntries)
-            control.Visible = !_hideMechanic || !mechanic;
+        foreach (var (control, mechanic, organic) in _catalogEntries)
+        {
+            var visible = _typeFilter switch
+            {
+                1 => !mechanic,
+                2 => !organic,
+                _ => true,
+            };
+            control.Visible = visible;
+        }
 
-        if (_hideButton != null)
-            _hideButton.ModulateSelfOverride = _hideMechanic ? SelectedColor : PrimaryColor;
+        foreach (var (button, filter) in _filterButtons)
+            button.SetAccent(_typeFilter == filter);
     }
 
     private Control CatalogEntry(OperatingComputerOperationState operation)
@@ -607,16 +655,17 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         var header = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            SeparationOverride = 4,
         };
 
         var pinned = _pins.Contains(operation.Name);
-        var pin = new Button
+        var pin = new WGSurgeryButton(_theme, Loc.GetString("operating-computer-pin"), accent: pinned)
         {
-            Text = "Pin",
-            MinSize = new Vector2(38, 0),
-            ModulateSelfOverride = pinned ? SelectedColor : PrimaryColor,
-            Label = { FontColorOverride = TextColor },
+            MinSize = new Vector2(54, 24),
+            ToolTip = Loc.GetString("operating-computer-left-click-pin"),
         };
+        pin.Label.FontOverride = _theme.Mono(9);
         pin.OnPressed += _ =>
         {
             if (!_pins.Remove(operation.Name))
@@ -625,138 +674,285 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         };
         header.AddChild(pin);
 
-        var name = new Label
-        {
-            Text = $" {operation.Name}",
-            FontColorOverride = TextColor,
-            StyleClasses = { "LabelHeading" },
-            VerticalAlignment = Control.VAlignment.Center,
-            ClipText = true,
-            HorizontalExpand = true,
-        };
+        header.AddChild(WGSurgeryUi.Icon(_sprites, operation.Icon, 22));
+
+        var name = WGSurgeryUi.Text(_theme, operation.Name,
+            operation.ShowAsNext ? _theme.Text : operation.Locked ? _theme.Muted : _theme.Muted,
+            12, bold: true);
+        name.HorizontalExpand = true;
+        name.ClipText = true;
         header.AddChild(name);
 
         if (operation.Locked)
         {
-            header.AddChild(new Label
-            {
-                Text = $"  ({Loc.GetString("operating-computer-locked")})",
-                FontColorOverride = DangerColor,
-                VerticalAlignment = Control.VAlignment.Center,
-            });
+            var lockIcon = WGFontAwesome.Label("lock", 12);
+            lockIcon.FontColorOverride = _theme.Danger;
+            lockIcon.VerticalAlignment = Control.VAlignment.Center;
+            lockIcon.ToolTip = Loc.GetString("operating-computer-locked");
+            header.AddChild(lockIcon);
+        }
+        else if (operation.ShowAsNext)
+        {
+            var check = WGFontAwesome.Label("circle-check", 13);
+            check.FontColorOverride = _theme.Good;
+            check.VerticalAlignment = Control.VAlignment.Center;
+            check.ToolTip = Loc.GetString("operating-computer-available");
+            header.AddChild(check);
+        }
+        else
+        {
+            var clock = WGFontAwesome.Label("clock", 12);
+            clock.FontColorOverride = _theme.Muted;
+            clock.VerticalAlignment = Control.VAlignment.Center;
+            clock.ToolTip = Loc.GetString("operating-computer-unavailable");
+            header.AddChild(clock);
         }
 
-        header.AddChild(new Control { HorizontalExpand = true });
-        header.AddChild(new Label
+        if (operation.Mechanic || operation.Organic)
         {
-            Text = operation.Tool,
-            FontColorOverride = MutedColor,
-            StyleClasses = { "LabelSmall" },
-            VerticalAlignment = Control.VAlignment.Center,
-            ClipText = true,
-            MaxSize = new Vector2(150, 0),
-        });
+            var kind = WGSurgeryUi.Text(_theme,
+                Loc.GetString(operation.Mechanic ? "operating-computer-type-mechanical" : "operating-computer-type-organic"),
+                operation.Mechanic ? _theme.Accent : _theme.Good, 9);
+            kind.MinWidth = 62;
+            kind.Align = Label.AlignMode.Right;
+            header.AddChild(kind);
+        }
+
+        header.AddChild(WGSurgeryUi.Mono(_theme, operation.Tool, _theme.Muted, 10));
         entry.AddChild(header);
 
-        var bodyBox = new PanelContainer
-        {
-            PanelOverride = new StyleBoxFlat
-            {
-                BackgroundColor = Color.Transparent,
-                BorderColor = MutedColor,
-                BorderThickness = new Thickness(0, 0, 2, 2),
-                ContentMarginLeftOverride = 4,
-                ContentMarginTopOverride = 2,
-            },
-            Margin = new Thickness(42, 2, 0, 0),
-        };
+        var description = WGSurgeryUi.Text(_theme, Wrap(operation.Description, 88), _theme.Muted, 10);
+        description.ClipText = false;
+        description.Margin = new Thickness(28, 1, 0, 0);
+        entry.AddChild(description);
 
-        var inner = new BoxContainer
+        var details = new PanelContainer
         {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            HorizontalExpand = true,
+            PanelOverride = _theme.Flat(_theme.Ink.WithAlpha(0.35f), _theme.EdgeSoft, new Thickness(0, 0, 0, 0),
+                new Thickness(8, 4, 6, 4)),
+            Margin = new Thickness(28, 3, 0, 0),
+            Visible = pinned,
         };
-        inner.AddChild(new Label
-        {
-            Text = Wrap(operation.Description, 46),
-            FontColorOverride = MutedColor,
-            StyleClasses = { "LabelHeading" },
-        });
-
         var requirements = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
             HorizontalExpand = true,
-            Margin = new Thickness(6, 2, 0, 0),
+            SeparationOverride = 1,
         };
         foreach (var requirement in operation.Requirements)
         {
             if (requirement.Length > 0 && requirement[0] == '!')
-                requirements.AddChild(new Label
-                {
-                    Text = requirement.Substring(1),
-                    FontColorOverride = TextColor,
-                    StyleClasses = { "LabelHeading" },
-                    Margin = new Thickness(0, 2, 0, 0),
-                });
+            {
+                requirements.AddChild(WGSurgeryUi.Text(_theme, requirement.Substring(1), _theme.Text, 10, bold: true));
+            }
             else
-                requirements.AddChild(Text($"- {requirement}", MutedColor));
+            {
+                var requiredRow = new BoxContainer
+                {
+                    Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                    HorizontalExpand = true,
+                    SeparationOverride = 4,
+                };
+                var dot = WGSurgeryUi.Text(_theme, "•", _theme.AccentDim, 10);
+                requiredRow.AddChild(dot);
+                requiredRow.AddChild(WGSurgeryUi.Text(_theme, requirement, _theme.Muted, 10));
+                requirements.AddChild(requiredRow);
+            }
         }
+        details.AddChild(requirements);
+        entry.AddChild(details);
 
-        var collapsible = new Collapsible(Loc.GetString("operating-computer-requirements"),
-            new CollapsibleBody())
+        var toggle = new WGSurgeryButton(_theme, Loc.GetString("operating-computer-requirements-toggle"),
+            accent: pinned)
         {
-            BodyVisible = pinned,
+            MinSize = new Vector2(112, 22),
+            HorizontalAlignment = Control.HAlignment.Left,
+            Margin = new Thickness(28, 2, 0, 0),
         };
-        collapsible.Body!.AddChild(requirements);
-        inner.AddChild(collapsible);
-
-        bodyBox.AddChild(inner);
-        entry.AddChild(bodyBox);
+        toggle.Label.FontOverride = _theme.Mono(9);
+        toggle.OnPressed += _ =>
+        {
+            details.Visible = !details.Visible;
+            toggle.SetAccent(details.Visible);
+        };
+        entry.AddChild(toggle);
 
         var tile = new PanelContainer
         {
-            PanelOverride = TileBox(),
+            PanelOverride = _theme.PanelBox(operation.ShowAsNext),
             HorizontalExpand = true,
-            Margin = new Thickness(0, 0, 0, 3),
+            Margin = new Thickness(0, 0, 6, 5),
         };
         tile.AddChild(entry);
         return tile;
-    }
-
-    private Control BuildExperiments()
-    {
-        var section = Section(SectionBox());
-        AddToSection(section, Notice(Loc.GetString("operating-computer-no-experiments"), CautionColor));
-        return section;
     }
 
     private Control BuildFooter()
     {
         return new Label
         {
-            Text = Wrap(Loc.GetString("operating-computer-footer"), 56),
-            FontColorOverride = MutedColor,
-            StyleClasses = { "LabelSmall" },
-            HorizontalExpand = true,
+            Text = Loc.GetString("operating-computer-footer"),
+            FontOverride = _theme.Mono(9),
+            FontColorOverride = _theme.Disabled,
             HorizontalAlignment = Control.HAlignment.Right,
-            Margin = new Thickness(6, 4, 6, 2),
+            Margin = new Thickness(6, 4, 4, 0),
+            MouseFilter = Control.MouseFilterMode.Ignore,
         };
     }
 
-    private Control OperationButton(OperatingComputerOperationState operation)
+    private Control LabeledValue(string label, string value, Color color)
+    {
+        var row = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            SeparationOverride = 6,
+            Margin = new Thickness(0, 1),
+        };
+        var name = WGSurgeryUi.Text(_theme, label, _theme.Muted, 11);
+        name.MinWidth = 92;
+        row.AddChild(name);
+        var valueLabel = WGSurgeryUi.Text(_theme, value, color, 11, bold: true);
+        valueLabel.HorizontalExpand = true;
+        row.AddChild(valueLabel);
+        return row;
+    }
+
+    private Control BarRow(string label, float value, float max, Color color, string display)
+    {
+        var row = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            SeparationOverride = 6,
+            Margin = new Thickness(0, 2, 0, 2),
+        };
+        var name = WGSurgeryUi.Text(_theme, label, _theme.Muted, 11);
+        name.MinWidth = 86;
+        row.AddChild(name);
+
+        var bar = new WGSurgeryAnimatedBar(_theme, color)
+        {
+            HorizontalExpand = true,
+            VerticalAlignment = Control.VAlignment.Center,
+        };
+        bar.SetTarget(value, max, color);
+        row.AddChild(bar);
+
+        var amount = WGSurgeryUi.Mono(_theme, display, _theme.Text, 10);
+        amount.MinWidth = 40;
+        amount.Align = Label.AlignMode.Right;
+        row.AddChild(amount);
+        return row;
+    }
+
+    private Label SectionTitle(string text)
+    {
+        return new Label
+        {
+            Text = text.ToUpperInvariant(),
+            FontOverride = _theme.Display(12),
+            FontColorOverride = _theme.Accent,
+            Margin = new Thickness(0, 4, 0, 1),
+            MouseFilter = Control.MouseFilterMode.Ignore,
+        };
+    }
+
+    private Control Rule()
+    {
+        return _theme.Rule(_theme.Edge, 1);
+    }
+
+    private PanelContainer Block(string title, Control content, params Control[] actions)
+    {
+        var panel = new PanelContainer
+        {
+            PanelOverride = _theme.PanelBox(),
+            HorizontalExpand = true,
+            VerticalExpand = true,
+        };
+        var root = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            HorizontalExpand = true,
+            VerticalExpand = true,
+        };
+        panel.AddChild(root);
+
+        var header = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            HorizontalExpand = true,
+            SeparationOverride = 6,
+            Margin = new Thickness(0, 0, 0, 4),
+        };
+        var titleLabel = new Label
+        {
+            Text = title,
+            FontOverride = _theme.Display(14),
+            FontColorOverride = _theme.Accent,
+            HorizontalExpand = true,
+            VerticalAlignment = Control.VAlignment.Center,
+            MouseFilter = Control.MouseFilterMode.Ignore,
+        };
+        header.AddChild(titleLabel);
+        foreach (var action in actions)
+            header.AddChild(action);
+        root.AddChild(header);
+        root.AddChild(_theme.Rule(_theme.AccentDim, 2));
+        root.AddChild(new Control { MinSize = new Vector2(0, 5) });
+        root.AddChild(content);
+        return panel;
+    }
+
+    private PanelContainer NoticeBlock(string text, Color color)
+    {
+        var panel = new PanelContainer
+        {
+            PanelOverride = _theme.PanelBox(),
+            HorizontalExpand = true,
+            VerticalExpand = true,
+        };
+        panel.AddChild(Notice(text, color));
+        return panel;
+    }
+
+    private Control Notice(string text, Color color)
+    {
+        var panel = new PanelContainer
+        {
+            PanelOverride = _theme.Flat(color.WithAlpha(0.25f), color, new Thickness(0, 0, 0, 2),
+                new Thickness(8, 6, 8, 6)),
+            Margin = new Thickness(0, 4),
+        };
+        panel.AddChild(new Label
+        {
+            Text = text,
+            FontOverride = _theme.Sans(11),
+            FontColorOverride = color,
+            HorizontalAlignment = Control.HAlignment.Center,
+            MouseFilter = Control.MouseFilterMode.Ignore,
+        });
+        return panel;
+    }
+
+    private Control OperationRow(OperatingComputerOperationState operation)
     {
         var pinned = _pins.Contains(operation.Name);
-        var button = new Button
+        var row = new WGSurgeryButton(_theme,
+            $"{operation.Name}   ·   {operation.Tool}",
+            accent: operation.Priority || pinned)
         {
-            Text = $"{(operation.Priority ? "! " : string.Empty)}{operation.Name}    -    {operation.Tool}",
+            LeftAligned = true,
             HorizontalExpand = true,
-            ModulateSelfOverride = operation.Priority ? CautionColor : pinned ? DangerColor : PrimaryColor,
-            Label = { FontColorOverride = TextColor, ClipText = true },
+            MinSize = new Vector2(0, 32),
             ToolTip = $"{operation.Description}\n{Loc.GetString("operating-computer-left-click-pin")}\n{Loc.GetString("operating-computer-right-click-info")}",
         };
+        row.SetItemIcon(_sprites.Frame0(operation.Icon ?? new SpriteSpecifier.Rsi(
+            new ResPath("/Textures/_Shitmed/Objects/Specific/Medical/Surgery/scalpel.rsi"), "scalpel")));
+        row.SetCheckBadge(operation.ShowAsNext, _theme.Good);
 
-        button.OnButtonDown += args =>
+        row.OnButtonDown += args =>
         {
             if (args.Event.Function == EngineKeyFunctions.UIRightClick)
             {
@@ -776,7 +972,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             args.Event.Handle();
         };
 
-        return button;
+        return row;
     }
 
     private IEnumerable<OperatingComputerOperationState> CatalogOperations() =>
@@ -785,142 +981,35 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
     private IEnumerable<OperatingComputerOperationState> AvailableOperations() =>
         CatalogOperations().Where(operation => operation.ShowAsNext);
 
-    private Control LabeledRow(string label, string value, Color? valueColor = null)
+    private string CatalogSignature()
     {
-        var row = new BoxContainer
+        var builder = new StringBuilder();
+        builder.Append(_typeFilter).Append('|').Append(_state?.SelectedServerId ?? -1).Append('|');
+        foreach (var operation in CatalogOperations())
         {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            HorizontalExpand = true,
-            Margin = new Thickness(0, 1),
-        };
-
-        row.AddChild(new Label { Text = label, MinSize = new Vector2(100, 0), FontColorOverride = MutedColor });
-        row.AddChild(new Label
-        {
-            Text = value,
-            FontColorOverride = valueColor ?? TextColor,
-            HorizontalExpand = true,
-            ClipText = true,
-        });
-        return row;
-    }
-
-    private Control LabeledProgress(string label, float value, float min, float max, Color color, string text)
-    {
-        var row = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            HorizontalExpand = true,
-            Margin = new Thickness(0, 1),
-        };
-
-        row.AddChild(new Label { Text = label, MinSize = new Vector2(100, 0), FontColorOverride = MutedColor });
-
-        var holder = new Control { HorizontalExpand = true, MinSize = new Vector2(160, 18) };
-        var bar = new ProgressBar
-        {
-            MinValue = min,
-            MaxValue = max <= min ? min + 1 : max,
-            Value = value,
-            BackgroundStyleBoxOverride = new StyleBoxFlat { BackgroundColor = ProgressBackground },
-            ForegroundStyleBoxOverride = new StyleBoxFlat { BackgroundColor = color },
-            MouseFilter = Control.MouseFilterMode.Ignore,
-        };
-        var overlay = new Label
-        {
-            Text = text,
-            FontColorOverride = TextColor,
-            HorizontalAlignment = Control.HAlignment.Center,
-            VerticalAlignment = Control.VAlignment.Center,
-            MouseFilter = Control.MouseFilterMode.Ignore,
-        };
-        holder.AddChild(bar);
-        holder.AddChild(overlay);
-        LayoutContainer.SetAnchorPreset(bar, LayoutContainer.LayoutPreset.Wide);
-        LayoutContainer.SetAnchorPreset(overlay, LayoutContainer.LayoutPreset.Wide);
-        row.AddChild(holder);
-        return row;
-    }
-
-    private static Label Text(string text, Color color) => new()
-    {
-        Text = text,
-        FontColorOverride = color,
-        ClipText = true,
-        HorizontalExpand = true,
-    };
-
-    private Control Notice(string text, Color color)
-    {
-        var panel = new PanelContainer
-        {
-            PanelOverride = new StyleBoxFlat
-            {
-                BackgroundColor = color,
-                ContentMarginLeftOverride = 6,
-                ContentMarginTopOverride = 4,
-                ContentMarginBottomOverride = 4,
-            },
-            Margin = new Thickness(0, 4),
-        };
-
-        panel.AddChild(new Label
-        {
-            Text = text,
-            HorizontalAlignment = Control.HAlignment.Center,
-            FontColorOverride = TextColor,
-        });
-        return panel;
-    }
-
-    /// <summary>A tgui Section: a bordered panel with an optional title and right-aligned header buttons.</summary>
-    private sealed class SectionPanel : PanelContainer
-    {
-        public BoxContainer? Root;
-    }
-
-    private static SectionPanel Section(StyleBoxFlat box, string? title = null, params Control[] buttons)
-    {
-        var panel = new SectionPanel { PanelOverride = box };
-
-        var root = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            HorizontalExpand = true,
-            VerticalExpand = true,
-        };
-        panel.AddChild(root);
-
-        if (title == null && buttons.Length == 0)
-        {
-            panel.Root = root;
-            return panel;
+            builder.Append(operation.Id).Append(operation.Mechanic ? 'm' : 'o')
+                .Append(operation.Organic ? 'g' : 'n')
+                .Append(operation.ShowAsNext ? 'a' : 'u')
+                .Append(operation.Locked ? 'l' : 'k').Append(operation.Name).Append('|');
         }
-
-        var header = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            HorizontalExpand = true,
-            Margin = new Thickness(0, 0, 0, 3),
-        };
-        header.AddChild(new Label
-        {
-            Text = title ?? string.Empty,
-            FontColorOverride = TextColor,
-            StyleClasses = { "LabelHeading" },
-            HorizontalExpand = true,
-            VerticalAlignment = Control.VAlignment.Center,
-        });
-        foreach (var button in buttons)
-            header.AddChild(button);
-
-        root.AddChild(header);
-        panel.Root = root;
-        return panel;
+        return builder.ToString();
     }
 
-    /// <summary>Adds content to a section's vertical body.</summary>
-    private static void AddToSection(SectionPanel section, Control content) => section.Root!.AddChild(content);
+    private void RefreshCatalogIfChanged()
+    {
+        if (_catalogList == null)
+            return;
+
+        var signature = CatalogSignature();
+        if (signature == _catalogSignature)
+            return;
+
+        _catalogSignature = signature;
+        var scroll = _catalogScroll?.VScroll ?? 0f;
+        RefreshCatalogList();
+        if (_catalogScroll != null)
+            RestoreScroll(_catalogScroll, scroll);
+    }
 
     private string SortLabel() => _sortMode switch
     {
@@ -929,12 +1018,12 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         _ => Loc.GetString("operating-computer-sort-default"),
     };
 
-    private static Color StateColor(string state) => state switch
+    private string ToolFilterLabel(List<string> tools)
     {
-        "good" => GoodColor,
-        "average" => AverageColor,
-        _ => BadColor,
-    };
+        return _filterTool.Length == 0
+            ? Loc.GetString("operating-computer-all-tools")
+            : Capitalize(_filterTool);
+    }
 
     private static string Capitalize(string text)
     {

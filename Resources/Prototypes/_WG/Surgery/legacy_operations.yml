@@ -378,6 +378,8 @@
     speed: 1.0
   requiredStates:
   - SkinOpen
+  - FeatureSawed
+  - OrgansCut
   finishProcedure: true
 - type: surgicalOperation
   id: WGOpSurgeryTendWoundsBrute_SurgeryStepRepairBruteTissue
@@ -1384,6 +1386,8 @@
   zones:
   - Torso
   - Groin
+  flags:
+  - Mechanical
 - type: surgicalOperation
   id: WGOpWGSurgeryRepairCore_WGSurgeryStepRepairCore
   icon:
@@ -1402,6 +1406,8 @@
   zones:
   - Torso
   - Groin
+  flags:
+  - Mechanical
 - type: surgicalOperation
   id: WGOpWGSurgeryRepairCore_WGSurgeryStepReseatCore
   icon:
@@ -1420,6 +1426,8 @@
   zones:
   - Torso
   - Groin
+  flags:
+  - Mechanical
   finishProcedure: true
 - type: surgicalOperation
   id: WGOpWGSurgeryRepairSlimeCore_WGSurgeryStepRepairSlimeCore
@@ -1602,6 +1610,8 @@
   tools:
   - component: WolfmedServoKit
     speed: 1.0
+  flags:
+  - Mechanical
   finishProcedure: true
 - type: surgicalOperation
   id: WGOpWGSurgeryRewireChassis_WGSurgeryStepRewireChassis
