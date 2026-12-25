@@ -44,6 +44,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
     private ScrollContainer? _operationsScroll;
     private ScrollContainer? _catalogScroll;
     private WGSurgeryButton? _serverButton;
+    private OperatingComputerServerWindow? _serverWindow;
     private WGSurgeryButton? _toolFilterButton;
     private string _catalogSignature = string.Empty;
     private readonly List<(Control Control, bool Mechanic, bool Organic)> _catalogEntries = new();
@@ -99,13 +100,19 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         }
 
         RefreshCurrentTab();
+        RefreshServerWindow();
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
         if (disposing)
-            _window?.Dispose();
+        {
+            if (_serverWindow is IDisposable serverWindow)
+                serverWindow.Dispose();
+            if (_window is IDisposable window)
+                window.Dispose();
+        }
     }
 
     private void UpdateDefaultTypeFilter(OperatingComputerState state)
@@ -139,7 +146,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         ApplyWindowTheme();
 
         var body = _window.Body;
-        body.DisposeAllChildren();
+        body.RemoveAllChildren();
         _catalogList = null;
         _tabButtons.Clear();
         _filterButtons.Clear();
@@ -179,7 +186,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             ToolTip = Loc.GetString("operating-computer-server-tooltip"),
         };
         _serverButton.Label.FontOverride = _theme.Mono(10);
-        _serverButton.OnPressed += _ => CycleServer();
+        _serverButton.OnPressed += _ => OpenServerSelector();
         bar.AddChild(_serverButton);
         RefreshServerButton();
 
@@ -212,18 +219,37 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             ? _state.ServerNames[index]
             : Loc.GetString("operating-computer-server-none");
         _serverButton.Text = Loc.GetString("operating-computer-server-button", ("server", name));
-        _serverButton.Disabled = _state.ServerIds.Length == 0;
         _serverButton.SetAccent(_state.SelectedServerId >= 0);
     }
 
-    private void CycleServer()
+    private void OpenServerSelector()
     {
-        if (_state == null || _state.ServerIds.Length == 0)
+        if (_state == null)
             return;
 
-        var current = Array.IndexOf(_state.ServerIds, _state.SelectedServerId);
-        var next = (current + 1) % _state.ServerIds.Length;
-        SendMessage(new OperatingComputerSelectServerMessage(_state.ServerIds[next]));
+        if (_serverWindow == null)
+        {
+            _serverWindow = new OperatingComputerServerWindow();
+            _serverWindow.OnServerSelected += serverId =>
+            {
+                SendMessage(new OperatingComputerSelectServerMessage(serverId));
+                _serverWindow?.Close();
+            };
+        }
+
+        RefreshServerWindow();
+        if (_serverWindow.IsOpen)
+            _serverWindow.MoveToFront();
+        else
+            _serverWindow.OpenCentered();
+    }
+
+    private void RefreshServerWindow()
+    {
+        if (_state == null || _serverWindow == null)
+            return;
+
+        _serverWindow.Populate(_state.ServerIds, _state.ServerNames, _state.SelectedServerId);
     }
 
     private void ShowTab()
@@ -234,7 +260,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         foreach (var (button, index) in _tabButtons)
             button.SetAccent(_tab == index);
 
-        _host.DisposeAllChildren();
+        _host.RemoveAllChildren();
         _catalogEntries.Clear();
         _catalogList = null;
         _catalogScroll = null;
@@ -254,6 +280,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         }
 
         RefreshServerButton();
+        RefreshServerWindow();
     }
 
     private void RefreshCurrentTab()
@@ -265,7 +292,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         {
             var patientScroll = _patientScroll?.VScroll ?? 0f;
             var operationsScroll = _operationsScroll?.VScroll ?? 0f;
-            _host.DisposeAllChildren();
+            _host.RemoveAllChildren();
             _catalogEntries.Clear();
             _catalogList = null;
             _catalogScroll = null;
@@ -277,11 +304,13 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             if (_operationsScroll != null)
                 RestoreScroll(_operationsScroll, operationsScroll);
             RefreshServerButton();
+            RefreshServerWindow();
             return;
         }
 
         RefreshCatalogIfChanged();
         RefreshServerButton();
+        RefreshServerWindow();
     }
 
     private void RestoreScroll(ScrollContainer scroll, float value)
@@ -316,12 +345,14 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         };
 
         var left = Block(Loc.GetString("operating-computer-tab-patient"), BuildVitals());
-        left.MinSize = new Vector2(380, 0);
+        left.MinSize = new Vector2(500, 0);
         left.HorizontalExpand = true;
+        left.SizeFlagsStretchRatio = 2f;
         columns.AddChild(left);
 
         var right = BuildPossibleOperations();
         right.HorizontalExpand = true;
+        right.SizeFlagsStretchRatio = 1f;
         columns.AddChild(right);
         return columns;
     }
@@ -598,7 +629,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         if (_catalogList == null)
             return;
 
-        _catalogList.DisposeAllChildren();
+        _catalogList.RemoveAllChildren();
         _catalogEntries.Clear();
 
         var operations = CatalogOperations()
@@ -641,7 +672,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
         }
 
         foreach (var (button, filter) in _filterButtons)
-            button.SetAccent(_typeFilter == filter);
+            button.SetAccent(_typeFilter == filter, positive: true);
     }
 
     private Control CatalogEntry(OperatingComputerOperationState operation)
@@ -731,6 +762,7 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             PanelOverride = _theme.Flat(_theme.Ink.WithAlpha(0.35f), _theme.EdgeSoft, new Thickness(0, 0, 0, 0),
                 new Thickness(8, 4, 6, 4)),
             Margin = new Thickness(28, 3, 0, 0),
+            HorizontalExpand = true,
             Visible = pinned,
         };
         var requirements = new BoxContainer
@@ -739,11 +771,20 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
             HorizontalExpand = true,
             SeparationOverride = 1,
         };
+        if (operation.Requirements.Count == 0)
+        {
+            var none = WGSurgeryUi.Text(_theme,
+                Loc.GetString("operating-computer-requirements-none"), _theme.Muted, 10);
+            none.HorizontalExpand = true;
+            requirements.AddChild(none);
+        }
         foreach (var requirement in operation.Requirements)
         {
             if (requirement.Length > 0 && requirement[0] == '!')
             {
-                requirements.AddChild(WGSurgeryUi.Text(_theme, requirement.Substring(1), _theme.Text, 10, bold: true));
+                var heading = WGSurgeryUi.Text(_theme, requirement.Substring(1), _theme.Text, 10, bold: true);
+                heading.HorizontalExpand = true;
+                requirements.AddChild(heading);
             }
             else
             {
@@ -755,7 +796,9 @@ public sealed partial class OperatingComputerBui : BoundUserInterface
                 };
                 var dot = WGSurgeryUi.Text(_theme, "•", _theme.AccentDim, 10);
                 requiredRow.AddChild(dot);
-                requiredRow.AddChild(WGSurgeryUi.Text(_theme, requirement, _theme.Muted, 10));
+                var line = WGSurgeryUi.Text(_theme, requirement, _theme.Muted, 10);
+                line.HorizontalExpand = true;
+                requiredRow.AddChild(line);
                 requirements.AddChild(requiredRow);
             }
         }

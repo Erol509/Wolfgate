@@ -29,8 +29,12 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
   selected zone's surgical state and every operation the state permits. It opens on a hand click or with a
   surgical tool; the table itself has no UI. Its resizable window shows vitals and possible operations in
   side-by-side blocks, a paginated operation catalogue with organic/mechanical filtering defaulted to the
-  patient's type, and a research server selector. Only operations marked `Locked` need the station to research
-  the technology named in a `surgicalResearch` prototype; basic operations such as `WGInciseSkin` stay available.
+  patient's type, and a research server selector window. Only operations marked `Locked` need the station to
+  research the technology named in a `surgicalResearch` prototype; basic operations such as `WGInciseSkin` stay
+  available.
+- Sawing or drilling a bone leaves a sawed-bone injury that the health analyzer reports and that only mending the
+  bone clears, so closing the skin over unfixed bone leaves the injury on the patient. Tending an arm also treats
+  its hand, and tending a leg also treats its foot, for both availability and the tend pass itself.
 
 ## Compatibility notes
 
@@ -90,6 +94,7 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 
 - [`Content.Client/_WG/Surgery/BodyZoneSelectorControl.cs`](../../../Content.Client/_WG/Surgery/BodyZoneSelectorControl.cs)
 - [`Content.Client/_WG/Surgery/OperatingComputerBui.cs`](../../../Content.Client/_WG/Surgery/OperatingComputerBui.cs)
+- [`Content.Client/_WG/Surgery/OperatingComputerServerWindow.cs`](../../../Content.Client/_WG/Surgery/OperatingComputerServerWindow.cs)
 - [`Content.Client/_WG/Surgery/OperatingComputerWindow.xaml`](../../../Content.Client/_WG/Surgery/OperatingComputerWindow.xaml)
 - [`Content.Client/_WG/Surgery/OperatingComputerWindow.xaml.cs`](../../../Content.Client/_WG/Surgery/OperatingComputerWindow.xaml.cs)
 - [`Content.Client/_WG/Surgery/OrganSelectionWindow.xaml`](../../../Content.Client/_WG/Surgery/OrganSelectionWindow.xaml)
@@ -156,8 +161,14 @@ the effect layer, so every existing Wolfgate wound, organ, limb and synthetic pr
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.Steps.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.Steps.cs)
   - replaces the step-selection UI
   - caller-validated tools skip the step's list
+  - an arm tends its hand too, and a leg its foot; wounds with no damage left still close.
 - [`Content.Shared/_Shitmed/Surgery/Steps/SurgeryCanPerformStepEvent.cs`](../../../Content.Shared/_Shitmed/Surgery/Steps/SurgeryCanPerformStepEvent.cs): caller-validated tools
 - [`Content.Shared/_Shitmed/Surgery/SurgeryStepEvent.cs`](../../../Content.Shared/_Shitmed/Surgery/SurgeryStepEvent.cs): caller-validated tools
-- [`Resources/Prototypes/_Shitmed/Entities/Surgery/surgery_steps.yml`](../../../Resources/Prototypes/_Shitmed/Entities/Surgery/surgery_steps.yml): a reattached limb is secured immediately; closing the skin only seals the incision.
+- [`Resources/Prototypes/_Onyx/Wounds/wounds.yml`](../../../Resources/Prototypes/_Onyx/Wounds/wounds.yml): a bone sawed open during surgery, removed only by mending it.
+- [`Resources/Prototypes/_Shitmed/Entities/Surgery/surgery_steps.yml`](../../../Resources/Prototypes/_Shitmed/Entities/Surgery/surgery_steps.yml)
+  - health analyzer feedback for sawed bones
+  - prying the ribs open is still a sawed-bone injury
+  - mending the bone clears the sawed-bone injury
+  - a reattached limb is secured immediately; closing the skin only seals the incision.
 
 <!-- WOLFGATE-GENERATED END -->

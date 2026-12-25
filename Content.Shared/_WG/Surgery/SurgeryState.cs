@@ -61,8 +61,8 @@ public static class SurgeryStateExtensions
     /// <summary>Every organ state.</summary>
     public const SurgeryState AllOrgans = SurgeryState.OrgansCut;
 
-    /// <summary>States cleared when an incision is closed.</summary>
-    public const SurgeryState ClearedOnClose = AllSkin | AllVessels | AllBones | AllOrgans |
+    /// <summary>States cleared when an incision is closed; unfixed bone damage stays until mended.</summary>
+    public const SurgeryState ClearedOnClose = AllSkin | AllVessels | AllOrgans |
                                                SurgeryState.CavityWidened | SurgeryState.FeatureSawed;
 
     /// <summary>States a skinless part always counts as having.</summary>

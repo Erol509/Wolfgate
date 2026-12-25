@@ -356,30 +356,32 @@ public abstract partial class SharedSurgerySystem
     {
         var group = ent.Comp.MainGroup == "Brute" ? BruteDamageTypes : BurnDamageTypes;
 
-        // WOLFGATE(Wolfmed) START: playtest 3 SAM: wounds with no damage left still close
-        if (WolfmedTendUndamaged(args.Body, args.Part, ent.Comp.MainGroup, group))
-            return;
+        // WOLFGATE(Surgery) START: an arm tends its hand too, and a leg its foot; wounds with no damage left still close.
+        foreach (var part in WolfmedTendGroup(args.Part))
+        {
+            if (WolfmedTendUndamaged(args.Body, part, ent.Comp.MainGroup, group))
+                continue;
+
+            if (!HasDamageGroup(args.Body, group, out var damageable)
+                && !HasDamageGroup(part, group, out var _)
+                || damageable == null) // This shouldnt be possible but the compiler doesn't shut up.
+                continue;
+
+            // Right now the bonus is based off the body's total damage, maybe we could make it based off each part in the future.
+            var bonus = ent.Comp.HealMultiplier * damageable.DamagePerGroup[ent.Comp.MainGroup];
+            if (_mobState.IsDead(args.Body))
+                bonus *= 0.2;
+
+            var adjustedDamage = new DamageSpecifier(ent.Comp.Damage);
+
+            foreach (var type in group)
+                adjustedDamage.DamageDict[type] -= bonus;
+
+            var ev = new SurgeryStepDamageEvent(args.User, args.Body, part, args.Surgery, adjustedDamage, 2.5f); // 0.5 -> 2.5f part damage, buffed wound surgery tending - Mono
+            RaiseLocalEvent(args.Body, ref ev);
+            WolfmedTendWounds(args.Body, part, ent.Comp.MainGroup); // WOLFGATE(Wolfmed): AUTODOC4: HOOK 27 - close the part's own wounds too
+        }
         // WOLFGATE END
-
-        if (!HasDamageGroup(args.Body, group, out var damageable)
-            && !HasDamageGroup(args.Part, group, out var _)
-            || damageable == null) // This shouldnt be possible but the compiler doesn't shut up.
-            return;
-
-
-        // Right now the bonus is based off the body's total damage, maybe we could make it based off each part in the future.
-        var bonus = ent.Comp.HealMultiplier * damageable.DamagePerGroup[ent.Comp.MainGroup];
-        if (_mobState.IsDead(args.Body))
-            bonus *= 0.2;
-
-        var adjustedDamage = new DamageSpecifier(ent.Comp.Damage);
-
-        foreach (var type in group)
-            adjustedDamage.DamageDict[type] -= bonus;
-
-        var ev = new SurgeryStepDamageEvent(args.User, args.Body, args.Part, args.Surgery, adjustedDamage, 2.5f); // 0.5 -> 2.5f part damage, buffed wound surgery tending - Mono
-        RaiseLocalEvent(args.Body, ref ev);
-        WolfmedTendWounds(args.Body, args.Part, ent.Comp.MainGroup); // WOLFGATE(Wolfmed): AUTODOC4: HOOK 27 - close the part's own wounds too
     }
 
     private void OnTendWoundsCheck(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)

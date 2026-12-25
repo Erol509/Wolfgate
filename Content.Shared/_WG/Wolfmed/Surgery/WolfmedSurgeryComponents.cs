@@ -140,6 +140,15 @@ public sealed partial class WolfmedSurgeryIncisionWoundEffectComponent : Compone
     [DataField] public ProtoId<WoundPrototype> Wound = "SurgicalIncisionWound";
 }
 
+/// <summary>Adds a sawed-bone injury once when a bone is opened, or removes it when the bone is mended.</summary>
+[RegisterComponent, NetworkedComponent]
+public sealed partial class WolfmedSurgeryBoneInjuryEffectComponent : Component
+{
+    [DataField] public ProtoId<WoundPrototype> Wound = "WGWolfmedSawedBoneWound";
+    [DataField] public FixedPoint2 Severity = 30;
+    [DataField] public bool Remove;
+}
+
 /// <summary>Clamps or closes the incision wounds this operation opened.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class WolfmedSurgeryIncisionTreatmentEffectComponent : Component

@@ -101,6 +101,7 @@
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/circular-saw.rsi
     state: circular-saw
   - type: SurgeryStepEmoteEffect
+  - type: WolfmedSurgeryBoneInjuryEffect
 
 - type: entity
   parent: SurgeryStepBase
@@ -120,6 +121,7 @@
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/drill.rsi
     state: drill
   - type: SurgeryStepEmoteEffect
+  - type: WolfmedSurgeryBoneInjuryEffect
 
 - type: entity
   parent: SurgeryStepBase
@@ -154,9 +156,6 @@
     - type: BleedersClamped
     - type: IncisionOpen
     - type: InternalBleedersClamped
-    - type: RibcageSawed
-    - type: RibcageOpen
-    - type: BoneDrilled
     - type: CavityWidened
     - type: BodyPartSawed
     duration: 2.4
@@ -191,6 +190,8 @@
     duration: 4
   - type: WolfmedSurgeryMendFractureEffect
     treatment: Mended
+  - type: WolfmedSurgeryBoneInjuryEffect
+    remove: true
   - type: WolfmedSurgeryPainEffect
     amount: 10
   - type: Sprite
@@ -325,8 +326,6 @@
     - type: BleedersClamped
     - type: IncisionOpen
     - type: InternalBleedersClamped
-    - type: RibcageSawed
-    - type: BoneDrilled
     - type: CavityWidened
     duration: 2.4
   - type: WGSurgeryAffixOnClose

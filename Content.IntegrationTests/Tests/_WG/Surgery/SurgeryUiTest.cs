@@ -64,6 +64,23 @@ public sealed class SurgeryUiTest : GameTest
     }
 
     [Test]
+    public async Task ServerSelectionWindowPopulates()
+    {
+        await Client.WaitPost(() =>
+        {
+            var window = new OperatingComputerServerWindow();
+            window.Populate(new[] { 2, 5 }, new[] { "Alpha", "Beta" }, 5);
+
+            var labels = new List<Label>();
+            Collect(window.Contents, labels, new List<Button>());
+            Assert.That(labels.Any(label => label.Text?.Contains("Alpha") == true), Is.True);
+            Assert.That(labels.Any(label => label.Text?.Contains("Beta") == true), Is.True);
+            if (window is IDisposable disposable)
+                disposable.Dispose();
+        });
+    }
+
+    [Test]
     public async Task EveryRadialIconResolves()
     {
         await Client.WaitAssertion(() =>

@@ -73,6 +73,8 @@
     state: bone-gel
   - type: WolfmedSurgeryMendFractureEffect
     treatment: Mended
+  - type: WolfmedSurgeryBoneInjuryEffect
+    remove: true
   - type: WolfmedSurgeryPainEffect
     amount: 12
   - type: SurgeryStepEmoteEffect

@@ -39,6 +39,11 @@ public sealed class WGSurgeryTheme
     public readonly Color ButtonHovered;
     public readonly Color ButtonPressed;
     public readonly Color ButtonDisabled;
+    public readonly Color ButtonTanDefault;
+    public readonly Color ButtonTanHovered;
+    public readonly Color ButtonTanPressed;
+    public readonly Color ButtonTanDisabled;
+    public readonly Color ButtonTanText;
 
     public WGSurgeryTheme()
     {
@@ -65,6 +70,11 @@ public sealed class WGSurgeryTheme
         ButtonHovered = Skin.ButtonHovered;
         ButtonPressed = Skin.ButtonPressed;
         ButtonDisabled = Skin.ButtonDisabled;
+        ButtonTanDefault = Skin.ButtonTanDefault;
+        ButtonTanHovered = Skin.ButtonTanHovered;
+        ButtonTanPressed = Skin.ButtonTanPressed;
+        ButtonTanDisabled = Skin.ButtonTanDisabled;
+        ButtonTanText = Skin.ButtonTanText;
     }
 
     public Font Display(int size) => Cache.GetFont(Skin.DisplayFonts, size);

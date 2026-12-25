@@ -13,20 +13,20 @@ public sealed class WGSurgeryButton : Button
 {
     private readonly WGSurgeryTheme _theme;
     private readonly StyleBoxTexture _box;
-    private readonly bool _accent;
+    private bool _selected;
+    private bool _positive;
     private bool _ready;
 
     public Texture? ItemIcon { get; set; }
     public bool ShowCheckBadge { get; set; }
     public Color BadgeColor { get; set; }
-    public bool Accented { get; set; }
     public bool LeftAligned { get; set; }
 
     public WGSurgeryButton(WGSurgeryTheme theme, string? text = null, bool accent = false)
     {
         _theme = theme;
-        _accent = accent;
-        _box = theme.ButtonBox(accent ? Color.InterpolateBetween(theme.ButtonDefault, theme.AccentDim, 0.55f) : theme.ButtonDefault);
+        _selected = accent;
+        _box = theme.ButtonBox(theme.ButtonTanDefault);
         StyleBoxOverride = _box;
         MinHeight = 24;
         Text = text ?? string.Empty;
@@ -51,9 +51,10 @@ public sealed class WGSurgeryButton : Button
         UpdateLabelMargin();
     }
 
-    public void SetAccent(bool accent)
+    public void SetAccent(bool accent, bool positive = false)
     {
-        Accented = accent;
+        _selected = accent;
+        _positive = accent && positive;
         RefreshColors();
     }
 
@@ -74,21 +75,41 @@ public sealed class WGSurgeryButton : Button
 
     private void RefreshColors()
     {
-        var selected = _accent || Accented;
+        var selected = _selected;
         if (Disabled)
         {
-            _box.Modulate = _theme.ButtonDisabled;
+            _box.Modulate = _theme.ButtonTanDisabled;
             Label.FontColorOverride = _theme.Disabled;
+        }
+        else if (selected && _positive)
+        {
+            _box.Modulate = DrawMode switch
+            {
+                DrawModeEnum.Pressed => Color.InterpolateBetween(_theme.ButtonTanPressed, _theme.Good, 0.55f),
+                DrawModeEnum.Hover => Color.InterpolateBetween(_theme.ButtonTanHovered, _theme.Good, 0.75f),
+                _ => Color.InterpolateBetween(_theme.ButtonTanDefault, _theme.Good, 0.65f),
+            };
+            Label.FontColorOverride = _theme.ButtonTanText;
+        }
+        else if (selected)
+        {
+            _box.Modulate = DrawMode switch
+            {
+                DrawModeEnum.Pressed => _theme.Accent,
+                DrawModeEnum.Hover => Color.InterpolateBetween(_theme.ButtonTanHovered, _theme.Accent, 0.5f),
+                _ => Color.InterpolateBetween(_theme.ButtonTanDefault, _theme.Accent, 0.5f),
+            };
+            Label.FontColorOverride = _theme.ButtonTanText;
         }
         else
         {
             _box.Modulate = DrawMode switch
             {
-                DrawModeEnum.Pressed => selected ? _theme.Accent : _theme.ButtonPressed,
-                DrawModeEnum.Hover => selected ? _theme.AccentDim : _theme.ButtonHovered,
-                _ => selected ? Color.InterpolateBetween(_theme.ButtonDefault, _theme.AccentDim, 0.55f) : _theme.ButtonDefault,
+                DrawModeEnum.Pressed => _theme.ButtonTanPressed,
+                DrawModeEnum.Hover => _theme.ButtonTanHovered,
+                _ => _theme.ButtonTanDefault,
             };
-            Label.FontColorOverride = _theme.Text;
+            Label.FontColorOverride = _theme.ButtonTanText;
         }
 
         UpdateLabelMargin();
