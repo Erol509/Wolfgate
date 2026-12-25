@@ -917,9 +917,9 @@ public sealed class SurgeryOperationTest : WolfmedGameTest
                 "the torso must not offer a generic insert verb.");
 
             explicitItem = SEntMan.SpawnAttachedTo("HandheldHealthAnalyzer", coords);
-            Assert.That(slots.TryInsert(torso, slot, explicitItem, null), Is.True,
+            Assert.That(slots.TryInsert(torso, slot!, explicitItem, null), Is.True,
                 "the explicit surgery insertion API must still fill the cavity.");
-            Assert.That(slot.Item, Is.EqualTo(explicitItem));
+            Assert.That(slot!.Item, Is.EqualTo(explicitItem));
         });
     }
 
