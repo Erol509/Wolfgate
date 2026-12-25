@@ -244,6 +244,12 @@ surgery-popup-step-WGSurgeryStepUnwrenchEndoskeleton = {$user} is unwrenching th
 surgery-popup-step-WGSurgeryStepWrenchEndoskeleton = {$user} is wrenching the endoskeleton of {$target}'s {$part}.
 surgery-popup-step-WGSurgeryStepScrewShell = {$user} is screwing the shell of {$target}'s {$part}.
 surgery-popup-step-WGSurgeryStepImplantRemoval = {$user} is searching for implants in {$target}'s {$part}.
+surgery-popup-step-WGSurgeryStepImprovedTendBrute = {$user} is tending {$target}'s bruises with improved technique.
+surgery-popup-step-WGSurgeryStepImprovedTendBurn = {$user} is tending {$target}'s burns with improved technique.
+surgery-popup-step-WGSurgeryStepAdvancedTendBrute = {$user} is tending {$target}'s bruises with advanced technique.
+surgery-popup-step-WGSurgeryStepAdvancedTendBurn = {$user} is tending {$target}'s burns with advanced technique.
+surgery-popup-step-WGSurgeryStepExperimentalTendBrute = {$user} is tending {$target}'s bruises with experimental technique.
+surgery-popup-step-WGSurgeryStepExperimentalTendBurn = {$user} is tending {$target}'s burns with experimental technique.
 
 surgery-req-skin-cut = the skin must be cut
 surgery-req-skin-cut-blocked = the skin must not be cut
